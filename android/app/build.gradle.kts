@@ -45,6 +45,8 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["launcherIcon"] = "@mipmap/ic_launcher"
+        manifestPlaceholders["launcherBanner"] = "@drawable/moonfin_tv_banner"
     }
 
     flavorDimensions += "device"
@@ -71,8 +73,14 @@ android {
             versionCode = flutter.versionCode
             versionName = flutter.versionName
             ndk { abiFilters += abis }
-            manifestPlaceholders["appName"] =
-                if (testIdSuffix.isEmpty()) baseAppName else "$baseAppName Test"
+            if (testIdSuffix == ".moonbest") {
+                manifestPlaceholders["appName"] = "Moonbest"
+                manifestPlaceholders["launcherIcon"] = "@mipmap/ic_launcher_aurora"
+                manifestPlaceholders["launcherBanner"] = "@drawable/moonbest_tv_banner"
+            } else {
+                manifestPlaceholders["appName"] =
+                    if (testIdSuffix.isEmpty()) baseAppName else "$baseAppName Test"
+            }
         }
         create("mobile-beta") {
             dimension = "device"

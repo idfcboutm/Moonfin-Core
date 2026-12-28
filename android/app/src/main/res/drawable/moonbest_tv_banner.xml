@@ -1,0 +1,25 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp" android:height="180dp"
+    android:viewportWidth="320" android:viewportHeight="180">
+    <path android:fillColor="#252454" android:pathData="M0,0H320V180H0Z" />
+    <path android:fillColor="#39347B" android:pathData="M0,0H255Q103,3 0,163Z" />
+    <path android:fillColor="#304D91" android:pathData="M70,180Q232,168 320,48V180Z" />
+    <!-- Crescent, wave and star -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M56,56C19,53 8,100 36,116C48,123 66,120 76,107C47,118 25,78 56,56Z" />
+    <path android:fillColor="#6DE5FF"
+        android:pathData="M24,110C43,126 61,89 85,103C63,101 44,137 24,110Z" />
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M68,62Q70,77 83,78Q70,80 68,94Q66,80 53,78Q66,77 68,62Z" />
+    <!-- Moonbest wordmark -->
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="5.2"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M98,106V74L112,96L126,74V106
+            M154,95a10,11 0,1 1,-20,0a10,11 0,1 1,20,0
+            M181,95a10,11 0,1 1,-20,0a10,11 0,1 1,20,0
+            M189,106V85M189,94C189,81 207,81 207,93V106
+            M216,73V106M216,95a10,11 0,1 0,20,0a10,11 0,1 0,-20,0
+            M243,95H262C262,80 243,80 243,95C243,106 253,109 261,103
+            M284,86C268,79 263,93 276,95C290,97 286,111 269,104
+            M296,77V100Q296,107 303,106M291,85H303" />
+</vector>
