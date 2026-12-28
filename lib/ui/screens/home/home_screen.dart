@@ -492,7 +492,10 @@ class _HomeShellState extends State<_HomeShell>
         currentSonarrHideDownloaded != _lastSonarrCalendarHideDownloaded ||
         currentDateFormat != _lastDateFormat ||
         currentKidsMode != _lastKidsMode;
-    if (contentChanged || currentJson != _lastSectionsJson) {
+    final seerrAvailable = _pluginSyncService.seerrAvailable;
+    if (contentChanged || currentJson != _lastSectionsJson ||
+        seerrAvailable != _lastSeerrAvailable) {
+      _lastSeerrAvailable = seerrAvailable;
       _lastSectionsJson = currentJson;
       _lastMultiServer = currentMultiServer;
       _lastMergeLibraries = currentMergeLibraries;

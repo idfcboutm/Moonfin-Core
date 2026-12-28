@@ -1,4 +1,9 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:moonfin/ui/widgets/bounded_network_image.dart';
 import 'package:moonfin/data/models/aggregated_item.dart';
 import 'package:moonfin/data/repositories/tmdb_repository.dart';
 import 'package:moonfin/preference/preference_constants.dart';
@@ -90,8 +95,62 @@ _Case _case(
   serverId: serverId,
 );
 
+class _ColdCache extends Fake implements BaseCacheManager {
+  final requests = <String>[];
+  final responses = StreamController<FileResponse>.broadcast();
+
+  @override
+  Stream<FileResponse> getFileStream(
+    String url, {
+    String? key,
+    Map<String, String>? headers,
+    bool withProgress = false,
+  }) {
+    requests.add(url);
+    return responses.stream;
+  }
+}
+
 void main() {
   final api = _EchoImageApi();
+
+  testWidgets('a visible unfocused discovery card requests uncached artwork', (tester) async {
+    final cache = _ColdCache();
+    addTearDown(cache.responses.close);
+    final item = AggregatedItem(
+      id: '42',
+      serverId: 'seerr',
+      rawData: const {
+        'Type': 'Movie',
+        'SeerrMediaType': 'movie',
+        'PosterPath': '/cold42.jpg',
+        'BackdropPath': '/landscape42.jpg',
+      },
+    );
+    await tester.pumpWidget(MediaQuery(
+      data: const MediaQueryData(),
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: Row(children: [
+          for (final type in [ImageType.poster, ImageType.banner])
+            SizedBox(
+              width: 140,
+              height: 200,
+              child: BoundedNetworkImage(
+                imageUrl: resolveRowImageUrl(item, api, 150, type, false, 1)!,
+                cacheManager: cache,
+              ),
+            ),
+        ]),
+      ),
+    ));
+    await tester.pump();
+    expect(cache.requests, unorderedEquals([
+      'https://image.tmdb.org/t/p/w300/cold42.jpg',
+      'https://image.tmdb.org/t/p/w780/landscape42.jpg',
+    ]));
+    await tester.pumpWidget(const SizedBox());
+  });
 
   // A 150 px tall card at 1x. The expected urls are what Home asked for
   // before these helpers moved out of home_screen.dart.

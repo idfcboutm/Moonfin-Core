@@ -382,6 +382,11 @@ class SeerrDiscoverItem {
   @JsonKey(includeFromJson: false, includeToJson: false)
   final int? requestId;
 
+  /// Requests and recent media can carry only an IMDb id. A Seerr database
+  /// id is never a substitute for a TMDB id.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  final String? fallbackImdbId;
+
   const SeerrDiscoverItem({
     required this.id,
     this.mediaType,
@@ -406,6 +411,7 @@ class SeerrDiscoverItem {
     this.job,
     this.department,
     this.requestId,
+    this.fallbackImdbId,
   });
 
   String get displayTitle => title ?? name ?? '';

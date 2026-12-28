@@ -157,7 +157,7 @@ void main() {
 
   String idOf(int n) => collection(n).stableId;
 
-  for (final outcome in ['success', 'switch', 'empty', 'error']) {
+  for (final outcome in ['success', 'switch', 'disabled', 'empty', 'error']) {
     test('Home loads Jellyfin independently of late feeds: $outcome', () async {
       final sync = GetIt.instance<PluginSyncService>();
       when(() => sync.seerrAvailable).thenReturn(true);
@@ -192,6 +192,10 @@ void main() {
       await pumpEventQueue();
       expect(vm.rows.map((r) => r.id), [idOf(1)]);
       if (outcome == 'switch') session.clear();
+      if (outcome == 'disabled') {
+        when(() => sync.seerrAvailable).thenReturn(false);
+        await vm.refresh(newSectionsOnly: true);
+      }
       response.complete(http.Response(jsonEncode({
         'rails': [
           if (outcome != 'empty')
@@ -209,6 +213,17 @@ void main() {
       expect(vm.rows.map((r) => r.id), [idOf(1)]);
     });
   }
+
+  test('disabling every row leaves no fallback skeletons', () async {
+    await prefs.setHomeSectionsConfig([
+      for (final row in HomeSectionConfig.defaults()) row.copyWith(enabled: false),
+    ]);
+    final vm = model();
+    await vm.load();
+    expect(vm.rows, isEmpty);
+    expect(vm.hasDeferredSections, isFalse);
+    expect(loaded, isEmpty);
+  });
 
   test('loads the first sections and leaves the rest for later', () async {
     final vm = model();

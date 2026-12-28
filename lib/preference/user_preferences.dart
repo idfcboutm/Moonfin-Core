@@ -952,6 +952,7 @@ class UserPreferences extends ChangeNotifier {
     'home_sections_config',
     'home_sections_v2',
     'home_styles_before_v2',
+    'home_layout_before_v2',
     'pref_audio_display_latest',
     'pref_audio_display_last_played',
     'pref_audio_display_favorites',
@@ -4208,6 +4209,10 @@ class UserPreferences extends ChangeNotifier {
     key: 'home_sections_config',
     defaultValue: '',
   );
+  static final _originalLayout = Preference(
+    key: 'home_layout_before_v2',
+    defaultValue: '',
+  );
   static final _originalStyles = Preference(
     key: 'home_styles_before_v2',
     defaultValue: '',
@@ -4514,13 +4519,38 @@ class UserPreferences extends ChangeNotifier {
   // the first frame after switching to an account not active at launch.
   String _combinedLayout(Preference<String> key) {
     if (_store.containsKey(key.key)) return _store.get(key);
-    final old = HomeSectionConfig.fromJsonString(get(legacySections), legacy: true).toList()
+    final legacy = get(legacySections);
+    // The old Seerr-only switches had no server in their key. Import them
+    // once, and never seed another server sharing that user id from them.
+    final otherServer = _store.keys.any((candidate) =>
+        candidate.startsWith('${homeSectionsJson.key}_') &&
+        candidate.endsWith('_$_scopedUserId') &&
+        candidate != key.key);
+    final oldGate = otherServer ? null :
+        _store.getString('seerr_home_rows_config_$_scopedUserId');
+    final gate = {
+      if (oldGate != null && oldGate.isNotEmpty)
+        for (final row in SeerrRowConfig.fromJsonString(oldGate))
+          if (!row.type.isTasterr) row.type: row.enabled,
+    };
+    final old = HomeSectionConfig.fromJsonString(legacy, legacy: true)
+        .map((row) => gate[row.type.seerrRowType] == false
+            ? row.copyWith(enabled: false)
+            : row)
+        .toList()
       ..sort((a, b) => a.order.compareTo(b.order));
+    final backup = getEffectivePreference(_originalLayout);
+    if (!_store.containsKey(backup.key)) {
+      unawaited(_store.set(backup, HomeSectionConfig.toJsonString(old)));
+    }
     final discover = SeerrRowConfig.fromJsonString(
-      _store.getString('seerr_rows_config_$_scopedUserId') ?? '',
+      otherServer ? '' : _store.getString('seerr_rows_config_$_scopedUserId') ?? '',
     );
     final layout = HomeSectionConfig.toJsonString(HomeSectionConfig.migrate(
-      old, discover: {for (final row in discover) row.type: row.enabled},
+      old, discover: {
+        for (final row in discover) row.type: row.enabled,
+        ...gate,
+      },
     ));
     final styles = getEffectivePreference(_originalStyles);
     if (!_store.containsKey(styles.key)) {
@@ -4539,15 +4569,22 @@ class UserPreferences extends ChangeNotifier {
 
   Future<void> restoreHome() async {
     if (!canRestoreHome) return;
-    final old = HomeSectionConfig.fromJsonString(get(legacySections), legacy: true).toList()
-      ..sort((a, b) => a.order.compareTo(b.order));
+    final backup = get(_originalLayout);
+    final old = HomeSectionConfig.fromJsonString(
+      backup.isEmpty ? get(legacySections) : backup, legacy: true,
+    ).toList()..sort((a, b) => a.order.compareTo(b.order));
+    final restored = HomeSectionConfig.migrate(old, restore: true);
+    final ids = restored.map((row) => row.stableId).toSet();
+    for (final row in homeSectionsConfig) {
+      if (row.isPluginDynamic && !ids.contains(row.stableId)) {
+        restored.add(row.copyWith(enabled: false, order: restored.length));
+      }
+    }
     final sections = getEffectivePreference(homeSectionsJson);
     final styles = getEffectivePreference(homeRows);
     final original = get(_originalStyles);
     await batchNotifications(() async {
-      await _store.set(sections, HomeSectionConfig.toJsonString(
-        HomeSectionConfig.migrate(old, restore: true),
-      ));
+      await _store.set(sections, HomeSectionConfig.toJsonString(restored));
       final rows = HomeRowsSettings.decode(original);
       if (rows != null) {
         await _store.set(styles, rows.splitLatest().encode());

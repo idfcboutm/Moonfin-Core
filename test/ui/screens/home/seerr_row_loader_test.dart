@@ -112,6 +112,31 @@ void main() {
     expect(rows.single.hasMore, isFalse);
   });
 
+  test('Home never mistakes an internal Seerr request id for a TMDB id', () async {
+    final store = PreferenceStore();
+    await store.init();
+    final home = SeerrRowLoader(UserPreferences(store), combined: true);
+    signedInAs(SeerrPermission.request);
+    when(() => seerr.getRequests(requestedBy: 7, limit: 25)).thenAnswer(
+      (_) async => const SeerrRequestListResponse(results: [
+        SeerrRequest(
+          id: 8, type: 'movie', status: SeerrRequest.statusPending, is4k: true,
+          media: SeerrMedia(id: 20, imdbId: 'tt0133093', title: 'The Matrix'),
+        ),
+        SeerrRequest(
+          id: 9, type: 'movie', status: SeerrRequest.statusApproved,
+          media: SeerrMedia(id: 21),
+        ),
+      ]),
+    );
+    final rows = await home.loadRow(SeerrRowType.recentRequests, 'Requests');
+    final card = rows.single.items.single;
+    expect(card.id, 'tt0133093');
+    expect(card.tmdbId, isNull);
+    expect(card.seerrStatus, SeerrMediaStatus.pending);
+    verifyNever(() => seerr.getMovieDetails(any()));
+  });
+
   test('requests keep titles the library has, and scope to the user', () async {
     signedInAs(SeerrPermission.request);
     when(() => seerr.getRequests(requestedBy: 7, limit: 25)).thenAnswer(

@@ -397,8 +397,20 @@ class SeerrRowLoader {
     (item) => _enrichItem(repo, item),
   )).whereType<SeerrDiscoverItem>().toList();
 
+  int _catalogId(SeerrMedia media) {
+    if (!combined) return media.tmdbId ?? media.id;
+    return media.tmdbId ?? media.externalIds?.tmdbId ?? 0;
+  }
+
+  String? _fallbackImdbId(SeerrMedia media) {
+    if (!combined || _catalogId(media) > 0) return null;
+    final id = media.imdbId ?? media.externalIds?.imdbId;
+    return id != null && RegExp(r'^tt[0-9]+$').hasMatch(id) ? id : null;
+  }
+
   SeerrDiscoverItem _itemFromMedia(SeerrMedia m) => SeerrDiscoverItem(
-    id: m.tmdbId ?? m.id,
+    id: _catalogId(m),
+    fallbackImdbId: _fallbackImdbId(m),
     title: m.title,
     name: m.name,
     overview: m.overview,
@@ -419,7 +431,8 @@ class SeerrRowLoader {
         _ => null,
       };
       return SeerrDiscoverItem(
-        id: media.tmdbId ?? media.id,
+        id: _catalogId(media),
+        fallbackImdbId: _fallbackImdbId(media),
         requestId: r.id,
         title: media.title ?? media.name,
         name: media.name ?? media.title,
@@ -455,6 +468,9 @@ class SeerrRowLoader {
 
     return rawItems
         .where((item) {
+          if (combined && item.id <= 0 && item.fallbackImdbId == null) {
+            return false;
+          }
           if (discovery &&
               (item.isBlacklisted || (!combined && type?.isTasterr != true && item.isAvailable))) {
             return false;
@@ -464,7 +480,7 @@ class SeerrRowLoader {
         })
         .map(
           (item) => AggregatedItem(
-            id: item.id.toString(),
+            id: item.fallbackImdbId ?? item.id.toString(),
             serverId: 'seerr',
             rawData: {
               'Name': item.displayTitle,
@@ -728,6 +744,7 @@ class SeerrRowLoader {
         job: item.job,
         department: item.department,
         requestId: item.requestId,
+        fallbackImdbId: item.fallbackImdbId,
       );
     } catch (_) {
       _details.remove(key);

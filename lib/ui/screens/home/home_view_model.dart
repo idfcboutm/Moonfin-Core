@@ -77,6 +77,7 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
   final String? _ownerScope;
   bool _disposed = false;
   int _revision = 0;
+  bool _discoveryActive = false;
   bool get _current => !_disposed && _ownerScope == _prefs.activeProfileScopeSuffix();
   bool get _tasteReady => tasterr?.status.value == TasterrStatus.connected;
 
@@ -102,7 +103,7 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
       await repo.ensureInitialized();
       if (!_current || !repo.isAvailable || revision != _revision) return;
       final sliders = await repo.getDiscoverSliders();
-      if (!_current || revision != _revision || _prefs.get(UserPreferences.kidsModeEnabled)) return;
+      if (!_current || revision != _revision || !_discoveryActive) return;
       final sections = _prefs.homeSectionsConfig.toList();
       final count = sections.length;
       for (final slider in sliders.where((s) => s.isSupported)) {
@@ -555,7 +556,10 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
           true;
 
       final offline = _isOffline;
-      if (!newSectionsOnly && showSeerrRows && !offline && !_prefs.get(UserPreferences.kidsModeEnabled)) {
+      final previouslyActive = _discoveryActive;
+      _discoveryActive = showSeerrRows && !offline &&
+          !_prefs.get(UserPreferences.kidsModeEnabled);
+      if (_discoveryActive && (!newSectionsOnly || !previouslyActive)) {
         unawaited(_discoverSliders(revision));
       }
       final visibleConfigsRaw = configs
@@ -651,25 +655,26 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
             (c) => c.isBuiltin && c.type == HomeSectionType.resume,
           );
 
-      final List<HomeSectionConfig> sectionsToLoad;
+      final sectionsToLoad = <HomeSectionConfig>[];
       if (newSectionsOnly) {
         final activeIds = effectiveConfigs.map((cfg) => cfg.stableId).toSet();
         _deferredSections.removeWhere((_, cfg) => !activeIds.contains(cfg.stableId));
-        sectionsToLoad = nonResumeEffectiveConfigs
-            .where((c) => !_rows.any((r) => _rowBelongsToConfig(r, c)))
-            .toList();
       } else {
         _deferredSections.clear();
-        sectionsToLoad = [];
-        for (final (index, cfg) in nonResumeEffectiveConfigs.indexed) {
-          if (index >= _eagerSectionCount && _external(cfg) &&
-              cfg.type.seerrRowType?.isTasterr != true) {
-            _deferredSections[_placeholderForConfig(cfg)!.id] = cfg;
-          } else if (index >= _eagerSectionCount && _isDeferrable(cfg)) {
-            _deferredSections[cfg.stableId] = cfg;
-          } else {
-            sectionsToLoad.add(cfg);
-          }
+      }
+      for (final (index, cfg) in nonResumeEffectiveConfigs.indexed) {
+        if (newSectionsOnly && _rows.any((r) => _rowBelongsToConfig(r, cfg))) {
+          continue;
+        }
+        // Signing in after the first frame must not fetch every Seerr page.
+        // Tasterr groups share a pair of feeds, regardless of their position.
+        if (index >= _eagerSectionCount && _external(cfg) &&
+            cfg.type.seerrRowType?.isTasterr != true) {
+          _deferredSections[_placeholderForConfig(cfg)!.id] = cfg;
+        } else if (!newSectionsOnly && index >= _eagerSectionCount && _isDeferrable(cfg)) {
+          _deferredSections[cfg.stableId] = cfg;
+        } else {
+          sectionsToLoad.add(cfg);
         }
       }
 
@@ -711,7 +716,9 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
         if (stale()) return;
         final source = cfg.type.seerrRowType;
         final personal = source?.isTasterr == true;
-        bool obsolete() => stale() || (personal && sessionGeneration != tasterr?.generation);
+        bool obsolete() => stale() ||
+            (_external(cfg) && (!_discoveryActive || !sync.seerrAvailable)) ||
+            (personal && sessionGeneration != tasterr?.generation);
         List<HomeRow> sectionRows;
         var failed = false;
         try {
