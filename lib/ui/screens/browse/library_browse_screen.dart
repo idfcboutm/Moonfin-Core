@@ -46,6 +46,7 @@ import '../../widgets/staggered_build.dart';
 import '../detail/item_detail_screen.dart';
 import '../detail/playlist_sort_filter_bar.dart';
 import 'browse_backdrop.dart';
+import 'classic_library_heading.dart';
 import 'library_header_styles.dart';
 import '../../widgets/local_search_field.dart';
 import '../../widgets/skeleton/skeleton_library_grid.dart';
@@ -2535,80 +2536,19 @@ class _LibraryHeader extends StatelessWidget {
     required bool isMobile,
     required double desktopScale,
   }) {
-    final titleWidget = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          libraryName,
-          style: TextStyle(
-            fontSize: 26 * desktopScale,
-            fontWeight: FontWeight.w300,
-            color: Colors.white,
-          ),
-        ),
-        if (totalCount > 0) ...[
-          SizedBox(width: 12 * desktopScale),
-          Text(
-            AppLocalizations.of(context).itemCountLabel(totalCount),
-            style: TextStyle(
-              fontSize: 12 * desktopScale,
-              color: Colors.white.withAlpha(102),
-            ),
-          ),
-        ],
-      ],
-    );
-
-    if (searchController == null || searchFocusNode == null) {
-      return Center(child: titleWidget);
-    }
-
-    if (!isMobile) {
-      return LayoutBuilder(
-        builder: (context, constraints) {
-          final desiredSearchWidth = 320 * desktopScale;
-          final maxSearchWidth = (constraints.maxWidth - 220 * desktopScale) / 2;
-          final searchWidth = (desiredSearchWidth < maxSearchWidth
-                  ? desiredSearchWidth
-                  : maxSearchWidth)
-              .clamp(160.0, 400.0);
-
-          return Row(
-            children: [
-              SizedBox(width: searchWidth),
-              Expanded(child: Center(child: titleWidget)),
-              SizedBox(
-                width: searchWidth,
-                child: LocalSearchField(
-                  controller: searchController!,
-                  focusNode: searchFocusNode!,
-                  onChanged: onSearchChanged,
-                  onTvKeyEvent: onTvSearchKey,
-                ),
-              ),
-            ],
-          );
-        },
-      );
-    }
-
-    return Column(
-      children: [
-        Center(child: titleWidget),
-        const SizedBox(height: 8),
-        Align(
-          alignment: Alignment.center,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: LocalSearchField(
+    return ClassicLibraryHeading(
+      name: libraryName,
+      count: totalCount,
+      scale: desktopScale,
+      compact: isMobile,
+      search: searchController == null || searchFocusNode == null
+          ? null
+          : LocalSearchField(
               controller: searchController!,
               focusNode: searchFocusNode!,
               onChanged: onSearchChanged,
               onTvKeyEvent: onTvSearchKey,
             ),
-          ),
-        ),
-      ],
     );
   }
 }
