@@ -372,6 +372,8 @@ class _SeerrConfigScreenState extends State<SeerrConfigScreen> {
                 subtitle: Text(switch (status) {
                   TasterrStatus.connected => l10n.pluginConnected,
                   TasterrStatus.connecting => l10n.connectingToServerEllipsis,
+                  TasterrStatus.unavailable =>
+                    '${l10n.loginFailed} (${GetIt.instance<SessionRepository>().tasterr.failure})',
                   _ => l10n.loginFailed,
                 }),
               );

@@ -20,6 +20,8 @@ class TasterrSession {
   final Uri? _jellyfin;
   final http.Client Function() _clientFactory;
   final status = ValueNotifier(TasterrStatus.inactive);
+  String? _failure;
+  String? get failure => _failure;
   int _generation = 0;
   String? _cookie;
 
@@ -59,6 +61,7 @@ class TasterrSession {
 
   void clear() {
     _generation++;
+    _failure = null;
     final cookie = _cookie;
     _cookie = null;
     status.value = TasterrStatus.inactive;
@@ -85,6 +88,7 @@ class TasterrSession {
     }
     final generation = _generation;
     status.value = TasterrStatus.connecting;
+    String reason;
     try {
       final response = await _post('jellyfin/session', {
         'Authorization': 'Bearer $token',
@@ -102,10 +106,21 @@ class TasterrSession {
         status.value = TasterrStatus.connected;
         return;
       }
+      reason = response.statusCode == 200
+          ? 'HTTP 200 · No session cookie'
+          : 'HTTP ${response.statusCode}';
+    } on TimeoutException {
+      reason = 'Timeout (15 s)';
+    } on http.ClientException {
+      reason = 'HTTP client';
     } catch (_) {
-      // Never log an exception that may include request headers.
+      // Never expose request headers, response bodies or exception messages.
+      reason = 'Client';
     }
-    if (generation == _generation) status.value = TasterrStatus.unavailable;
+    if (generation == _generation) {
+      _failure = reason;
+      status.value = TasterrStatus.unavailable;
+    }
   }
 
   void dispose() {

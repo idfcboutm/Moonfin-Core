@@ -70,12 +70,26 @@ void main() {
     expect(calls.last.headers['Cookie'], 'tasterr_session=B');
   });
 
+  test('diagnostics omit secrets and reset on successful retry', () async {
+    final service = session();
+    respond = (_) async => http.Response('secret', 200);
+    await service.signIn(server, 'A', 'secret');
+    expect(service.failure, 'HTTP 200 · No session cookie');
+    respond = (_) async => throw TimeoutException('secret');
+    await service.signIn(server, 'A', 'secret');
+    expect(service.failure, 'Timeout (15 s)');
+    respond = (_) async => ok('A');
+    await service.signIn(server, 'A', 'secret');
+    expect(service.failure, isNull);
+  });
+
   test('failed switch cannot reuse the previous profile', () async {
     final service = session();
     await service.signIn(server, 'A', 'first');
     respond = (_) async => http.Response('', 401);
     await service.signIn(server, 'B', 'second');
     expect(service.status.value, TasterrStatus.unavailable);
+    expect(service.failure, 'HTTP 401');
     expect(calls.last.headers['Cookie'], isNull);
     expect(calls.where((r) => r.url.path.endsWith('/logout')), hasLength(1));
   });
