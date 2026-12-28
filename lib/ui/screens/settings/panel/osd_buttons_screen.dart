@@ -37,10 +37,11 @@ class _OsdButtonsScreen extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
                 child: Text(l10n.osdButtonsSectionDescription, style: hint),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                child: Text(l10n.buttonOrderHint, style: hint),
-              ),
+              if (!PlatformDetection.isTV)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  child: Text(l10n.buttonOrderHint, style: hint),
+                ),
               SettingsPreviewReporter(
                 describe: () => SettingsPreviewEntry(
                   prefKey: osdButtonLayout.orderPreference.key,

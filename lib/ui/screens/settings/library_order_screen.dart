@@ -1,8 +1,6 @@
 import 'dart:async';
 
-import 'package:animated_reorderable_list/animated_reorderable_list.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 import 'package:server_core/server_core.dart' show UserConfiguration;
@@ -15,6 +13,7 @@ import '../../../util/game_library.dart';
 import '../../../util/platform_detection.dart';
 import '../../navigation/home_refresh_bus.dart';
 import '../../widgets/focus/request_initial_focus.dart';
+import '../../widgets/settings/arrange_list.dart';
 import '../../widgets/settings/clean_settings_typography.dart';
 import 'settings_app_bar.dart';
 
@@ -221,13 +220,7 @@ class _LibraryOrderScreenState extends State<LibraryOrderScreen> {
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(l10n.libraryOrderDescription, style: hint),
-          if (PlatformDetection.isTV) ...[
-            const SizedBox(height: 4),
-            Text(l10n.libraryOrderTvHint, style: hint),
-          ],
-        ],
+        children: [Text(l10n.libraryOrderDescription, style: hint)],
       ),
     );
   }
@@ -292,40 +285,28 @@ class _LibraryOrderScreenState extends State<LibraryOrderScreen> {
 
   Widget _buildTvList(AppLocalizations l10n) {
     final libraries = _libraries!;
-    return CustomScrollView(
-      scrollCacheExtent: const ScrollCacheExtent.pixels(3000.0),
-      slivers: [
-        SliverToBoxAdapter(child: _buildHeader(l10n)),
-        ReorderableAnimatedListImpl<AggregatedLibrary>(
-          items: libraries,
-          scrollDirection: Axis.vertical,
-          isSameItem: (a, b) => a.id == b.id,
-          enableSwap: true,
-          enterTransition: [FadeIn(), SizeAnimation()],
-          exitTransition: [FadeIn(), SizeAnimation()],
-          itemBuilder: (context, index) {
-            final library = libraries[index];
-            return _LibraryOrderTile(
-              key: ValueKey(library.id),
-              focusNode: _focusNodeFor(library.id),
-              library: library,
-              hiddenLabel: _hidden.contains(library.id) ? l10n.hidden : null,
-              isFirst: index == 0,
-              isLast: index == libraries.length - 1,
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (index != 0) const Icon(Icons.arrow_left, size: 18),
-                  if (index != libraries.length - 1)
-                    const Icon(Icons.arrow_right, size: 18),
-                ],
+    return ListView(
+      children: [
+        _buildHeader(l10n),
+        TvArrangeList(
+          canToggle: false,
+          rows: (active) => [
+            for (final (index, library) in libraries.indexed)
+              TvArrangeRow(
+                key: ValueKey(library.id),
+                active: active,
+                focusNode: _focusNodeFor(library.id),
+                leading: Icon(libraryIcon(library)),
+                title: library.name,
+                subtitle: _hidden.contains(library.id) ? l10n.hidden : null,
+                moveUp: index == 0 ? null : () => _moveTo(index, index - 1),
+                moveDown: index == libraries.length - 1
+                    ? null
+                    : () => _moveTo(index, index + 1),
               ),
-              onMoveUp: () => _moveTo(index, index - 1),
-              onMoveDown: () => _moveTo(index, index + 1),
-            );
-          },
+          ],
         ),
-        const SliverToBoxAdapter(child: SizedBox(height: 24)),
+        const SizedBox(height: 24),
       ],
     );
   }

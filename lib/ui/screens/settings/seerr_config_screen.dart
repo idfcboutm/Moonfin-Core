@@ -1,4 +1,3 @@
-import 'package:animated_reorderable_list/animated_reorderable_list.dart';
 import 'package:custom_tv_text_field/custom_tv_text_field.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -24,6 +23,7 @@ import 'package:moonfin_design/moonfin_design.dart';
 
 import '../../util/home_row_title_localizer.dart';
 import '../../widgets/focus/request_initial_focus.dart';
+import '../../widgets/settings/arrange_list.dart';
 import '../../widgets/settings/clean_settings_typography.dart';
 import '../../widgets/settings/preference_tiles.dart';
 import '../../widgets/settings/settings_panel.dart';
@@ -487,7 +487,7 @@ class _SeerrConfigScreenState extends State<SeerrConfigScreen> {
               ),
             ),
           ),
-        if (showSeerrSettings)
+        if (showSeerrSettings && !PlatformDetection.isTV)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Align(
@@ -509,50 +509,28 @@ class _SeerrConfigScreenState extends State<SeerrConfigScreen> {
     bool seerrAvailable,
     bool showSeerrSettings,
   ) {
-    return CustomScrollView(
-      scrollCacheExtent: const ScrollCacheExtent.pixels(3000.0),
-      slivers: [
-        SliverToBoxAdapter(
-          child: _buildRowsHeader(
-            context,
-            l10n,
-            seerrAvailable,
-            showSeerrSettings,
-          ),
-        ),
+    return ListView(
+      children: [
+        _buildRowsHeader(context, l10n, seerrAvailable, showSeerrSettings),
         if (showSeerrSettings)
-          ReorderableAnimatedListImpl<SeerrRowConfig>(
-            items: _rows,
-            scrollDirection: Axis.vertical,
-            isSameItem: (a, b) => a.type == b.type,
-            enableSwap: true,
-            enterTransition: [FadeIn(), SizeAnimation()],
-            exitTransition: [FadeIn(), SizeAnimation()],
-            itemBuilder: (context, rowIndex) {
-              final row = _rows[rowIndex];
-              return _SeerrReorderableTile(
-                key: ValueKey(row.type),
-                focusNode: _focusNodes[rowIndex],
-                label: seerrSettingsTitle(row.type, l10n),
-                enabled: row.enabled,
-                enabledLabel: l10n.enabled,
-                hiddenLabel: l10n.hidden,
-                isFirst: rowIndex == 0,
-                isLast: rowIndex == _rows.length - 1,
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (rowIndex != 0) const Icon(Icons.arrow_left, size: 18),
-                    if (rowIndex != _rows.length - 1)
-                      const Icon(Icons.arrow_right, size: 18),
-                  ],
+          TvArrangeList(
+            rows: (active) => [
+              for (final (i, row) in _rows.indexed)
+                TvArrangeRow(
+                  key: ValueKey(row.type),
+                  focusNode: _focusNodes[i],
+                  active: active,
+                  title: seerrSettingsTitle(row.type, l10n),
+                  value: row.enabled,
+                  onSelect: () => _toggleSeerrRow(i, !row.enabled),
+                  moveUp: i == 0 ? null : () => _moveSeerrRowTo(i, i - 1),
+                  moveDown: i == _rows.length - 1
+                      ? null
+                      : () => _moveSeerrRowTo(i, i + 1),
                 ),
-                onToggle: (enabled) => _toggleSeerrRow(rowIndex, enabled),
-                onMoveUp: () => _moveSeerrRowTo(rowIndex, rowIndex - 1),
-                onMoveDown: () => _moveSeerrRowTo(rowIndex, rowIndex + 1),
-              );
-            },
+            ],
           ),
+        const SizedBox(height: 16),
       ],
     );
   }
@@ -579,10 +557,7 @@ class _SeerrConfigScreenState extends State<SeerrConfigScreen> {
             physics: const NeverScrollableScrollPhysics(),
             buildDefaultDragHandles: false,
             itemCount: _rows.length,
-            onReorder: (oldIndex, newIndex) {
-              if (newIndex > oldIndex) newIndex--;
-              _moveSeerrRowTo(oldIndex, newIndex);
-            },
+            onReorderItem: _moveSeerrRowTo,
             itemBuilder: (context, rowIndex) {
               final row = _rows[rowIndex];
               return _SeerrReorderableTile(

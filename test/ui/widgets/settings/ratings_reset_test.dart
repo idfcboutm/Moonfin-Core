@@ -1,8 +1,9 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:moonfin/util/platform_detection.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
@@ -139,10 +140,70 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets(
+    'inactive rating slots persist across reopening on each surface',
+    (tester) async {
+      PlatformDetection.setTvMode(true);
+      addTearDown(() => PlatformDetection.setTvMode(false));
+      tester.view.physicalSize = const Size(1200, 1700);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      for (final settings in [
+        UserPreferences.detailsRatings,
+        UserPreferences.homeRowsRatings,
+        UserPreferences.mediaBarRatings,
+      ]) {
+        await prefs.set(settings.sources, 'imdb,tmdb');
+        await prefs.set(settings.sourceOrder, 'personal,imdb,tmdb,stars');
+        await pumpScreen(tester, settings: settings);
+        final imdb = find.byKey(const ValueKey('imdb'));
+        final tmdb = find.byKey(const ValueKey('tmdb'));
+        final original = tester.getCenter(imdb);
+        await tester.tap(imdb);
+        await tester.pumpAndSettle();
+        expect(prefs.get(settings.sources), 'tmdb');
+        expect(tester.getCenter(imdb), original);
+        await tester.pumpWidget(const SizedBox());
+        await pumpScreen(tester, settings: settings);
+        expect(tester.getCenter(imdb), original);
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+        expect(find.text('Reorder mode on'), findsOneWidget);
+        for (final key in [
+          LogicalKeyboardKey.arrowDown,
+          LogicalKeyboardKey.arrowDown,
+          LogicalKeyboardKey.arrowRight,
+        ]) {
+          await tester.sendKeyEvent(key);
+          await tester.pumpAndSettle();
+        }
+        expect(
+          tester.getCenter(imdb).dy,
+          greaterThan(tester.getCenter(tmdb).dy),
+        );
+        expect(
+          prefs.get(settings.sourceOrder),
+          startsWith('personal,tmdb,imdb,stars'),
+        );
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+        expect(prefs.get(settings.sources), 'tmdb,imdb');
+        await tester.pumpWidget(const SizedBox());
+        await drainDebounce(tester);
+      }
+    },
+  );
+
   testWidgets('the reset puts every ratings setting back to its default', (
     tester,
   ) async {
     await prefs.set(UserPreferences.enabledRatings, 'trakt,letterboxd');
+    await prefs.set(
+      UserPreferences.detailsRatingSourceOrder,
+      'trakt,imdb,letterboxd',
+    );
     await prefs.set(UserPreferences.enableAdditionalRatings, false);
     await prefs.set(UserPreferences.enableEpisodeRatings, false);
     await prefs.set(UserPreferences.showRatingLabels, false);
@@ -151,6 +212,7 @@ void main() {
     await pumpScreen(tester);
     await tapReset(tester, confirm: true);
 
+    expect(prefs.get(UserPreferences.detailsRatingSourceOrder), isEmpty);
     expect(
       prefs.get(UserPreferences.enabledRatings),
       UserPreferences.enabledRatings.defaultValue,
@@ -209,6 +271,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(prefs.get(UserPreferences.mediaBarEnabledRatings), 'imdb,tmdb');
+    expect(prefs.get(UserPreferences.detailsRatingSourceOrder), isEmpty);
     expect(
       prefs.get(UserPreferences.enabledRatings),
       UserPreferences.enabledRatings.defaultValue,

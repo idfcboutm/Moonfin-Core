@@ -3,6 +3,8 @@ import 'package:get_it/get_it.dart';
 import 'package:server_core/server_core.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import '../../../../util/platform_detection.dart';
+import '../../../widgets/settings/arrange_list.dart';
 import '../../../util/error_message.dart';
 import '../widgets/admin_form_styles.dart';
 import '../widgets/premiere_note.dart';
@@ -25,6 +27,7 @@ class _AdminLiveTvChannelsScreenState extends State<AdminLiveTvChannelsScreen> {
   int _total = 0;
   bool _loading = true;
   bool _loadingMore = false;
+  bool _arranging = false;
   String? _busyId;
   String? _error;
 
@@ -152,6 +155,12 @@ class _AdminLiveTvChannelsScreenState extends State<AdminLiveTvChannelsScreen> {
     }
 
     final hasMore = _channels.length < _total;
+    final tv = PlatformDetection.isTV;
+    final indices = {
+      if (tv)
+        for (final (index, channel) in _channels.indexed)
+          _channelKey(channel): index,
+    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -167,6 +176,11 @@ class _AdminLiveTvChannelsScreenState extends State<AdminLiveTvChannelsScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: PremiereNote(message: (l) => l.adminPremiereNoteLiveTv),
         ),
+        if (tv && _channels.length > 1)
+          ArrangeModeTile(
+            active: _arranging,
+            onChanged: (value) => setState(() => _arranging = value),
+          ),
         Expanded(
           child: _channels.isEmpty
               ? Center(
@@ -186,6 +200,7 @@ class _AdminLiveTvChannelsScreenState extends State<AdminLiveTvChannelsScreen> {
                     MediaQuery.paddingOf(context).bottom + 40,
                   ),
                   itemCount: _channels.length + (hasMore ? 1 : 0),
+                  findChildIndexCallback: tv ? (key) => indices[key] : null,
                   itemBuilder: (context, index) => index == _channels.length
                       ? Center(
                           child: _loadingMore
@@ -202,6 +217,10 @@ class _AdminLiveTvChannelsScreenState extends State<AdminLiveTvChannelsScreen> {
     );
   }
 
+  // A disabled channel can receive a new item ID when reactivated.
+  Key _channelKey(Map<String, dynamic> channel) =>
+      ValueKey(channel['ManagementId'] ?? channel['Id']);
+
   Widget _channelRow(int index, AppLocalizations l10n) {
     final channel = _channels[index];
     final disabled = channel['Disabled'] == true;
@@ -210,6 +229,21 @@ class _AdminLiveTvChannelsScreenState extends State<AdminLiveTvChannelsScreen> {
     final number = '${channel['ChannelNumber'] ?? ''}';
     final mapped = '${channel['ListingsChannelName'] ?? ''}';
     final subtitle = [number, mapped].where((t) => t.isNotEmpty).join(' - ');
+    if (PlatformDetection.isTV) {
+      return TvArrangeRow(
+        key: _channelKey(channel),
+        active: _arranging,
+        title: channel['Name']?.toString() ?? '',
+        subtitle: subtitle.isEmpty ? null : subtitle,
+        value: !disabled,
+        busy: busy,
+        onSelect: idle ? () => _setDisabled(channel, !disabled) : null,
+        moveUp: idle && index > 0 ? () => _move(index, -1) : null,
+        moveDown: idle && index < _channels.length - 1
+            ? () => _move(index, 1)
+            : null,
+      );
+    }
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: adminListCard(

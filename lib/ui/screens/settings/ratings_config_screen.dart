@@ -1,6 +1,6 @@
-import 'package:animated_reorderable_list/animated_reorderable_list.dart';
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 import 'package:server_core/server_core.dart';
@@ -9,11 +9,11 @@ import 'package:moonfin_design/moonfin_design.dart';
 import '../../../data/services/plugin_sync_service.dart';
 import '../../../data/services/rating_icon_provider.dart';
 import '../../../preference/user_preferences.dart';
-import '../../../util/extensions.dart';
 import '../../../util/platform_detection.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../widgets/adaptive/adaptive_dialog.dart';
 import '../../widgets/overlay_sheet.dart';
+import '../../widgets/settings/arrange_list.dart';
 import '../../widgets/settings/clean_settings_typography.dart';
 import '../../widgets/settings/settings_preview_scope.dart';
 import 'settings_app_bar.dart';
@@ -73,8 +73,13 @@ class _RatingsConfigScreenState extends State<RatingsConfigScreen> {
   final _prefs = GetIt.instance<UserPreferences>();
   late final _settings = widget.settings ?? UserPreferences.detailsRatings;
   String _lastEnabledRatingsCsv = '';
+  String _lastOrder = '';
   late List<_RatingItem> _items;
-  final _focusNodes = <FocusNode>[];
+  final _nodesBySource = <String, FocusNode>{};
+  FocusNode _nodeFor(_RatingItem item) => _nodesBySource.putIfAbsent(
+    item.key,
+    () => FocusNode(debugLabel: 'rating_${item.key}'),
+  );
   final _restoreFocusNode = FocusNode(debugLabel: 'ratings_restore');
 
   @override
@@ -87,7 +92,7 @@ class _RatingsConfigScreenState extends State<RatingsConfigScreen> {
   @override
   void dispose() {
     _prefs.removeListener(_onPrefsChanged);
-    for (final n in _focusNodes) {
+    for (final n in _nodesBySource.values) {
       n.dispose();
     }
     _restoreFocusNode.dispose();
@@ -96,55 +101,52 @@ class _RatingsConfigScreenState extends State<RatingsConfigScreen> {
 
   void _onPrefsChanged() {
     if (!mounted) return;
-    final currentCsv = _prefs.get(_settings.sources);
-    if (currentCsv == _lastEnabledRatingsCsv) return;
+    if (_prefs.get(_settings.sources) == _lastEnabledRatingsCsv &&
+        _prefs.get(_settings.sourceOrder) == _lastOrder) {
+      return;
+    }
     setState(_loadFromPrefs);
   }
 
   void _loadFromPrefs() {
-    final csv = _prefs.get(_settings.sources);
-    _lastEnabledRatingsCsv = csv;
-    final enabled = csv.split(',').where((s) => s.isNotEmpty).toList();
+    _lastEnabledRatingsCsv = _prefs.get(_settings.sources);
+    _lastOrder = _prefs.get(_settings.sourceOrder);
+    final enabled = _lastEnabledRatingsCsv
+        .split(',')
+        .where(_allSources.contains)
+        .toSet();
+    final order = {
+      ..._lastOrder.split(',').where(_allSources.contains),
+      ..._allSources,
+    };
+    // A legacy profile only tells us the relative order of active sources.
+    // Replace those slots in sequence without displacing any inactive row.
+    final active = enabled.toList();
+    var next = 0;
+    _items = [
+      for (final id in order)
+        if (enabled.contains(id))
+          _RatingItem(key: active[next++], enabled: true)
+        else
+          _RatingItem(key: id, enabled: false),
+    ];
+  }
 
-    final items = <_RatingItem>[];
-    for (final key in _allSources) {
-      items.add(_RatingItem(key: key, enabled: enabled.contains(key)));
-    }
-    // Sorting by position in the enabled CSV already yields enabled-first
-    // (disabled keys resolve to -1 and sink to the bottom) in saved order.
-    items.sort((a, b) {
-      final indexA = enabled.indexOf(a.key);
-      final indexB = enabled.indexOf(b.key);
-      if (indexA == -1 && indexB == -1) return 0;
-      if (indexA == -1) return 1;
-      if (indexB == -1) return -1;
-      return indexA.compareTo(indexB);
+  Future<void> _save() async {
+    _lastEnabledRatingsCsv = _items
+        .where((i) => i.enabled)
+        .map((i) => i.key)
+        .join(',');
+    _lastOrder = _items.map((i) => i.key).join(',');
+    await _prefs.batchNotifications(() async {
+      await Future.wait([
+        _prefs.set(_settings.sources, _lastEnabledRatingsCsv),
+        _prefs.set(_settings.sourceOrder, _lastOrder),
+      ]);
     });
-    _items = items;
-    _rebuildFocusNodes();
-  }
-
-  void _rebuildFocusNodes() {
-    for (final n in _focusNodes) {
-      n.dispose();
-    }
-    _focusNodes.clear();
-    for (var i = 0; i < _items.length; i++) {
-      _focusNodes.add(FocusNode(debugLabel: 'rating_$i'));
-    }
-  }
-
-  void _save() {
-    final csv = _items.where((i) => i.enabled).map((i) => i.key).join(',');
-    // Keep local ordering/focus stable for in-screen edits; external updates
-    // still refresh via _onPrefsChanged when the stored CSV differs.
-    _lastEnabledRatingsCsv = csv;
-    _prefs.set(_settings.sources, csv);
-
     final syncService = GetIt.instance<PluginSyncService>();
     if (syncService.pluginAvailable) {
-      final client = GetIt.instance<MediaServerClient>();
-      syncService.pushSettings(client);
+      await syncService.pushSettings(GetIt.instance<MediaServerClient>());
     }
   }
 
@@ -200,9 +202,8 @@ class _RatingsConfigScreenState extends State<RatingsConfigScreen> {
     }
 
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(l10n.ratingsReset)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(l10n.ratingsReset)));
   }
 
   @override
@@ -212,7 +213,7 @@ class _RatingsConfigScreenState extends State<RatingsConfigScreen> {
       context,
       RequestInitialFocus(
         targetNode: PlatformDetection.isTV
-            ? (_items.isNotEmpty ? _focusNodes[0] : _restoreFocusNode)
+            ? (_items.isNotEmpty ? _nodeFor(_items.first) : _restoreFocusNode)
             : null,
         child: Scaffold(
           appBar: buildSettingsAppBar(
@@ -264,15 +265,13 @@ class _RatingsConfigScreenState extends State<RatingsConfigScreen> {
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           itemCount: _items.length,
-          onReorder: (oldIndex, newIndex) {
-            if (newIndex > oldIndex) newIndex--;
-            _moveItemTo(oldIndex, newIndex);
-          },
+          buildDefaultDragHandles: false,
+          onReorderItem: _moveItemTo,
           itemBuilder: (context, index) {
             final item = _items[index];
             return _ReorderableTile(
               key: ValueKey(item.key),
-              focusNode: _focusNodes[index],
+              focusNode: _nodeFor(item),
               label: _sourceLabel(item.key, l10n),
               enabled: item.enabled,
               isFirst: index == 0,
@@ -281,9 +280,8 @@ class _RatingsConfigScreenState extends State<RatingsConfigScreen> {
                 index: index,
                 child: Icon(
                   Icons.drag_handle,
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.onSurface.withValues(alpha: 0.7),
+                  color: Theme.of(context).colorScheme.onSurface
+                      .withValues(alpha: 0.7),
                 ),
               ),
               onToggle: (enabled) => _toggleRatingItem(index, enabled),
@@ -296,86 +294,38 @@ class _RatingsConfigScreenState extends State<RatingsConfigScreen> {
     );
   }
 
-  Widget _buildTvList(AppLocalizations l10n) {
-    return CustomScrollView(
-      scrollCacheExtent: const ScrollCacheExtent.pixels(3000.0),
-      slivers: [
-        SliverToBoxAdapter(child: _buildHeader(l10n)),
-        ReorderableAnimatedListImpl<_RatingItem>(
-          items: _items,
-          scrollDirection: Axis.vertical,
-          // Comparing the enabled state and turning off swap detection makes a
-          // toggled row read as a removal from its old slot and an insert at
-          // its sorted slot, so it animates instead of jumping.
-          isSameItem: (a, b) => a.key == b.key && a.enabled == b.enabled,
-          enableSwap: true,
-          enterTransition: [FadeIn(), SizeAnimation()],
-          exitTransition: [FadeIn(), SizeAnimation()],
-          itemBuilder: (context, itemIndex) {
-            final item = _items[itemIndex];
-            return _ReorderableTile(
-              key: ValueKey('${item.key}:${item.enabled}'),
-              focusNode: _focusNodes[itemIndex],
-              label: _sourceLabel(item.key, l10n),
-              enabled: item.enabled,
-              isFirst: itemIndex == 0,
-              isLast: itemIndex == _items.length - 1,
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (itemIndex != 0) const Icon(Icons.arrow_left, size: 18),
-                  if (itemIndex != _items.length - 1)
-                    const Icon(Icons.arrow_right, size: 18),
-                ],
-              ),
-              onToggle: (enabled) => _toggleRatingItem(itemIndex, enabled),
-              onMoveUp: () => _moveItemTo(itemIndex, itemIndex - 1),
-              onMoveDown: () => _moveItemTo(itemIndex, itemIndex + 1),
-            );
-          },
-        ),
-      ],
-    );
-  }
+  Widget _buildTvList(AppLocalizations l10n) => ListView(
+    children: [
+      _buildHeader(l10n),
+      TvArrangeList(
+        rows: (active) => [
+          for (final (index, item) in _items.indexed)
+            TvArrangeRow(
+              key: ValueKey(item.key),
+              focusNode: _nodeFor(item),
+              active: active,
+              title: _sourceLabel(item.key, l10n),
+              value: item.enabled,
+              onSelect: () => _toggleRatingItem(index, !item.enabled),
+              moveUp: index == 0 ? null : () => _moveItemTo(index, index - 1),
+              moveDown: index == _items.length - 1
+                  ? null
+                  : () => _moveItemTo(index, index + 1),
+            ),
+        ],
+      ),
+    ],
+  );
 
   void _toggleRatingItem(int index, bool enabled) {
-    final toggledKey = _items[index].key;
-    final nodeMap = <String, FocusNode>{};
-    for (var i = 0; i < _items.length; i++) {
-      nodeMap[_items[i].key] = _focusNodes[i];
-    }
-
-    setState(() {
-      _items[index].enabled = enabled;
-      _items = _items.sortedEnabledAboveDisabled((i) => i.enabled);
-
-      final newNodes = <FocusNode>[];
-      for (final item in _items) {
-        final node = nodeMap[item.key];
-        if (node != null) {
-          newNodes.add(node);
-        } else {
-          newNodes.add(FocusNode(debugLabel: 'rating_new'));
-        }
-      }
-      _focusNodes.clear();
-      _focusNodes.addAll(newNodes);
-    });
-
-    _save();
-
-    // Keep focus on the neighbor that slid into the toggled row's old slot so
-    // the viewport stays put. If the item didn't move (it was the last row),
-    // step to the previous neighbor instead.
-    final newIndex = _items.indexWhere((i) => i.key == toggledKey);
-    final targetIndex = (newIndex == index && index > 0) ? index - 1 : index;
-    _focusItemAndEnsureVisible(targetIndex);
+    setState(() => _items[index].enabled = enabled);
+    unawaited(_save());
   }
 
   void _focusItemAndEnsureVisible(int index) {
     focusItemAndEnsureVisible(
       isMounted: () => mounted,
-      focusNodes: _focusNodes,
+      focusNodes: _items.map(_nodeFor).toList(),
       index: index,
     );
   }
@@ -385,11 +335,9 @@ class _RatingsConfigScreenState extends State<RatingsConfigScreen> {
     setState(() {
       final item = _items.removeAt(index);
       _items.insert(newIndex, item);
-      final node = _focusNodes.removeAt(index);
-      _focusNodes.insert(newIndex, node);
     });
-    _save();
-    _focusItemAndEnsureVisible(newIndex);
+    unawaited(_save());
+    if (!PlatformDetection.isTV) _focusItemAndEnsureVisible(newIndex);
   }
 }
 

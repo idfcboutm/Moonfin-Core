@@ -10,6 +10,7 @@ import 'package:moonfin/auth/repositories/session_repository.dart';
 import 'package:moonfin/data/services/plugin_sync_service.dart';
 import 'package:moonfin/preference/seerr_preferences.dart';
 import 'package:moonfin/preference/user_preferences.dart';
+import 'package:moonfin_design/moonfin_design.dart';
 import 'package:server_core/server_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -106,6 +107,60 @@ void main() {
     await GetIt.instance.reset();
   });
 
+  test('full order and active sources travel separately and old profiles keep slots', () async {
+    const order = 'imdb,stars,tmdb';
+    adapter.resolvedProfile = {
+      'mdblistRatingSources': ['imdb', 'tmdb'],
+      'detailsRatingSourceOrder': order,
+    };
+    await service.handleServerEvent(client, {'type': 'settingsUpdated'});
+    expect(prefs.get(UserPreferences.detailsRatingSourceOrder), order);
+    expect(prefs.get(UserPreferences.enabledRatings), 'imdb,tmdb');
+    await service.pushSettingsForProfile(client, profile: 'desktop');
+    expect(adapter.pushedProfile!['detailsRatingSourceOrder'], order);
+    expect(adapter.pushedProfile!['mdblistRatingSources'], ['imdb', 'tmdb']);
+    adapter.resolvedProfile = {
+      'mdblistRatingSources': ['tmdb', 'imdb'],
+    };
+    await service.handleServerEvent(client, {'type': 'settingsUpdated'});
+    expect(prefs.get(UserPreferences.detailsRatingSourceOrder), order);
+    expect(prefs.get(UserPreferences.enabledRatings), 'tmdb,imdb');
+  });
+
+  test(
+    'presets keep rating slots for all three surfaces within a profile',
+    () async {
+      GetIt.instance.registerSingleton<UserPreferences>(prefs);
+      final storage = await SharedPreferences.getInstance();
+      await storage.setString('pref_last_user_id', 'user1');
+      final fields = {
+        UserPreferences.detailsRatingSourceOrder: 'tmdb,stars,imdb',
+        UserPreferences.homeRowsRatingSourceOrder: 'stars,imdb,tmdb',
+        UserPreferences.mediaBarRatingSourceOrder: 'imdb,tmdb,stars',
+      };
+      for (final field in fields.entries) {
+        await prefs.set(field.key, field.value);
+      }
+      final theme = ThemeSpec.fromJson(
+        service.captureAppearance(
+          ThemeRegistry.resolveById(ThemeRegistry.moonfinId),
+          'Ratings',
+        ),
+      );
+      for (final field in fields.keys) {
+        await prefs.set(field, '');
+      }
+      await service.applyAppearancePreset(theme);
+      for (final field in fields.entries) {
+        expect(prefs.get(field.key), field.value);
+      }
+      await storage.setString('pref_last_user_id', 'user2');
+      for (final field in fields.keys) {
+        expect(prefs.get(field), isEmpty);
+      }
+    },
+  );
+
   test('each surface receives its own source list, translated', () async {
     adapter.resolvedProfile = {
       'mdblistRatingSources': ['imdb'],
@@ -115,7 +170,10 @@ void main() {
     await service.handleServerEvent(client, {'type': 'settingsUpdated'});
 
     expect(prefs.get(UserPreferences.enabledRatings), 'imdb');
-    expect(prefs.get(UserPreferences.homeRowsEnabledRatings), 'myanimelist,stars');
+    expect(
+      prefs.get(UserPreferences.homeRowsEnabledRatings),
+      'myanimelist,stars',
+    );
     expect(prefs.get(UserPreferences.mediaBarEnabledRatings), 'rogerebert');
   });
 
@@ -133,21 +191,24 @@ void main() {
     );
   });
 
-  test('an empty surface list keeps the local one, unlike the global', () async {
-    await prefs.set(UserPreferences.enabledRatings, 'tmdb');
-    await prefs.set(UserPreferences.homeRowsEnabledRatings, 'imdb');
-    await prefs.set(UserPreferences.mediaBarEnabledRatings, 'stars');
-    adapter.resolvedProfile = {
-      'mdblistRatingSources': <String>[],
-      'homeRowsMdblistRatingSources': <String>[],
-      'mediaBarMdblistRatingSources': <String>[],
-    };
-    await service.handleServerEvent(client, {'type': 'settingsUpdated'});
+  test(
+    'an empty surface list keeps the local one, unlike the global',
+    () async {
+      await prefs.set(UserPreferences.enabledRatings, 'tmdb');
+      await prefs.set(UserPreferences.homeRowsEnabledRatings, 'imdb');
+      await prefs.set(UserPreferences.mediaBarEnabledRatings, 'stars');
+      adapter.resolvedProfile = {
+        'mdblistRatingSources': <String>[],
+        'homeRowsMdblistRatingSources': <String>[],
+        'mediaBarMdblistRatingSources': <String>[],
+      };
+      await service.handleServerEvent(client, {'type': 'settingsUpdated'});
 
-    expect(prefs.get(UserPreferences.enabledRatings), '');
-    expect(prefs.get(UserPreferences.homeRowsEnabledRatings), 'imdb');
-    expect(prefs.get(UserPreferences.mediaBarEnabledRatings), 'stars');
-  });
+      expect(prefs.get(UserPreferences.enabledRatings), '');
+      expect(prefs.get(UserPreferences.homeRowsEnabledRatings), 'imdb');
+      expect(prefs.get(UserPreferences.mediaBarEnabledRatings), 'stars');
+    },
+  );
 
   test('each surface pushes its own source list and switches', () async {
     await prefs.set(UserPreferences.enabledRatings, 'imdb');

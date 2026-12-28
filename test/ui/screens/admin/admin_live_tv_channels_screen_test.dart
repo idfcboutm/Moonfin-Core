@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:moonfin/util/platform_detection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
@@ -141,6 +143,42 @@ void main() {
       find.widgetWithIcon(IconButton, Icons.keyboard_arrow_up).first,
     );
     expect(up.onPressed, isNull);
+  });
+
+  testWidgets('a remote only reorders channels in arrange mode', (
+    tester,
+  ) async {
+    PlatformDetection.setTvMode(true);
+    addTearDown(() => PlatformDetection.setTvMode(false));
+    await pump(tester, 3);
+    final row = find.ancestor(
+      of: find.text('USA Disney Junior'),
+      matching: find.byType(ListTile),
+    );
+    final node = Focus.of(
+      tester.element(
+        find.ancestor(of: row, matching: find.byType(ExcludeFocus)).first,
+      ),
+    );
+    node.requestFocus();
+    await tester.pumpAndSettle();
+    Future<void> press(LogicalKeyboardKey key) async {
+      await tester.sendKeyEvent(key);
+      await tester.pumpAndSettle();
+    }
+
+    await press(LogicalKeyboardKey.arrowRight);
+    expect(emby.calls, ['get 0 100']);
+    await press(LogicalKeyboardKey.arrowUp);
+    await press(LogicalKeyboardKey.enter);
+    expect(find.text(l10n.settingsArrangeActive), findsOneWidget);
+    await press(LogicalKeyboardKey.arrowDown);
+    await press(LogicalKeyboardKey.arrowRight);
+    expect(emby.calls[1], startsWith('sort 80854'));
+    expect(node.hasPrimaryFocus, isTrue);
+    await press(LogicalKeyboardKey.enter);
+    expect(emby.calls[3], startsWith('disabled 80854'));
+    expect(node.hasPrimaryFocus, isTrue);
   });
 
   testWidgets('channels past the first page load on request', (tester) async {

@@ -5,6 +5,8 @@ import 'package:get_it/get_it.dart';
 import 'package:server_core/server_core.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import '../../../../util/platform_detection.dart';
+import '../../../widgets/settings/arrange_list.dart';
 import '../../../util/error_message.dart';
 import '../../../widgets/emby_premiere_dialog.dart';
 import '../admin_draft.dart';
@@ -248,6 +250,33 @@ class _AdminEmbyTranscodingScreenState
         j < rows.length &&
         rows[i].$1['MediaTypeName'] == rows[j].$1['MediaTypeName'];
 
+    void toggle(int i, bool enabled) {
+      setState(() => rows[i].$2['IsEnabled'] = enabled);
+      edited();
+    }
+
+    if (PlatformDetection.isTV &&
+        rows.asMap().keys.any((i) => sameType(i, i + 1))) {
+      return [
+        TvArrangeList(
+          key: ValueKey(direction),
+          rows: (active) => [
+            for (final (i, row) in rows.indexed)
+              TvArrangeRow(
+                key: ValueKey(row.$1['Id']),
+                active: active,
+                title: row.$1['Name'].toString(),
+                subtitle: row.$1['MediaTypeName'].toString(),
+                value: row.$2['IsEnabled'] == true,
+                onSelect: () => toggle(i, row.$2['IsEnabled'] != true),
+                moveUp: sameType(i, i - 1) ? () => move(i, i - 1) : null,
+                moveDown: sameType(i, i + 1) ? () => move(i, i + 1) : null,
+              ),
+          ],
+        ),
+      ];
+    }
+
     return [
       for (var i = 0; i < rows.length; i++)
         CheckboxListTile(
@@ -255,10 +284,7 @@ class _AdminEmbyTranscodingScreenState
           value: rows[i].$2['IsEnabled'] == true,
           title: Text('${rows[i].$1['Name']}'),
           subtitle: Text('${rows[i].$1['MediaTypeName']}'),
-          onChanged: (v) {
-            setState(() => rows[i].$2['IsEnabled'] = v ?? false);
-            edited();
-          },
+          onChanged: (v) => toggle(i, v ?? false),
           secondary: Row(
             mainAxisSize: MainAxisSize.min,
             children: [

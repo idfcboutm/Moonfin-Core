@@ -188,8 +188,30 @@ void main() {
     bool hasFocus(String id) =>
         FocusManager.instance.primaryFocus?.debugLabel == 'library_order $id';
 
+    Future<void> enableArrange(WidgetTester tester) async {
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(find.text('Reorder mode on'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      expect(hasFocus('movies'), isTrue);
+    }
+
+    testWidgets('navigation never moves a library outside arrange mode', (
+      tester,
+    ) async {
+      await pump(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump(_pastSaveDelay);
+      expect(shownOrder(tester), ['Movies', 'Shows', 'Books']);
+      verifyNever(() => users.updateUserConfiguration(any()));
+    });
+
     testWidgets('right and left move the highlighted library', (tester) async {
       await pump(tester);
+      await enableArrange(tester);
       expect(hasFocus('movies'), isTrue);
 
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
@@ -209,6 +231,7 @@ void main() {
 
     testWidgets('a run of presses goes out as one write', (tester) async {
       await pump(tester);
+      await enableArrange(tester);
 
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
       await tester.pump();
@@ -225,6 +248,7 @@ void main() {
 
     testWidgets('up and down still walk the list', (tester) async {
       await pump(tester);
+      await enableArrange(tester);
 
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
       await tester.pumpAndSettle();
@@ -236,6 +260,7 @@ void main() {
       tester,
     ) async {
       await pump(tester);
+      await enableArrange(tester);
 
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
       await tester.pump();
@@ -253,6 +278,7 @@ void main() {
       when(() => users.updateUserConfiguration(any()))
           .thenThrow(Exception('403'));
       await pump(tester);
+      await enableArrange(tester);
 
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
       await tester.pumpAndSettle();

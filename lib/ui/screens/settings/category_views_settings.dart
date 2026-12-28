@@ -51,10 +51,14 @@ class CategoryViewsSettings extends StatelessWidget {
           );
           final order = layout.order ?? CategoryRail.values;
           final hidden = layout.hidden ?? const <CategoryRail>{};
-          final canMove = text(
-            'Mit Links und Rechts verschieben. Mit OK ein- oder ausblenden.',
-            'Move with Left and Right. Press Select to show or hide.',
-          );
+          void toggleRail(CategoryRail rail) {
+            final next = {...hidden};
+            if (!next.remove(rail)) next.add(rail);
+            unawaited(
+              _save(change('hidden', next.map((r) => r.name).toList())),
+            );
+          }
+
           void move(int index, int offset) {
             final target = index + offset;
             if (target < 0 || target >= order.length) return;
@@ -198,75 +202,58 @@ class CategoryViewsSettings extends StatelessWidget {
                 ],
               ),
               SettingsSectionHeader(l.settingsBrowseRows),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 8,
-                ),
-                child: Text(canMove),
-              ),
-              adaptiveListSection(
-                children: [
-                  for (final (index, rail) in order.indexed)
-                    Focus(
-                      key: ValueKey(rail),
-                      canRequestFocus: false,
-                      onKeyEvent: (_, event) {
-                        if (event is! KeyDownEvent) {
-                          return KeyEventResult.ignored;
-                        }
-                        final k = event.logicalKey;
-                        if (k != LogicalKeyboardKey.arrowLeft &&
-                            k != LogicalKeyboardKey.arrowRight) {
-                          return KeyEventResult.ignored;
-                        }
-                        move(index, k == LogicalKeyboardKey.arrowLeft ? -1 : 1);
-                        return KeyEventResult.handled;
-                      },
-                      child: TvFocusHighlight(
-                        builder: (context, focused) => ListTile(
-                          leading: Icon(
-                            hidden.contains(rail)
-                                ? Icons.visibility_off_outlined
-                                : Icons.visibility_outlined,
-                          ),
-                          title: Text(l.railTitle(rail)),
-                          onTap: () {
-                            final next = {...hidden};
-                            if (!next.remove(rail)) next.add(rail);
-                            unawaited(
-                              _save(
-                                change(
-                                  'hidden',
-                                  next.map((r) => r.name).toList(),
-                                ),
-                              ),
-                            );
-                          },
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              IconButton(
-                                tooltip: text('Nach oben', 'Move up'),
-                                icon: const Icon(Icons.arrow_upward),
-                                onPressed: index == 0
-                                    ? null
-                                    : () => move(index, -1),
-                              ),
-                              IconButton(
-                                tooltip: text('Nach unten', 'Move down'),
-                                icon: const Icon(Icons.arrow_downward),
-                                onPressed: index == order.length - 1
-                                    ? null
-                                    : () => move(index, 1),
-                              ),
-                            ],
-                          ),
+              if (PlatformDetection.isTV)
+                TvArrangeList(
+                  rows: (active) => [
+                    for (final (index, rail) in order.indexed)
+                      TvArrangeRow(
+                        key: ValueKey(rail),
+                        active: active,
+                        title: l.railTitle(rail),
+                        value: !hidden.contains(rail),
+                        onSelect: () => toggleRail(rail),
+                        moveUp: index == 0 ? null : () => move(index, -1),
+                        moveDown: index == order.length - 1
+                            ? null
+                            : () => move(index, 1),
+                      ),
+                  ],
+                )
+              else
+                adaptiveListSection(
+                  children: [
+                    for (final (index, rail) in order.indexed)
+                      ListTile(
+                        key: ValueKey(rail),
+                        leading: Icon(
+                          hidden.contains(rail)
+                              ? Icons.visibility_off_outlined
+                              : Icons.visibility_outlined,
+                        ),
+                        title: Text(l.railTitle(rail)),
+                        onTap: () => toggleRail(rail),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              tooltip: l.moveUp,
+                              icon: const Icon(Icons.arrow_upward),
+                              onPressed: index == 0
+                                  ? null
+                                  : () => move(index, -1),
+                            ),
+                            IconButton(
+                              tooltip: l.moveDown,
+                              icon: const Icon(Icons.arrow_downward),
+                              onPressed: index == order.length - 1
+                                  ? null
+                                  : () => move(index, 1),
+                            ),
+                          ],
                         ),
                       ),
-                    ),
-                ],
-              ),
+                  ],
+                ),
               ListTile(
                 leading: const Icon(Icons.restore),
                 title: Text(

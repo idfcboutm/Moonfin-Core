@@ -234,6 +234,9 @@ void main() {
 
     const order = 'Reihenfolge der Seitenleiste';
     await open(order);
+    await keypress(LogicalKeyboardKey.enter);
+    expect(find.text('Sortiermodus aktiv'), findsOneWidget);
+    await keypress(LogicalKeyboardKey.arrowDown);
     expect(FocusManager.instance.primaryFocus?.debugLabel, 'buttonRow search');
     await keypress(LogicalKeyboardKey.arrowRight);
     expect(

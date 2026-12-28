@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:moonfin_design/moonfin_design.dart';
@@ -9,9 +8,8 @@ import 'package:moonfin_design/moonfin_design.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../preference/button_layout.dart';
 import '../../../preference/user_preferences.dart';
-import '../../../util/extensions.dart';
-import '../../../util/focus/dpad_keys.dart';
 import '../../../util/platform_detection.dart';
+import 'arrange_list.dart';
 import 'preference_tiles.dart';
 
 /// One button a user can switch off and move within its row.
@@ -44,21 +42,20 @@ class ButtonLayoutList extends StatefulWidget {
     super.key,
     required ButtonLayout this.layout,
     required this.entries,
-    this.groupHiddenAtEnd = true,
-  }) : orderOnly = null, visibleIds = null;
+  }) : orderOnly = null,
+       visibleIds = null;
 
   const ButtonLayoutList.orderOnly({
     super.key,
     required Preference<String> this.orderOnly,
     required this.entries,
     this.visibleIds,
-  }) : layout = null, groupHiddenAtEnd = false;
+  }) : layout = null;
 
   final ButtonLayout? layout;
   final Preference<String>? orderOnly;
   final Set<String>? visibleIds;
   final List<ButtonLayoutEntry> entries;
-  final bool groupHiddenAtEnd;
 
   @override
   State<ButtonLayoutList> createState() => _ButtonLayoutListState();
@@ -87,22 +84,19 @@ class _ButtonLayoutListState extends State<ButtonLayoutList> {
   Set<String> get _hidden => widget.layout?.hidden(_prefs) ?? const {};
 
   bool get _reorderable => widget.layout?.isReorderable ?? true;
-  Preference<String> get _order => widget.orderOnly ?? widget.layout!.orderPreference;
-
-  bool get _groupHidden => _reorderable && widget.groupHiddenAtEnd;
+  Preference<String> get _order =>
+      widget.orderOnly ?? widget.layout!.orderPreference;
 
   List<ButtonLayoutEntry> get _orderedEntries =>
       ButtonLayout.sortByOrder(widget.entries, (e) => e.id, _prefs.get(_order));
 
-  List<ButtonLayoutEntry> _rows(Set<String> hidden) {
+  List<ButtonLayoutEntry> get _rows {
     if (!_reorderable) return widget.entries;
-    final ordered = _orderedEntries;
     final visible = widget.visibleIds;
-    if (visible != null) {
-      return ordered.where((entry) => visible.contains(entry.id)).toList();
-    }
-    if (!_groupHidden) return ordered;
-    return ordered.sortedEnabledAboveDisabled((e) => !hidden.contains(e.id));
+    final ordered = _orderedEntries;
+    return visible == null
+        ? ordered
+        : ordered.where((item) => visible.contains(item.id)).toList();
   }
 
   void _setShown(ButtonLayoutEntry entry, bool shown) {
@@ -112,27 +106,29 @@ class _ButtonLayoutListState extends State<ButtonLayoutList> {
     } else if (!ids.contains(entry.id)) {
       ids.add(entry.id);
     }
-    final saved = _prefs.set(widget.layout!.hiddenPreference, ids.join(','));
-    if (_groupHidden) {
-      unawaited(saved.then((_) => _keepUpWith(entry.id, movingUp: shown)));
-    } else {
-      unawaited(saved);
-    }
+    unawaited(_prefs.set(widget.layout!.hiddenPreference, ids.join(',')));
   }
 
   void _move(List<ButtonLayoutEntry> rows, int from, int to) {
     if (to < 0 || to >= rows.length) return;
     final ids = [for (final entry in rows) entry.id];
     ids.insert(to, ids.removeAt(from));
-    // Only replace visible slots so hidden entries retain their positions.
-    final visible = widget.visibleIds;
+    // Hidden switches stay in the list. A temporarily unavailable button
+    // (for example a Live TV action) keeps its stored slot as well.
+    final visible = rows.map((row) => row.id).toSet();
+    final slots = [for (final entry in _orderedEntries) entry.id];
+    final previous = _prefs
+        .get(_order)
+        .split(',')
+        .where((id) => id.isNotEmpty)
+        .toList();
+    for (final (i, id) in previous.indexed) {
+      if (!slots.contains(id)) slots.insert(i.clamp(0, slots.length), id);
+    }
     var index = 0;
-    final saved = visible == null
-        ? ids
-        : [
-            for (final entry in _orderedEntries)
-              visible.contains(entry.id) ? ids[index++] : entry.id,
-          ];
+    final saved = [
+      for (final id in slots) visible.contains(id) ? ids[index++] : id,
+    ];
     unawaited(
       _prefs
           .set(_order, saved.join(','))
@@ -171,172 +167,109 @@ class _ButtonLayoutListState extends State<ButtonLayoutList> {
     });
   }
 
-  Widget _buildRow(
-    List<ButtonLayoutEntry> rows,
-    Set<String> hidden,
-    int shownCount,
-    int index,
-  ) {
-    final entry = rows[index];
-    final isShown = !hidden.contains(entry.id);
-    final groupStart = _groupHidden && !isShown ? shownCount : 0;
-    final groupEnd = _groupHidden && isShown ? shownCount - 1 : rows.length - 1;
-
-    return _ButtonLayoutRow(
-      key: ValueKey(entry.id),
-      entry: entry,
-      orderOnly: widget.orderOnly != null,
-      focusNode: _focusNodeFor(entry.id),
-      shown: isShown,
-      reorderable: _reorderable,
-      isFirst: index == groupStart,
-      isLast: index == groupEnd,
-      onShownChanged: (value) => _setShown(entry, value),
-      onMoveUp: () => _move(rows, index, index - 1),
-      onMoveDown: () => _move(rows, index, index + 1),
-    );
-  }
-
   @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: _prefs,
-      builder: (context, _) {
-        final hidden = _hidden;
-        final rows = _rows(hidden);
-        final shownCount = rows
-            .where((entry) => !hidden.contains(entry.id))
-            .length;
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (var index = 0; index < rows.length; index++)
-              _buildRow(rows, hidden, shownCount, index),
-          ],
-        );
-      },
-    );
-  }
-}
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: _prefs,
+    builder: (context, _) {
+      final hidden = _hidden;
+      final rows = _rows;
+      final orderOnly = widget.orderOnly != null;
+      final l = AppLocalizations.of(context);
 
-class _ButtonLayoutRow extends StatelessWidget {
-  const _ButtonLayoutRow({
-    required this.orderOnly,
-    super.key,
-    required this.entry,
-    required this.focusNode,
-    required this.shown,
-    required this.reorderable,
-    required this.isFirst,
-    required this.isLast,
-    required this.onShownChanged,
-    required this.onMoveUp,
-    required this.onMoveDown,
-  });
-
-  final ButtonLayoutEntry entry;
-  final bool orderOnly;
-  final FocusNode focusNode;
-  final bool shown;
-  final bool reorderable;
-  final bool isFirst;
-  final bool isLast;
-  final ValueChanged<bool> onShownChanged;
-  final VoidCallback onMoveUp;
-  final VoidCallback onMoveDown;
-
-  void _toggle() {
-    if (!orderOnly && entry.canHide) onShownChanged(!shown);
-  }
-
-  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
-    if (isActivateKey(event)) {
-      _toggle();
-      return KeyEventResult.handled;
-    }
-    if (event is! KeyDownEvent || !reorderable) return KeyEventResult.ignored;
-    if (event.logicalKey.isLeftKey && !isFirst) {
-      onMoveUp();
-      return KeyEventResult.handled;
-    }
-    if (event.logicalKey.isRightKey && !isLast) {
-      onMoveDown();
-      return KeyEventResult.handled;
-    }
-    return KeyEventResult.ignored;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final isTv = PlatformDetection.isTV;
-
-    return TvFocusHighlight(
-      builder: (context, focused) {
-        final iconColor = focused && settingsTileInvertsOnFocus
-            ? AppColors.black.withValues(alpha: 0.54)
-            : (Theme.of(context).iconTheme.color ?? AppColorScheme.onSurface);
-        // On a remote this node is the row's only focus stop, which is what
-        // lets a button with no switch still be highlighted and moved.
-        // Everywhere else it just gives the row somewhere to scroll to.
-        return Focus(
-          focusNode: focusNode,
-          canRequestFocus: isTv,
-          skipTraversal: !isTv,
-          onKeyEvent: isTv ? _onKey : null,
-          child: ListTile(
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 4,
-            ),
-            leading: buildSettingsLeadingIconShell(
-              context,
-              icon: Icon(entry.icon),
-              focused: focused,
-              iconColor: iconColor,
-            ),
-            title: Text(entry.title),
-            subtitle: entry.subtitle != null ? Text(entry.subtitle!) : null,
-            titleAlignment: ListTileTitleAlignment.center,
-            onTap: !isTv && entry.canHide ? _toggle : null,
-            // A remote works the whole row from the outside, so nothing in
-            // here should collect a highlight of its own.
-            trailing: ExcludeFocus(
-              excluding: isTv,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (reorderable) ...[
-                    IconButton(
-                      icon: const Icon(Icons.keyboard_arrow_up),
-                      tooltip: l10n.moveUp,
-                      onPressed: isFirst ? null : onMoveUp,
+      List<Widget> buildRows(bool active) {
+        return [
+          for (final (index, entry) in rows.indexed)
+            if (PlatformDetection.isTV)
+              TvArrangeRow(
+                key: ValueKey(entry.id),
+                active: active,
+                focusNode: _focusNodeFor(entry.id),
+                leading: Icon(entry.icon),
+                title: entry.title,
+                subtitle: entry.subtitle,
+                locked: !orderOnly && !entry.canHide,
+                value: orderOnly || !entry.canHide
+                    ? null
+                    : !hidden.contains(entry.id),
+                onSelect: orderOnly || !entry.canHide
+                    ? null
+                    : () => _setShown(entry, _hidden.contains(entry.id)),
+                moveUp: index == 0 ? null : () => _move(rows, index, index - 1),
+                moveDown: index == rows.length - 1
+                    ? null
+                    : () => _move(rows, index, index + 1),
+              )
+            else
+              TvFocusHighlight(
+                key: ValueKey(entry.id),
+                builder: (context, focused) => Focus(
+                  focusNode: _focusNodeFor(entry.id),
+                  canRequestFocus: false,
+                  skipTraversal: true,
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 4,
                     ),
-                    IconButton(
-                      icon: const Icon(Icons.keyboard_arrow_down),
-                      tooltip: l10n.moveDown,
-                      onPressed: isLast ? null : onMoveDown,
+                    leading: buildSettingsLeadingIconShell(
+                      context,
+                      icon: Icon(entry.icon),
+                      focused: focused,
+                      iconColor: focused && settingsTileInvertsOnFocus
+                          ? AppColors.black.withValues(alpha: 0.54)
+                          : (Theme.of(context).iconTheme.color ??
+                                AppColorScheme.onSurface),
                     ),
-                  ],
-                  if (orderOnly)
-                    const SizedBox.shrink()
-                  else if (entry.canHide)
-                    Switch.adaptive(value: shown, onChanged: onShownChanged)
-                  else
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      child: Icon(
-                        Icons.lock_outline,
-                        size: 18,
-                        color: iconColor.withValues(alpha: 0.6),
-                      ),
+                    title: Text(entry.title),
+                    subtitle: entry.subtitle != null
+                        ? Text(entry.subtitle!)
+                        : null,
+                    titleAlignment: ListTileTitleAlignment.center,
+                    onTap: !orderOnly && entry.canHide
+                        ? () => _setShown(entry, _hidden.contains(entry.id))
+                        : null,
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (_reorderable) ...[
+                          IconButton(
+                            icon: const Icon(Icons.keyboard_arrow_up),
+                            tooltip: l.moveUp,
+                            onPressed: index == 0
+                                ? null
+                                : () => _move(rows, index, index - 1),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.keyboard_arrow_down),
+                            tooltip: l.moveDown,
+                            onPressed: index == rows.length - 1
+                                ? null
+                                : () => _move(rows, index, index + 1),
+                          ),
+                        ],
+                        if (!orderOnly)
+                          if (entry.canHide)
+                            Switch.adaptive(
+                              value: !hidden.contains(entry.id),
+                              onChanged: (v) => _setShown(entry, v),
+                            )
+                          else
+                            const Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 12),
+                              child: Icon(Icons.lock_outline, size: 18),
+                            ),
+                      ],
                     ),
-                ],
+                  ),
+                ),
               ),
-            ),
-          ),
-        );
-      },
-    );
-  }
+        ];
+      }
+
+      if (_reorderable && PlatformDetection.isTV) {
+        return TvArrangeList(canToggle: !orderOnly, rows: buildRows);
+      }
+      return Column(mainAxisSize: MainAxisSize.min, children: buildRows(false));
+    },
+  );
 }

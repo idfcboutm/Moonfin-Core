@@ -51,10 +51,8 @@ void main() {
     ButtonLayout layout,
     List<String> ids, {
     Set<String> pinned = const {},
-    bool groupHiddenAtEnd = true,
   }) => ButtonLayoutList(
     layout: layout,
-    groupHiddenAtEnd: groupHiddenAtEnd,
     entries: [
       for (final id in ids)
         ButtonLayoutEntry(
@@ -91,19 +89,33 @@ void main() {
       .map((tile) => (tile.title! as Text).data!)
       .toList();
 
-  testWidgets('sidebar moves skip hidden tabs and preserve their slots', (tester) async {
+  testWidgets('sidebar moves skip hidden tabs and preserve their slots', (
+    tester,
+  ) async {
     ButtonLayoutList sidebar(Set<String> visible) => ButtonLayoutList.orderOnly(
       orderOnly: UserPreferences.tvSidebarOrder,
       visibleIds: visible,
-      entries: listOf(layout, ['search', 'home', 'favorites', 'settings']).entries,
+      entries: listOf(layout, [
+        'search',
+        'home',
+        'favorites',
+        'settings',
+      ]).entries,
     );
-    await prefs().set(UserPreferences.tvSidebarOrder, 'home,favorites,search,settings');
-    await pumpLists(tester, [sidebar({'search', 'home', 'settings'})]);
+    await prefs().set(
+      UserPreferences.tvSidebarOrder,
+      'home,favorites,search,settings',
+    );
+    await pumpLists(tester, [
+      sidebar({'search', 'home', 'settings'}),
+    ]);
     expect(rowTitles(tester), ['home', 'search', 'settings']);
     await tester.tap(find.byIcon(Icons.keyboard_arrow_down).first);
     await tester.pumpAndSettle();
     expect(rowTitles(tester), ['search', 'home', 'settings']);
-    await pumpLists(tester, [sidebar({'search', 'home', 'favorites', 'settings'})]);
+    await pumpLists(tester, [
+      sidebar({'search', 'home', 'favorites', 'settings'}),
+    ]);
     expect(rowTitles(tester), ['search', 'favorites', 'home', 'settings']);
   });
 
@@ -193,7 +205,7 @@ void main() {
     expect(rowTitles(tester), ['gamma', 'alpha', 'beta']);
   });
 
-  testWidgets('a button switched off drops below the ones still on', (
+  testWidgets('a button switched off and back on keeps its original spot', (
     tester,
   ) async {
     await pumpRows(tester, ['alpha', 'beta', 'gamma']);
@@ -201,7 +213,10 @@ void main() {
     await tester.tap(find.text('alpha'));
     await tester.pumpAndSettle();
 
-    expect(rowTitles(tester), ['beta', 'gamma', 'alpha']);
+    expect(rowTitles(tester), ['alpha', 'beta', 'gamma']);
+    await tester.tap(find.text('alpha'));
+    await tester.pumpAndSettle();
+    expect(rowTitles(tester), ['alpha', 'beta', 'gamma']);
   });
 
   testWidgets('explicit moves can cross hidden rows in a stable list', (
@@ -209,7 +224,7 @@ void main() {
   ) async {
     await prefs().set(layout.hiddenPreference, 'beta');
     await pumpLists(tester, [
-      listOf(layout, ['alpha', 'beta', 'gamma'], groupHiddenAtEnd: false),
+      listOf(layout, ['alpha', 'beta', 'gamma']),
     ]);
     expect(rowTitles(tester), ['alpha', 'beta', 'gamma']);
     await tester.tap(find.byIcon(Icons.keyboard_arrow_down).first);
@@ -222,9 +237,7 @@ void main() {
     expect(hidden(), isEmpty);
   });
 
-  testWidgets('a shown button cannot move down past a hidden one', (
-    tester,
-  ) async {
+  testWidgets('a shown button can move down past a hidden one', (tester) async {
     await prefs().set(layout.hiddenPreference, 'gamma');
     await pumpRows(tester, ['alpha', 'beta', 'gamma']);
 
@@ -232,7 +245,7 @@ void main() {
       find.widgetWithIcon(IconButton, Icons.keyboard_arrow_down).at(1),
     );
 
-    expect(down.onPressed, isNull);
+    expect(down.onPressed, isNotNull);
   });
 
   testWidgets('switching a button off leaves the order alone', (tester) async {
@@ -245,6 +258,60 @@ void main() {
 
     expect(order(), 'beta,alpha,gamma');
     expect(hidden(), 'gamma');
+  });
+
+  testWidgets('remote moves need arrange mode, toggling never moves focus', (
+    tester,
+  ) async {
+    PlatformDetection.setTvMode(true);
+    addTearDown(() => PlatformDetection.setTvMode(false));
+    await pumpRows(tester, ['alpha', 'beta', 'gamma']);
+    await tester.pumpAndSettle();
+    final beta = tester
+        .widget<Focus>(
+          find.byWidgetPredicate(
+            (w) => w is Focus && w.focusNode?.debugLabel == 'buttonRow beta',
+          ),
+        )
+        .focusNode!;
+    Future<void> press(LogicalKeyboardKey key) async {
+      await tester.sendKeyEvent(key);
+      await tester.pumpAndSettle();
+    }
+
+    beta.requestFocus();
+    await tester.pumpAndSettle();
+    await press(LogicalKeyboardKey.arrowRight);
+    expect(order(), isEmpty);
+    await press(LogicalKeyboardKey.enter);
+    expect(hidden(), 'beta');
+    expect(beta.hasPrimaryFocus, isTrue);
+    await tester.tap(find.text('Arrange Rows'));
+    await tester.pumpAndSettle();
+    beta.requestFocus();
+    await tester.pumpAndSettle();
+    await press(LogicalKeyboardKey.arrowLeft);
+    expect(order(), 'beta,alpha,gamma');
+    expect(beta.hasPrimaryFocus, isTrue);
+    await press(LogicalKeyboardKey.select);
+    expect(hidden(), isEmpty);
+    expect(order(), 'beta,alpha,gamma');
+    await press(LogicalKeyboardKey.arrowUp);
+    await press(LogicalKeyboardKey.enter);
+    await press(LogicalKeyboardKey.arrowDown);
+    await press(LogicalKeyboardKey.arrowRight);
+    expect(order(), 'beta,alpha,gamma');
+    expect(find.text('Arrange Rows'), findsOneWidget);
+  });
+
+  testWidgets('temporarily unavailable buttons retain their stored positions', (
+    tester,
+  ) async {
+    await prefs().set(layout.orderPreference, 'alpha,live,beta,gamma');
+    await pumpRows(tester, ['alpha', 'beta', 'gamma']);
+    await tester.tap(find.byIcon(Icons.keyboard_arrow_down).first);
+    await tester.pumpAndSettle();
+    expect(order(), 'beta,live,alpha,gamma');
   });
 
   group('a layout with no order', () {
@@ -260,9 +327,7 @@ void main() {
       expect(find.byIcon(Icons.keyboard_arrow_down), findsNothing);
     });
 
-    testWidgets('keeps a row in place when it is switched off', (
-      tester,
-    ) async {
+    testWidgets('keeps a row in place when it is switched off', (tester) async {
       await pumpLists(tester, [
         listOf(switchesOnly, ['alpha', 'beta', 'gamma']),
       ]);
@@ -274,9 +339,7 @@ void main() {
       expect(rowTitles(tester), ['alpha', 'beta', 'gamma']);
     });
 
-    testWidgets('lets left and right fall through on a remote', (
-      tester,
-    ) async {
+    testWidgets('lets left and right fall through on a remote', (tester) async {
       PlatformDetection.setTvMode(true);
       addTearDown(() => PlatformDetection.setTvMode(false));
       await pumpLists(tester, [

@@ -111,6 +111,9 @@ extension AppearancePresets on PluginSyncService {
         'perRow': _prefs.get(UserPreferences.detailButtonsPerRowTv),
         'screens': _prefs.get(UserPreferences.themeScreenLayouts),
         'mediaBar': _prefs.get(UserPreferences.themeMediaBarLayout),
+        'ratingOrders': {
+          for (final pref in _ratingOrders) pref.key: _prefs.get(pref),
+        },
         'homeVersion': 2,
         'rows': {
           for (final row in sections)
@@ -180,6 +183,11 @@ extension AppearancePresets on PluginSyncService {
     if (data['mediaBar'] case final bool enabled) {
       values[UserPreferences.themeMediaBarLayout] = enabled;
     }
+    if (data['ratingOrders'] case final Map orders) {
+      for (final pref in _ratingOrders) {
+        if (orders[pref.key] case final String csv) values[pref] = csv;
+      }
+    }
     final saved = data['rows'];
     if (saved is Map) {
       final styles = <String, dynamic>{HomeRowsSettings.allKey: data['all']};
@@ -243,3 +251,9 @@ extension AppearancePresets on PluginSyncService {
     }
   }
 }
+
+final _ratingOrders = [
+  UserPreferences.detailsRatingSourceOrder,
+  UserPreferences.homeRowsRatingSourceOrder,
+  UserPreferences.mediaBarRatingSourceOrder,
+];

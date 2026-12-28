@@ -940,13 +940,16 @@ class UserPreferences extends ChangeNotifier {
     'tmdbApiKey',
     'seerrShowMissingCollectionItems',
     'enabledRatings',
+    'detailsRatingSourceOrder',
     'homeRowsEnableAdditionalRatings',
     'homeRowsEnabledRatings',
+    'homeRowsRatingSourceOrder',
     'homeRowsEnableEpisodeRatings',
     'homeRowsShowRatingLabels',
     'homeRowsShowRatingBadges',
     'mediaBarEnableAdditionalRatings',
     'mediaBarEnabledRatings',
+    'mediaBarRatingSourceOrder',
     'mediaBarShowRatingLabels',
     'mediaBarShowRatingBadges',
     'home_sections_config',
@@ -4108,6 +4111,11 @@ class UserPreferences extends ChangeNotifier {
     defaultValue: false,
   );
 
+  static final detailsRatingSourceOrder = Preference(
+    key: 'detailsRatingSourceOrder',
+    defaultValue: '',
+  );
+
   static final enabledRatings = Preference(
     key: 'enabledRatings',
     defaultValue: 'stars,imdb,tmdb,tomatoes,metacritic',
@@ -4116,6 +4124,11 @@ class UserPreferences extends ChangeNotifier {
   static final homeRowsEnableAdditionalRatings = Preference(
     key: 'homeRowsEnableAdditionalRatings',
     defaultValue: false,
+  );
+
+  static final homeRowsRatingSourceOrder = Preference(
+    key: 'homeRowsRatingSourceOrder',
+    defaultValue: '',
   );
 
   static final homeRowsEnabledRatings = Preference(
@@ -4144,6 +4157,11 @@ class UserPreferences extends ChangeNotifier {
     defaultValue: false,
   );
 
+  static final mediaBarRatingSourceOrder = Preference(
+    key: 'mediaBarRatingSourceOrder',
+    defaultValue: '',
+  );
+
   static final mediaBarEnabledRatings = Preference(
     key: 'mediaBarEnabledRatings',
     defaultValue: 'stars,imdb,tmdb,tomatoes,metacritic',
@@ -4163,6 +4181,7 @@ class UserPreferences extends ChangeNotifier {
   static final detailsRatings = RatingSettings(
     additionalRatings: enableAdditionalRatings,
     sources: enabledRatings,
+    sourceOrder: detailsRatingSourceOrder,
     episodeRatings: enableEpisodeRatings,
     labels: showRatingLabels,
     badges: showRatingBadges,
@@ -4171,6 +4190,7 @@ class UserPreferences extends ChangeNotifier {
   static final homeRowsRatings = RatingSettings(
     additionalRatings: homeRowsEnableAdditionalRatings,
     sources: homeRowsEnabledRatings,
+    sourceOrder: homeRowsRatingSourceOrder,
     episodeRatings: homeRowsEnableEpisodeRatings,
     labels: homeRowsShowRatingLabels,
     badges: homeRowsShowRatingBadges,
@@ -4180,6 +4200,7 @@ class UserPreferences extends ChangeNotifier {
   static final mediaBarRatings = RatingSettings(
     additionalRatings: mediaBarEnableAdditionalRatings,
     sources: mediaBarEnabledRatings,
+    sourceOrder: mediaBarRatingSourceOrder,
     labels: mediaBarShowRatingLabels,
     badges: mediaBarShowRatingBadges,
   );
@@ -5678,6 +5699,7 @@ class RatingSettings {
   const RatingSettings({
     required this.additionalRatings,
     required this.sources,
+    required this.sourceOrder,
     this.episodeRatings,
     required this.labels,
     required this.badges,
@@ -5685,12 +5707,16 @@ class RatingSettings {
 
   final Preference<bool> additionalRatings;
   final Preference<String> sources;
+
+  /// Full order, including disabled rows. Older clients only exchange [sources].
+  final Preference<String> sourceOrder;
   final Preference<bool>? episodeRatings;
   final Preference<bool> labels;
   final Preference<bool> badges;
 
   List<Preference<dynamic>> get all => [
     sources,
+    sourceOrder,
     additionalRatings,
     ?episodeRatings,
     labels,

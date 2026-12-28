@@ -69,6 +69,47 @@ void main() {
     expect(prefs.homeRowsSettings.allType, HomeRowKind.modern);
   });
 
+  testWidgets('a category rail keeps its slot until explicitly moved', (tester) async {
+    PlatformDetection.setInterfaceLayout(InterfaceLayout.tv);
+    tester.view.physicalSize = const Size(1152, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: const CategoryViewsSettings(),
+    ));
+    await tester.pumpAndSettle();
+    final rail = find.byKey(const ValueKey(CategoryRail.recommended));
+    final focus = tester.widget<Focus>(find.descendant(
+      of: rail,
+      matching: find.byWidgetPredicate((w) => w is Focus && w.onKeyEvent != null),
+    ).first);
+    final node = Focus.of(tester.element(find.descendant(
+      of: rail, matching: find.byType(ExcludeFocus),
+    ).first));
+    expect(focus.canRequestFocus, isTrue);
+    Future<void> press(LogicalKeyboardKey key) async {
+      await tester.sendKeyEvent(key);
+      await tester.pumpAndSettle();
+    }
+    node.requestFocus();
+    await tester.pumpAndSettle();
+    await press(LogicalKeyboardKey.enter);
+    await press(LogicalKeyboardKey.arrowRight);
+    expect(prefs.homeRowsSettings.categories!.defaults.hidden, contains(CategoryRail.recommended));
+    expect(prefs.homeRowsSettings.categories!.defaults.order, isNull);
+    await press(LogicalKeyboardKey.arrowUp);
+    await press(LogicalKeyboardKey.enter);
+    expect(find.text('Reorder mode on'), findsOneWidget);
+    await press(LogicalKeyboardKey.arrowDown);
+    await press(LogicalKeyboardKey.arrowRight);
+    final current = prefs.homeRowsSettings.categories!.defaults;
+    expect(current.order!.take(2), [CategoryRail.resume, CategoryRail.recommended]);
+    expect(current.hidden, contains(CategoryRail.recommended));
+    expect(node.hasPrimaryFocus, isTrue);
+  });
+
   Future<void> pump(
     WidgetTester tester,
     HomeSectionType section, {

@@ -9342,7 +9342,7 @@
     "@personalRatingNumeric": {
         "description": "Personal rating style using a numeric score out of ten."
     },
-    "detailButtonOrderHint": "Verschiebe Symbole mit den Pfeilen oder mit Links und Rechts auf der Fernbedienung. Ausgeblendete Symbole behalten ihren Platz.",
+    "detailButtonOrderHint": "Mit den Pfeilen verschiebst du die Symbole. Ausgeblendete Symbole behalten ihren Platz.",
     "detailButtonsPerRow": "Symbole pro Reihe",
     "detailButtonsPerRowHint": "„Mehr“ zählt mit. Bei wenig Platz passen weniger Symbole in die Reihe. „Auto“ übernimmt das bisherige Layout.",
     "detailButtons": "Aktionsschaltflächen",
@@ -9498,7 +9498,7 @@
     "@osdButtonsSectionDescription": {
         "description": "Explains that transport controls can't be hidden and that the list is per device kind"
     },
-    "buttonOrderHint": "Ändere die Reihenfolge mit den Pfeilen. Auf einer Fernbedienung verschieben Links und Rechts die markierte Schaltfläche. Deaktivierte Schaltflächen rutschen ans Ende.",
+    "buttonOrderHint": "Mit den Pfeilen änderst du die Reihenfolge. Ausgeblendete Einträge behalten ihren Platz.",
     "@buttonOrderHint": {
         "description": "Explains how to reorder the buttons in a row"
     },
@@ -21787,6 +21787,9 @@
     "settingsSearchRetry": "Versuche ein kürzeres Wort oder suche nach dem Bereich.",
     "settingsRowSize": "Kartengröße pro Reihe",
     "settingsRowsRestore": "Vorherige Startseite wiederherstellen",
+    "settingsArrangeItems": "Mit Links und Rechts verschiebst du den markierten Eintrag. OK schaltet ihn ein oder aus. Inaktive Einträge behalten ihren Platz.",
+    "settingsSidebarOrderIntro": "Die klassische TV-Seitenleiste öffnet sich immer auf der Startseite.",
+    "settingsArrangeOrderOnly": "Mit Links und Rechts verschiebst du den markierten Eintrag.",
     "settingsArrangeActive": "Sortiermodus aktiv",
     "settingsArrangeHelp": "Links oder rechts verschiebt die Reihe. OK schaltet sie ein oder aus. Schalte den Sortiermodus aus, um die Darstellung zu ändern.",
     "settingsRowHelp": "Mit OK öffnest du die Einstellungen für diese Reihe. Zum Verschieben schaltest du oben den Sortiermodus ein.",

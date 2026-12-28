@@ -32,10 +32,11 @@ class _DetailMetadataScreen extends StatelessWidget {
                     style: hint,
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                  child: Text(l10n.buttonOrderHint, style: hint),
-                ),
+                if (!PlatformDetection.isTV)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    child: Text(l10n.buttonOrderHint, style: hint),
+                  ),
                 ButtonLayoutList(
                   layout: detailMetadataLayout,
                   entries: [

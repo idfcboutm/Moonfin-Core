@@ -406,6 +406,7 @@ class _SettingsLivePreviewState extends State<SettingsLivePreview> {
         // their own with the first card standing in for it.
         'homeRowsEnableAdditionalRatings' ||
         'homeRowsEnabledRatings' ||
+        'homeRowsRatingSourceOrder' ||
         'homeRowsShowRatingLabels' ||
         'homeRowsShowRatingBadges' => Builder(
           builder: (context) => homeRowsPreview(

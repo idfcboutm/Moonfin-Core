@@ -20,7 +20,7 @@ class _SidebarOrderScreen extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.all(16),
-            child: Text(l.sidebarOrderHint),
+            child: Text(l.settingsSidebarOrderIntro),
           ),
           ListenableBuilder(
             listenable: Listenable.merge([

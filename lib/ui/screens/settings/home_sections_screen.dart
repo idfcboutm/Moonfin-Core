@@ -26,6 +26,7 @@ import '../../../util/home_row_server.dart';
 import '../../../util/server_url.dart';
 import '../../util/home_row_title_localizer.dart';
 import '../../widgets/skeleton/skeleton_shimmer.dart';
+import '../../widgets/settings/arrange_list.dart';
 import '../../widgets/settings/clean_settings_typography.dart';
 import '../../widgets/settings/preference_tiles.dart';
 import '../../widgets/settings/settings_panel.dart';
@@ -2506,30 +2507,19 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
 
   Widget _buildArrangeToggle(AppLocalizations l10n) => SettingsPreviewReporter(
     describe: () => _arrangeEntry(l10n),
-    child: TvFocusHighlight(
-      builder: (context, focused) => SwitchListTile.adaptive(
-        secondary: buildSettingsLeadingIconShell(
-          context,
-          icon: const Icon(Icons.swap_vert),
-          focused: focused,
-          iconColor: focused && settingsTileInvertsOnFocus
-              ? settingsFocusInk.withValues(alpha: .78)
-              : AppColorScheme.onSurface.withValues(alpha: 0.78),
-        ),
-        title: Text(_arranging ? l10n.settingsArrangeActive : l10n.arrangeRows),
-        subtitle: Text(
-          _arranging ? l10n.settingsArrangeHelp : l10n.arrangeRowsSubtitle,
-        ),
-        value: _arranging,
-        onChanged: (value) {
-          setState(() => _arranging = value);
-          final preview = SettingsPreviewScope.maybeOf(context);
-          preview?.focus(
-            _focusedRowEntry(l10n) ?? _arrangeEntry(l10n),
-            path: preview.focusedPath,
-          );
-        },
-      ),
+    child: ArrangeModeTile(
+      active: _arranging,
+      description: _arranging
+          ? l10n.settingsArrangeHelp
+          : l10n.arrangeRowsSubtitle,
+      onChanged: (value) {
+        setState(() => _arranging = value);
+        final preview = SettingsPreviewScope.maybeOf(context);
+        preview?.focus(
+          _focusedRowEntry(l10n) ?? _arrangeEntry(l10n),
+          path: preview.focusedPath,
+        );
+      },
     ),
   );
 

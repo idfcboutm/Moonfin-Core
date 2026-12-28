@@ -5292,7 +5292,7 @@
     "@osdButtonsSectionDescription": {
         "description": "Explains that transport controls can't be hidden and that the list is per device kind"
     },
-    "detailButtonOrderHint": "Use the arrows to reorder buttons. On a remote, use left and right. Hidden buttons keep their place.",
+    "detailButtonOrderHint": "Use the arrows to reorder buttons. Hidden buttons keep their place.",
     "@detailButtonOrderHint": {
         "description": "Reordering buttons in the detail page editor"
     },
@@ -5703,7 +5703,7 @@
     "@moveDown": {
         "description": "Moves a button one place later in its row"
     },
-    "buttonOrderHint": "Use the arrows to change the order. On a remote, left and right move the highlighted button. Switching one off drops it below the rest.",
+    "buttonOrderHint": "Use the arrows to change the order. Hidden items keep their place.",
     "@buttonOrderHint": {
         "description": "Explains how to reorder the buttons in a row"
     },
@@ -21159,6 +21159,9 @@
     "settingsSearchRetry": "Try a shorter word or the category name.",
     "settingsRowSize": "Card size per row",
     "settingsRowsRestore": "Restore previous home screen",
+    "settingsArrangeItems": "Move the selected item with Left and Right. Press Select to turn it on or off. Inactive items keep their place.",
+    "settingsSidebarOrderIntro": "The classic TV sidebar always opens on Home.",
+    "settingsArrangeOrderOnly": "Move the selected item with Left and Right.",
     "settingsArrangeActive": "Reorder mode on",
     "settingsArrangeHelp": "Move a row with Left or Right. Press OK to show or hide it. Turn off reorder mode to change its appearance.",
     "settingsRowHelp": "Press OK for this row’s settings. To move it, turn on reorder mode above.",

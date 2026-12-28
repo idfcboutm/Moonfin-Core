@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import '../../../../util/platform_detection.dart';
+import '../../../widgets/settings/arrange_list.dart';
 import '../admin_nav.dart';
 import '../widgets/admin_form_styles.dart';
 import 'admin_library_dialogs.dart';
@@ -239,27 +241,24 @@ class _LibraryOptionsFormState extends State<LibraryOptionsForm> {
     final disabled = _strings(_options[disabledKey]).toSet();
     final order = _strings(_options[orderKey]);
     return [
-      _providerSection(title, icon, [
-        for (var i = 0; i < order.length; i++)
-          _providerRow(
-            order[i],
-            enabled: !disabled.contains(order[i]),
-            onToggle: (on) => _edit(() {
-              _options[disabledKey] = [
-                ...disabled.where((n) => n != order[i]),
-                if (!on) order[i],
-              ];
-            }),
-            onMove: (delta) => _move(_options, orderKey, i, delta),
-            index: i,
-            count: order.length,
-          ),
-      ]),
+      _providerSection(
+        title,
+        icon,
+        _providerRows(
+          order,
+          enabled: (id) => !disabled.contains(id),
+          toggle: (id, on) => _edit(() {
+            _options[disabledKey] = [
+              ...disabled.where((name) => name != id),
+              if (!on) id,
+            ];
+          }),
+          move: (i, delta) => _move(_options, orderKey, i, delta),
+        ),
+      ),
     ];
   }
 
-  /// Rows that tick names into [owner]'s [enabledKey], in [orderKey] order
-  /// when there is one, else in [names] order.
   List<Widget> _enabledList(
     Map<String, dynamic> owner,
     String enabledKey,
@@ -268,33 +267,61 @@ class _LibraryOptionsFormState extends State<LibraryOptionsForm> {
     List<String>? names,
   }) {
     final order = orderKey == null ? names! : _strings(owner[orderKey]);
-    return [
-      for (var i = 0; i < order.length; i++)
-        _providerRow(
-          order[i],
-          enabled: enabled.contains(order[i]),
-          onToggle: (on) => _edit(() {
-            owner[enabledKey] = [
-              ...enabled.where((n) => n != order[i]),
-              if (on) order[i],
-            ];
-          }),
-          onMove: orderKey == null
-              ? null
-              : (delta) => _move(owner, orderKey, i, delta),
-          index: i,
-          count: order.length,
-        ),
-    ];
+    return _providerRows(
+      order,
+      enabled: enabled.contains,
+      toggle: (id, on) => _edit(() {
+        owner[enabledKey] = [
+          ...enabled.where((name) => name != id),
+          if (on) id,
+        ];
+      }),
+      move: orderKey == null
+          ? null
+          : (i, delta) => _move(owner, orderKey, i, delta),
+    );
   }
 
-  List<Widget> _orderList(Map<String, dynamic> owner, String orderKey) {
-    final order = _strings(owner[orderKey]);
+  List<Widget> _orderList(Map<String, dynamic> owner, String orderKey) =>
+      _providerRows(
+        _strings(owner[orderKey]),
+        move: (i, delta) => _move(owner, orderKey, i, delta),
+      );
+
+  List<Widget> _providerRows(
+    List<String> order, {
+    bool Function(String)? enabled,
+    void Function(String, bool)? toggle,
+    void Function(int, int)? move,
+  }) {
+    if (PlatformDetection.isTV && move != null) {
+      return [
+        TvArrangeList(
+          canToggle: toggle != null,
+          rows: (active) => [
+            for (final (i, name) in order.indexed)
+              TvArrangeRow(
+                key: ValueKey(name),
+                active: active,
+                title: name,
+                value: enabled?.call(name),
+                onSelect: toggle == null
+                    ? null
+                    : () => toggle(name, !enabled!(name)),
+                moveUp: i == 0 ? null : () => move(i, -1),
+                moveDown: i == order.length - 1 ? null : () => move(i, 1),
+              ),
+          ],
+        ),
+      ];
+    }
     return [
-      for (var i = 0; i < order.length; i++)
+      for (final (i, name) in order.indexed)
         _providerRow(
-          order[i],
-          onMove: (delta) => _move(owner, orderKey, i, delta),
+          name,
+          enabled: enabled?.call(name),
+          onToggle: toggle == null ? null : (on) => toggle(name, on),
+          onMove: move == null ? null : (delta) => move(i, delta),
           index: i,
           count: order.length,
         ),

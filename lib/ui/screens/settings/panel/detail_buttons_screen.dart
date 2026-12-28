@@ -73,13 +73,13 @@ class _DetailButtonsScreenState extends State<_DetailButtonsScreen> {
                     style: hint,
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                  child: Text(l10n.detailButtonOrderHint, style: hint),
-                ),
+                if (!PlatformDetection.isTV)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    child: Text(l10n.detailButtonOrderHint, style: hint),
+                  ),
                 ButtonLayoutList(
                   layout: detailButtonLayout,
-                  groupHiddenAtEnd: false,
                   entries: [
                     for (final button in DetailButton.values.where(
                       (button) =>
