@@ -423,6 +423,8 @@ void _registerUserScopedSingletons() {
       await _getIt.getAsync<SeerrRepository>(),
       _getIt<SeerrPreferences>(),
       _getIt<UserPreferences>(),
+      tasterr: _getIt<SessionRepository>().tasterr,
     ),
+    dispose: (vm) => vm.dispose(),
   );
 }

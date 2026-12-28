@@ -1449,6 +1449,24 @@ class HomeRowListState extends State<HomeRowList>
   }
 
   void _onViewModelChanged() {
+    // A late Discover feed can insert several rows above the remote's
+    // current card. Keep its stable row identity across the layout change.
+    final active = _activeFocusedRowIndex;
+    final anchor = _lastFocusedRowId;
+    if (widget.hostRoute == Destinations.seerrDiscover &&
+        PlatformDetection.isTV && active != null && anchor != null &&
+        !_isSidebarFocus && !_verticalNavInFlight) {
+      final next = widget.viewModel.rows.indexWhere((row) => row.id == anchor);
+      if (next >= 0 && next != active) {
+        _activeFocusedRowIndex = next;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && !_isSidebarFocus && _lastFocusedRowId == anchor &&
+              !_verticalNavInFlight && _mayRestoreHomeFocus()) {
+            restoreReturnFocus();
+          }
+        });
+      }
+    }
     traceSync('mf.home.rowsChanged', () {
       _invalidateStaticRowHeightCache();
       _updateOffsets();

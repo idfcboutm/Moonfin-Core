@@ -111,7 +111,7 @@ class _SeerrDiscoverScreenState extends State<SeerrDiscoverScreen>
   // Seerr's row picker saves without telling anyone, so look again whenever
   // Discover is back on top.
   @override
-  void didPopNext() => _viewModel?.applyRowConfig();
+  void didPopNext() => _viewModel?.applyRowConfig(returning: true);
 
   @override
   void dispose() {

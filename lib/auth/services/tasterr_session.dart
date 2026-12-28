@@ -59,7 +59,78 @@ class TasterrSession {
     }
   }
 
+  // Only the active session owns these responses. Coalesce concurrent
+  // reads, including a refresh during a slow first catalog request.
+  final _feeds =
+      <String, ({DateTime until, Future<Map<String, dynamic>?> data})>{};
+  int get generation => _generation;
+
+  Future<Map<String, dynamic>?> readFeed({
+    required bool topRated,
+    required String language,
+  }) async {
+    final cookie = _cookie;
+    if (cookie == null) return null;
+    final path = topRated ? 'rails' : 'home';
+    final key = '$path/$language';
+    final now = DateTime.now();
+    final cached = _feeds[key];
+    if (cached != null && cached.until.isAfter(now)) return cached.data;
+    final data = _read(path, cookie, language: language);
+    _feeds.removeWhere((_, entry) => !entry.until.isAfter(now));
+    _feeds[key] = (until: now.add(const Duration(minutes: 5)), data: data);
+    final result = await data;
+    if ((result?['rails'] is! List) && identical(_feeds[key]?.data, data)) {
+      _feeds.remove(key);
+    }
+    return result;
+  }
+
+  Future<Map<String, dynamic>?> availability(
+    List<Map<String, Object>> items,
+  ) async {
+    final cookie = _cookie;
+    if (cookie == null || items.isEmpty || items.length > 100) return null;
+    return _read('availability', cookie, body: jsonEncode({'items': items}));
+  }
+
+  Future<Map<String, dynamic>?> _read(
+    String path,
+    String cookie, {
+    String? language,
+    String? body,
+  }) async {
+    final generation = _generation;
+    final client = _clientFactory();
+    try {
+      final uri = Uri.parse('$_endpoint/api/v1/$path').replace(
+        queryParameters: language == null
+            ? null
+            : {'catalog_language': language},
+      );
+      final request = http.Request(body == null ? 'GET' : 'POST', uri)
+        ..followRedirects = false
+        ..headers['Cookie'] = cookie;
+      if (body != null) {
+        request.headers['Content-Type'] = 'application/json';
+        request.body = body;
+      }
+      final response = await client
+          .send(request)
+          .then(http.Response.fromStream)
+          .timeout(const Duration(seconds: 25));
+      if (_generation != generation || response.statusCode != 200) return null;
+      final data = jsonDecode(utf8.decode(response.bodyBytes));
+      return data is Map<String, dynamic> ? data : null;
+    } catch (_) {
+      return null;
+    } finally {
+      client.close();
+    }
+  }
+
   void clear() {
+    _feeds.clear();
     _generation++;
     _failure = null;
     final cookie = _cookie;

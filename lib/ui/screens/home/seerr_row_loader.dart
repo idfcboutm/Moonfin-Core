@@ -440,16 +440,17 @@ class SeerrRowLoader {
     SeerrRowType? type,
     bool blockNsfw,
   ) {
-    // The request, watchlist and recently added rows are meant to show media the
-    // user already has, so only the discovery rows hide what is available.
-    final hidesAvailable =
+    // Tasterr includes playable recommendations. Keep the Seerr blocklist
+    // active on those rows as well as on Seerr's own discovery rows.
+    final discovery =
         type != SeerrRowType.recentlyAdded &&
         type != SeerrRowType.recentRequests &&
         type != SeerrRowType.yourWatchlist;
 
     return rawItems
         .where((item) {
-          if (hidesAvailable && (item.isAvailable || item.isBlacklisted)) {
+          if (discovery &&
+              (item.isBlacklisted || (type?.isTasterr != true && item.isAvailable))) {
             return false;
           }
           if (blockNsfw && item.isNsfw) return false;
@@ -479,6 +480,13 @@ class SeerrRowLoader {
           ),
         )
         .toList();
+  }
+
+  HomeRow? tasterrRow(SeerrRowType type, String title,
+      List<SeerrDiscoverItem> cards, bool blockNsfw) {
+    final items = _sorted(_aggregatedItems(cards, type, blockNsfw));
+    if (items.isEmpty) return null;
+    return _row(rowIdFor(type), title, items).copyWith(followsAllRows: true);
   }
 
   HomeRow _row(
