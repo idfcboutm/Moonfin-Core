@@ -43,7 +43,7 @@ Map<SeerrShortcut, String> pickShortcutBackdrops({
     if (art != null) picked[shortcut] = art;
   }
   for (final shortcut in shortcuts) {
-    if (picked.containsKey(shortcut)) continue;
+    if (shortcut.usesIcon || picked.containsKey(shortcut)) continue;
     final art = take(mixed, const []);
     if (art != null) picked[shortcut] = art;
   }
@@ -57,6 +57,8 @@ enum SeerrShortcut {
   series,
   requests,
   issues;
+
+  bool get usesIcon => this == requests || this == issues;
 
   /// What the discover screen's copy of the row offers, since that screen is
   /// the destination the Discover tile would point at.
@@ -112,4 +114,29 @@ enum SeerrShortcut {
       ).toString(),
     );
   }
+}
+
+class SeerrShortcutArt extends StatelessWidget {
+  const SeerrShortcutArt(this.shortcut, {super.key});
+
+  final SeerrShortcut shortcut;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: shortcut == SeerrShortcut.issues
+            ? const [Color(0xFF804527), Color(0xFF301D29)]
+            : const [Color(0xFF146782), Color(0xFF14263F)],
+      ),
+    ),
+    child: Center(
+      child: FractionallySizedBox(
+        heightFactor: 0.48,
+        child: FittedBox(child: Icon(shortcut.icon, color: Colors.white)),
+      ),
+    ),
+  );
 }

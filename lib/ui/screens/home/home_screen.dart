@@ -6771,6 +6771,9 @@ class HomeRowListState extends State<HomeRowList>
                   final isSeerrGenreCard =
                       isSeerrFilterRow(row) && item.type == 'Genre';
                   final isWatchingNow = row.id == 'mdblist_watching_now';
+                  final shortcut = row.id == 'seerr_shortcuts'
+                      ? SeerrShortcut.fromName(item.rawData['SeerrShortcut'] as String?)
+                      : null;
                   final card = MediaCard(
                     animeMarkerItemId: (isSeerrGenreCard || isWatchingNow) ? null : item.id,
                     posterBadgeItemId:
@@ -6825,7 +6828,9 @@ class HomeRowListState extends State<HomeRowList>
                     subtitle: cardSubtitle,
                     subtitleWidget: cardSubtitleWidget,
                     imageUrl: imageUrl,
-                    art: libraryArt,
+                    art: shortcut != null && shortcut.usesIcon
+                        ? SeerrShortcutArt(shortcut)
+                        : libraryArt,
                     width: width,
                     aspectRatio: ar,
                     // Safe to compare doubles here, since ar is assigned
@@ -7557,6 +7562,7 @@ class HomeRowListState extends State<HomeRowList>
 
   void _fetchBackdropIfNeeded(AggregatedItem item) async {
     if (item.serverId != 'seerr') return;
+    if (item.rawData['SeerrShortcut'] != null) return;
     if (_hasSeerrBackdrop(item.rawData['BackdropPath'] as String?)) return;
     if (_dynamicBackdrops.containsKey(item.id)) return;
     if (!_fetchingBackdrops.add(item.id)) return;
