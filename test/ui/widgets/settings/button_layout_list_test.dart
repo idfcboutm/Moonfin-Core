@@ -91,6 +91,22 @@ void main() {
       .map((tile) => (tile.title! as Text).data!)
       .toList();
 
+  testWidgets('sidebar moves skip hidden tabs and preserve their slots', (tester) async {
+    ButtonLayoutList sidebar(Set<String> visible) => ButtonLayoutList.orderOnly(
+      orderOnly: UserPreferences.tvSidebarOrder,
+      visibleIds: visible,
+      entries: listOf(layout, ['search', 'home', 'favorites', 'settings']).entries,
+    );
+    await prefs().set(UserPreferences.tvSidebarOrder, 'home,favorites,search,settings');
+    await pumpLists(tester, [sidebar({'search', 'home', 'settings'})]);
+    expect(rowTitles(tester), ['home', 'search', 'settings']);
+    await tester.tap(find.byIcon(Icons.keyboard_arrow_down).first);
+    await tester.pumpAndSettle();
+    expect(rowTitles(tester), ['search', 'home', 'settings']);
+    await pumpLists(tester, [sidebar({'search', 'home', 'favorites', 'settings'})]);
+    expect(rowTitles(tester), ['search', 'favorites', 'home', 'settings']);
+  });
+
   testWidgets('every switch turned off is kept, not just the last one', (
     tester,
   ) async {

@@ -45,16 +45,18 @@ class ButtonLayoutList extends StatefulWidget {
     required ButtonLayout this.layout,
     required this.entries,
     this.groupHiddenAtEnd = true,
-  }) : orderOnly = null;
+  }) : orderOnly = null, visibleIds = null;
 
   const ButtonLayoutList.orderOnly({
     super.key,
     required Preference<String> this.orderOnly,
     required this.entries,
+    this.visibleIds,
   }) : layout = null, groupHiddenAtEnd = false;
 
   final ButtonLayout? layout;
   final Preference<String>? orderOnly;
+  final Set<String>? visibleIds;
   final List<ButtonLayoutEntry> entries;
   final bool groupHiddenAtEnd;
 
@@ -89,9 +91,16 @@ class _ButtonLayoutListState extends State<ButtonLayoutList> {
 
   bool get _groupHidden => _reorderable && widget.groupHiddenAtEnd;
 
+  List<ButtonLayoutEntry> get _orderedEntries =>
+      ButtonLayout.sortByOrder(widget.entries, (e) => e.id, _prefs.get(_order));
+
   List<ButtonLayoutEntry> _rows(Set<String> hidden) {
     if (!_reorderable) return widget.entries;
-    final ordered = ButtonLayout.sortByOrder(widget.entries, (e) => e.id, _prefs.get(_order));
+    final ordered = _orderedEntries;
+    final visible = widget.visibleIds;
+    if (visible != null) {
+      return ordered.where((entry) => visible.contains(entry.id)).toList();
+    }
     if (!_groupHidden) return ordered;
     return ordered.sortedEnabledAboveDisabled((e) => !hidden.contains(e.id));
   }
@@ -115,9 +124,18 @@ class _ButtonLayoutListState extends State<ButtonLayoutList> {
     if (to < 0 || to >= rows.length) return;
     final ids = [for (final entry in rows) entry.id];
     ids.insert(to, ids.removeAt(from));
+    // Only replace visible slots so hidden entries retain their positions.
+    final visible = widget.visibleIds;
+    var index = 0;
+    final saved = visible == null
+        ? ids
+        : [
+            for (final entry in _orderedEntries)
+              visible.contains(entry.id) ? ids[index++] : entry.id,
+          ];
     unawaited(
       _prefs
-          .set(_order, ids.join(','))
+          .set(_order, saved.join(','))
           .then((_) => _keepUpWith(rows[from].id, movingUp: to < from)),
     );
   }
