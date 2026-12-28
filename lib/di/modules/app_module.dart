@@ -401,7 +401,9 @@ void _registerUserScopedSingletons() {
       client: _getIt<MediaServerClient>(),
       mediaBarViewModel: _getIt<MediaBarViewModel>(),
       multiServerRepo: _getIt<MultiServerRepository>(),
+      tasterr: _getIt<SessionRepository>().tasterr,
     ),
+    dispose: (vm) => vm.dispose(),
   );
   _getIt.registerLazySingleton(
     () => ThemeMusicService(

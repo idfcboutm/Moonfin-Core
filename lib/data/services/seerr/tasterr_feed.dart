@@ -2,6 +2,25 @@ import '../../../auth/services/tasterr_session.dart';
 import '../../../preference/preference_constants.dart';
 import 'seerr_api_models.dart';
 
+String tasterrLanguage(String code, String? region) {
+    final country =
+        region ??
+        const {
+          'en': 'US',
+          'ja': 'JP',
+          'ko': 'KR',
+          'zh': 'CN',
+          'pt': 'BR',
+          'uk': 'UA',
+          'cs': 'CZ',
+          'sv': 'SE',
+          'da': 'DK',
+          'nb': 'NO',
+        }[code] ??
+        code.toUpperCase();
+    return '$code-$country';
+}
+
 typedef TasterrRail = ({String? source, List<SeerrDiscoverItem> items});
 typedef _Key = ({String media, int id});
 
@@ -130,7 +149,7 @@ Future<Map<SeerrRowType, TasterrRail>> loadTasterrFeed(
           adult: raw['adult'] == true,
           mediaInfo: SeerrMediaInfo(
             tmdbId: id,
-            status: _status[badge['status']],
+            status: _status[badge['regular_status'] ?? badge['status']],
             status4k: _status[badge['four_k_status']],
           ),
         ),

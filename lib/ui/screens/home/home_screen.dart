@@ -1453,8 +1453,7 @@ class HomeRowListState extends State<HomeRowList>
     // current card. Keep its stable row identity across the layout change.
     final active = _activeFocusedRowIndex;
     final anchor = _lastFocusedRowId;
-    if (widget.hostRoute == Destinations.seerrDiscover &&
-        PlatformDetection.isTV && active != null && anchor != null &&
+    if (PlatformDetection.isTV && active != null && anchor != null &&
         !_isSidebarFocus && !_verticalNavInFlight) {
       final next = widget.viewModel.rows.indexWhere((row) => row.id == anchor);
       if (next >= 0 && next != active) {
@@ -1844,10 +1843,14 @@ class HomeRowListState extends State<HomeRowList>
     return id == null || id.isEmpty ? null : id;
   }
 
+  static String _artIdentity(AggregatedItem item) =>
+      item.seerrMediaType == null ? item.id : '${item.seerrMediaType}:${item.id}';
+
   static String _previewKeyFor(AggregatedItem item, [int? rowIndex]) {
     // Two requests for one title are two cards, which mustn't grow together.
     final request = item.rawData['SeerrRequestId'];
-    final id = request == null ? item.id : '${item.id}#$request';
+    final identity = _artIdentity(item);
+    final id = request == null ? identity : '$identity#$request';
     if (rowIndex != null) {
       return '${item.serverId}:$id:$rowIndex';
     }
@@ -4801,6 +4804,7 @@ class HomeRowListState extends State<HomeRowList>
     // the same id in each, so the second row would reuse the first row's image.
     final key =
         '${item.serverId}|${item.id}|${item.rawData['MediaType']}'
+        '|${item.seerrMediaType}|${item.rawData['PosterPath']}|${item.rawData['BackdropPath']}'
         '|${imageType.index}|${height.round()}'
         '|$useSeriesThumbs|${requestScale.toStringAsFixed(2)}|$isMyMediaRow';
     final cached = _rowImageUrlCache[key];
@@ -4946,7 +4950,7 @@ class HomeRowListState extends State<HomeRowList>
   String? _carouselBackdropUrl(AggregatedItem item) {
     if (item.serverId == 'seerr') {
       _fetchBackdropIfNeeded(item);
-      final path = _dynamicBackdrops[item.id] ??
+      final path = _dynamicBackdrops[_artIdentity(item)] ??
           item.rawData['BackdropPath'] as String?;
       return _hasSeerrBackdrop(path) ? seerrTmdbImageUrl(path, 1280) : null;
     }
@@ -5106,7 +5110,9 @@ class HomeRowListState extends State<HomeRowList>
     if (row.id == 'merged_calendar') return l10n.arrCalendarsRowSubtitle;
     if (row.id == 'radarr_calendar') return l10n.radarrCalendarRowSubtitle;
     if (row.id == 'sonarr_calendar') return l10n.sonarrCalendarRowSubtitle;
-    if (row.id.startsWith('seerr_')) return seerrBrand(l10n.seerrDiscoveryRows);
+    if (row.id.startsWith('seerr_')) {
+      return widget.hostRoute == Destinations.home ? null : seerrBrand(l10n.seerrDiscoveryRows);
+    }
     final chart = externalCharts[HomeSectionType.fromSerialized(row.id)];
     if (chart != null) return chart.label;
     if (row.id.startsWith('tmdb_')) return 'TMDB Lists';
@@ -5115,7 +5121,7 @@ class HomeRowListState extends State<HomeRowList>
 
     final config = widget.prefs.homeSectionsConfig.firstWhereOrNull((c) => c.stableId == row.id);
     if (config != null && config.pluginSource == HomeSectionPluginSource.seerr) {
-      return seerrBrand(l10n.seerrDiscoveryRows);
+      return widget.hostRoute == Destinations.home ? null : seerrBrand(l10n.seerrDiscoveryRows);
     }
     if (config != null && config.pluginSource == HomeSectionPluginSource.custom) {
       Map<String, dynamic> rowConfig = {};
@@ -6863,7 +6869,8 @@ class HomeRowListState extends State<HomeRowList>
                     playedPercentage: hideWatchProgress ? null : item.playedPercentage,
                     watchedBehavior: watchedBehavior,
                     itemType: item.type,
-                    seerrMediaType: showMediaTypeBadges ? item.seerrMediaType : null,
+                    seerrMediaType: showMediaTypeBadges && widget.hostRoute != Destinations.home
+                        ? item.seerrMediaType : null,
                     seerrStatus: item.seerrStatus,
                     fitImage: hasWideProgramImage(item),
                     isGenreFallback: (row.rowType == HomeRowType.genres && row.id == 'genres') &&
@@ -7582,8 +7589,8 @@ class HomeRowListState extends State<HomeRowList>
     if (item.serverId != 'seerr') return;
     if (item.rawData['SeerrShortcut'] != null) return;
     if (_hasSeerrBackdrop(item.rawData['BackdropPath'] as String?)) return;
-    if (_dynamicBackdrops.containsKey(item.id)) return;
-    if (!_fetchingBackdrops.add(item.id)) return;
+    if (_dynamicBackdrops.containsKey(_artIdentity(item))) return;
+    if (!_fetchingBackdrops.add(_artIdentity(item))) return;
 
     try {
       final repo = await GetIt.instance.getAsync<SeerrRepository>();
@@ -7609,7 +7616,7 @@ class HomeRowListState extends State<HomeRowList>
         if (matchedItem.backdropPath != null && matchedItem.backdropPath!.isNotEmpty) {
           if (mounted) {
             setState(() {
-              _dynamicBackdrops[item.id] = matchedItem.backdropPath!;
+              _dynamicBackdrops[_artIdentity(item)] = matchedItem.backdropPath!;
             });
           }
         }
@@ -7617,7 +7624,7 @@ class HomeRowListState extends State<HomeRowList>
     } catch (e) {
       debugPrint('[HomeScreen] Failed to fetch backdrop for ${item.id}: $e');
     } finally {
-      _fetchingBackdrops.remove(item.id);
+      _fetchingBackdrops.remove(_artIdentity(item));
     }
   }
 
@@ -7652,7 +7659,7 @@ class HomeRowListState extends State<HomeRowList>
       if (!isPrefetch) {
         _fetchBackdropIfNeeded(item);
       }
-      final dynamicBackdrop = _dynamicBackdrops[item.id];
+      final dynamicBackdrop = _dynamicBackdrops[_artIdentity(item)];
       if (dynamicBackdrop != null) {
         return seerrTmdbImageUrl(dynamicBackdrop, 1280);
       }

@@ -86,12 +86,29 @@ class TasterrSession {
     return result;
   }
 
+  // Switching between Home and Discover often requests the same batch.
+  // Cache only successful reads, briefly enough for a new request to appear.
+  final _badges =
+      <String, ({DateTime until, Future<Map<String, dynamic>?> data})>{};
+
   Future<Map<String, dynamic>?> availability(
     List<Map<String, Object>> items,
   ) async {
     final cookie = _cookie;
     if (cookie == null || items.isEmpty || items.length > 100) return null;
-    return _read('availability', cookie, body: jsonEncode({'items': items}));
+    final key = jsonEncode({'items': items});
+    final now = DateTime.now();
+    _badges.removeWhere((_, batch) => !batch.until.isAfter(now));
+    final cached = _badges[key];
+    if (cached != null) return cached.data;
+    if (_badges.length >= 6) _badges.remove(_badges.keys.first);
+    final data = _read('availability', cookie, body: key);
+    _badges[key] = (until: now.add(const Duration(seconds: 20)), data: data);
+    final result = await data;
+    if (result == null && identical(_badges[key]?.data, data)) {
+      _badges.remove(key);
+    }
+    return result;
   }
 
   Future<Map<String, dynamic>?> _read(
@@ -130,6 +147,7 @@ class TasterrSession {
   }
 
   void clear() {
+    _badges.clear();
     _feeds.clear();
     _generation++;
     _failure = null;

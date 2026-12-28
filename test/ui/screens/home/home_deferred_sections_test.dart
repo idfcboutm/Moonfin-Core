@@ -1,4 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:moonfin/auth/services/tasterr_session.dart';
+import 'package:moonfin/preference/preference_constants.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
@@ -129,7 +135,7 @@ void main() {
 
   tearDown(() => GetIt.instance.reset());
 
-  HomeViewModel model({List<HomeRow>? cached}) {
+  HomeViewModel model({List<HomeRow>? cached, TasterrSession? session}) {
     final client = _Client();
     when(() => client.userId).thenReturn('user');
     when(() => client.baseUrl).thenReturn('http://server');
@@ -142,6 +148,7 @@ void main() {
       client: client,
       mediaBarViewModel: mediaBar,
       multiServerRepo: _MultiServer(),
+      tasterr: session,
       cacheStore: _Cache(cached),
     );
     addTearDown(vm.dispose);
@@ -149,6 +156,59 @@ void main() {
   }
 
   String idOf(int n) => collection(n).stableId;
+
+  for (final outcome in ['success', 'switch', 'empty', 'error']) {
+    test('Home loads Jellyfin independently of late feeds: $outcome', () async {
+      final sync = GetIt.instance<PluginSyncService>();
+      when(() => sync.seerrAvailable).thenReturn(true);
+      final settings = GetIt.instance<SeerrPreferences>();
+      when(() => settings.fetchLimit).thenReturn(SeerrFetchLimit.small);
+      when(() => settings.blockNsfw).thenReturn(true);
+      await prefs.set(UserPreferences.showSeerrButton, false);
+      await prefs.setHomeSectionsConfig([
+        const HomeSectionConfig(type: HomeSectionType.tasterrRecommended),
+        collection(1),
+        const HomeSectionConfig(type: HomeSectionType.seerrTrending, order: 2),
+        for (final row in HomeSectionConfig.defaults())
+          if (row.type != HomeSectionType.tasterrRecommended &&
+              row.type != HomeSectionType.seerrTrending)
+            row.copyWith(enabled: false),
+      ]);
+      final response = Completer<http.Response>();
+      final session = TasterrSession(
+        endpoint: 'https://taste.example',
+        jellyfin: 'https://library.example',
+        clientFactory: () => MockClient((req) async {
+          if (req.url.path.endsWith('/session')) {
+            return http.Response('', 200, headers: {'set-cookie': 'tasterr_session=a; Secure'});
+          }
+          if (req.url.path.endsWith('/home')) return response.future;
+          return http.Response('{"movie:7":{"known":true,"status":"pending"}}', 200);
+        }),
+      );
+      await session.signIn('https://library.example', 'user', 'token');
+      final vm = model(session: session);
+      await vm.load();
+      await pumpEventQueue();
+      expect(vm.rows.map((r) => r.id), [idOf(1)]);
+      if (outcome == 'switch') session.clear();
+      response.complete(http.Response(jsonEncode({
+        'rails': [
+          if (outcome != 'empty')
+            {'id': 'recommended-for-you', 'items': [
+              {'id': 7, 'media_type': 'movie', 'title': 'A'}
+            ]},
+        ],
+      }), outcome == 'error' ? 503 : 200));
+      await pumpEventQueue();
+      expect(vm.rows.map((r) => r.id), [
+        if (outcome == 'success') 'seerr_tasterr_recommended',
+        idOf(1),
+      ]);
+      session.clear();
+      expect(vm.rows.map((r) => r.id), [idOf(1)]);
+    });
+  }
 
   test('loads the first sections and leaves the rest for later', () async {
     final vm = model();

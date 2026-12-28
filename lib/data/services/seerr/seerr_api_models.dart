@@ -5,6 +5,7 @@ part 'seerr_api_models.g.dart';
 /// Seerr media status codes, as the server reports them on `mediaInfo.status`
 /// and `mediaInfo.status4k`.
 abstract final class SeerrMediaStatus {
+  static const notRequested = -1; // Home presentation only
   static const unknown = 1;
   static const pending = 2;
   static const processing = 3;
@@ -16,6 +17,7 @@ abstract final class SeerrMediaStatus {
   /// The statuses worth a marker. Anything else has nothing useful to say on
   /// a card corner.
   static bool hasDot(int? status) =>
+      status == notRequested ||
       status == pending ||
       status == processing ||
       status == partiallyAvailable ||

@@ -66,7 +66,9 @@ String? carouselBackdropUrl(AggregatedItem item, ImageApi imageApi) {
 /// A TMDB image at [width] for a stored Seerr path, which may already be a
 /// full url.
 String? seerrTmdbImageUrl(String? path, int width) =>
-    path == null || path.isEmpty
+    path == null || path.isEmpty ||
+        !(path.startsWith('/') && !path.startsWith('//') && !path.contains('..') ||
+          path.startsWith('https://') || path.startsWith('http://'))
     ? null
     : seerrImageUrl('https://image.tmdb.org/t/p/w$width', path);
 
@@ -380,7 +382,7 @@ String? resolveRowImageUrl(
   if (item.serverId == 'seerr') {
     final backdrop = seerrTmdbImageUrl(
       item.rawData['BackdropPath'] as String?,
-      1280,
+      780,
     );
     final poster = seerrTmdbImageUrl(
       item.rawData['PosterPath'] as String?,

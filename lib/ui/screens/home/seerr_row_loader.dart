@@ -75,7 +75,9 @@ class SeerrRowLoader {
     SeerrStudio(id: 41077, name: 'A24', logoPath: '/1ZXsGaFPgrgS6ZZGS37AqD5uU12.png'),
   ];
 
-  SeerrRowLoader(this._prefs);
+  SeerrRowLoader(this._prefs, {this.combined = false});
+
+  final bool combined;
 
   final UserPreferences _prefs;
 
@@ -89,8 +91,6 @@ class SeerrRowLoader {
   /// What the cards take from a title's details, by media type and TMDB id.
   /// The request, watchlist and recently added rows often show the same
   /// titles.
-  // shortcut: kept for the session with no cap, add one if rows ever page
-  // through thousands of titles.
   final Map<String, Future<_CardDetails>> _details = {};
 
   /// The live slider behind each Seerr slider row, kept for paging.
@@ -361,7 +361,7 @@ class SeerrRowLoader {
     required bool exhausted,
   }) {
     String keyOf(AggregatedItem item) =>
-        '${item.rawData['SeerrMediaType'] ?? ''}:${item.id}:'
+        '${item.seerrMediaType ?? (item.type == 'Series' ? 'tv' : 'movie')}:${item.rawData['DiscoveryId'] ?? item.id}:'
         '${item.rawData['SeerrRequestId'] ?? ''}';
     final existingKeys = row.items.map(keyOf).toSet();
     final newItems =
@@ -407,7 +407,7 @@ class SeerrRowLoader {
     mediaType: m.mediaType,
     posterPath: m.posterPath,
     backdropPath: m.backdropPath,
-    mediaInfo: SeerrMediaInfo(id: m.id, tmdbId: m.tmdbId, status: m.status),
+    mediaInfo: SeerrMediaInfo(id: m.id, tmdbId: m.tmdbId, status: m.status, status4k: m.status4k),
   );
 
   List<SeerrDiscoverItem> _itemsFromRequests(List<SeerrRequest> requests) {
@@ -428,6 +428,7 @@ class SeerrRowLoader {
           id: media.id,
           tmdbId: media.tmdbId,
           status: media.status,
+          status4k: media.status4k,
         ),
       );
     }).toList();
@@ -450,7 +451,7 @@ class SeerrRowLoader {
     return rawItems
         .where((item) {
           if (discovery &&
-              (item.isBlacklisted || (type?.isTasterr != true && item.isAvailable))) {
+              (item.isBlacklisted || (!combined && type?.isTasterr != true && item.isAvailable))) {
             return false;
           }
           if (blockNsfw && item.isNsfw) return false;
@@ -470,7 +471,17 @@ class SeerrRowLoader {
                 item.releaseDate ?? item.firstAirDate,
               ),
               'SeerrMediaType': item.mediaType,
-              'SeerrStatus': item.mediaInfo?.status,
+              if (combined) ...{
+                'SeerrStatus': homeStatus(item.mediaInfo),
+                if (hasLibraryCopy(item.mediaInfo) &&
+                    (item.mediaType == 'tv' || item.mediaType == 'movie') &&
+                    item.id > 0 && (item.mediaInfo?.tmdbId ?? item.id) == item.id)
+                  'ProviderIds': {'Tmdb': item.id.toString()},
+                'SeerrLibraryId': ?(SeerrMediaStatus.isAvailable(item.mediaInfo?.status)
+                    ? item.mediaInfo?.jellyfinMediaId
+                    : item.mediaInfo?.jellyfinMediaId4k),
+              } else
+                'SeerrStatus': item.mediaInfo?.status,
               // A title nobody has voted on comes back as 0, not as no rating.
               if ((item.voteAverage ?? 0) > 0)
                 'CommunityRating': item.voteAverage,
@@ -482,11 +493,31 @@ class SeerrRowLoader {
         .toList();
   }
 
+  static bool hasLibraryCopy(SeerrMediaInfo? info) =>
+      SeerrMediaStatus.isAvailable(info?.status) ||
+      SeerrMediaStatus.isAvailable(info?.status4k);
+
+  // A fully playable title needs no badge, except for an outstanding
+  // request on another quality track. Keep partial series actionable.
+  static int? homeStatus(SeerrMediaInfo? info) {
+    final tracks = [info?.status, info?.status4k];
+    for (final status in tracks) {
+      if (status == SeerrMediaStatus.pending || status == SeerrMediaStatus.processing) {
+        return status;
+      }
+    }
+    if (tracks.contains(SeerrMediaStatus.available)) return null;
+    if (tracks.contains(SeerrMediaStatus.partiallyAvailable)) {
+      return SeerrMediaStatus.partiallyAvailable;
+    }
+    return SeerrMediaStatus.notRequested;
+  }
+
   HomeRow? tasterrRow(SeerrRowType type, String title,
       List<SeerrDiscoverItem> cards, bool blockNsfw) {
     final items = _sorted(_aggregatedItems(cards, type, blockNsfw));
     if (items.isEmpty) return null;
-    return _row(rowIdFor(type), title, items).copyWith(followsAllRows: true);
+    return _row(rowIdFor(type), title, items).copyWith(followsAllRows: !combined);
   }
 
   HomeRow _row(
@@ -641,6 +672,9 @@ class SeerrRowLoader {
     final tv = item.mediaType == 'tv';
     final key = '${item.mediaType}:$tmdbId';
     try {
+      if (_details.length >= 100 && !_details.containsKey(key)) {
+        _details.remove(_details.keys.first);
+      }
       final details = await (_details[key] ??= tv
           ? repo.getTvDetails(tmdbId).then(
               (d) => (

@@ -127,6 +127,22 @@ void main() {
     expect(items.map((i) => i.serverId), ['seerr', 'srv']);
   });
 
+  test('Home routes a unique typed match to Jellyfin and ambiguous ids to Seerr', () async {
+    library = [
+      _library('film1', tmdb: '42'),
+      _library('film2', tmdb: '42'),
+      _library('show', type: 'Series', tmdb: '42'),
+    ];
+    final items = await dataSource.withLibraryCopies('srv', [
+      _outside('', tmdbId: '42'),
+      _outside('', tmdbId: '42', type: 'Series'),
+      _outside('', tmdbId: '7'),
+    ], discovery: true);
+    expect(items.map((i) => i.serverId), ['seerr', 'srv', 'seerr']);
+    expect(items[1].id, 'show');
+    expect(indexReads, 1);
+  });
+
   test('IMDb ids match whatever case the server writes them in', () async {
     library = [
       {'Id': 'lib1', 'Name': 'Library lib1', 'Type': 'Movie', 'ProviderIds': {'imdb': 'TT1'}},

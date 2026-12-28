@@ -90,6 +90,12 @@ class SeerrStatusDot extends StatelessWidget {
   Widget build(BuildContext context) {
     final iconSize = size * 0.6;
 
+    if (status == SeerrMediaStatus.notRequested) {
+      return _circle(
+        fillColor: AppColorScheme.onSurface.withValues(alpha: 0.8),
+        icon: Icon(Icons.add_rounded, size: iconSize, color: AppColors.black),
+      );
+    }
     if (status == SeerrMediaStatus.available) {
       return _circle(
         borderColor: AppColorScheme.statusAvailable,

@@ -73,27 +73,12 @@ class SeerrDiscoverViewModel extends ChangeNotifier implements HomeRowSource {
     final profile = session.generation;
     final locale = currentAppLocale();
     final code = locale.languageCode;
-    final country =
-        locale.countryCode ??
-        const {
-          'en': 'US',
-          'ja': 'JP',
-          'ko': 'KR',
-          'zh': 'CN',
-          'pt': 'BR',
-          'uk': 'UA',
-          'cs': 'CZ',
-          'sv': 'SE',
-          'da': 'DK',
-          'nb': 'NO',
-        }[code] ??
-        code.toUpperCase();
     Map<SeerrRowType, TasterrRail> feed;
     try {
       feed = await loadTasterrFeed(
         session,
         _loadedTypes,
-        '$code-$country',
+        tasterrLanguage(code, locale.countryCode),
         _prefs.fetchLimit.limit,
       );
     } catch (_) {

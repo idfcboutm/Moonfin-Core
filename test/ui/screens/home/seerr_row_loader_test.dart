@@ -73,6 +73,24 @@ void main() {
 
   tearDown(() => GetIt.instance.reset());
 
+  test('Home preserves playable titles and only marks missing, requested or partial', () async {
+    final store = PreferenceStore();
+    await store.init();
+    final home = SeerrRowLoader(UserPreferences(store), combined: true);
+    when(() => seerr.getTrending(limit: 25, offset: 0)).thenAnswer(
+      (_) async => SeerrDiscoverPage(results: [
+        _item(1), _item(2, status: SeerrMediaStatus.available),
+        _item(3, status: SeerrMediaStatus.partiallyAvailable),
+        _item(4, status: SeerrMediaStatus.pending),
+      ], totalPages: 1),
+    );
+    final items = (await home.loadRow(SeerrRowType.trending, 'Trending')).single.items;
+    expect(items.map((i) => i.seerrStatus), [SeerrMediaStatus.notRequested, null, 4, 2]);
+    expect(items.map((i) => i.tmdbId), [null, '2', '3', null]);
+    expect(SeerrRowLoader.homeStatus(const SeerrMediaInfo(status: 5, status4k: 2)), 2);
+    expect(SeerrRowLoader.homeStatus(const SeerrMediaInfo(status4k: 5)), isNull);
+  });
+
   test('discovery rows hide what the library has and adult titles', () async {
     when(() => seerr.getTrending(limit: 25, offset: 0)).thenAnswer(
       (_) async => SeerrDiscoverPage(

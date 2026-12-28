@@ -2697,8 +2697,9 @@ class RowDataSource {
   /// fails, stays the outside entry it was.
   Future<List<AggregatedItem>> withLibraryCopies(
     String serverId,
-    List<AggregatedItem> items,
-  ) async {
+    List<AggregatedItem> items, {
+    bool discovery = false,
+  }) async {
     final keys = [for (final item in items) _providerKeys(item.rawData)];
     final wanted = {for (final itemKeys in keys) ...itemKeys};
     if (wanted.isEmpty) return items;
@@ -2707,7 +2708,7 @@ class RowDataSource {
     try {
       library = switch (_client.serverType) {
         ServerType.emby => await _matchOnEmby(wanted),
-        ServerType.jellyfin || ServerType.plex => await _matchThroughIndex(wanted),
+        ServerType.jellyfin || ServerType.plex => await _matchThroughIndex(wanted, unique: discovery),
         _ => const {},
       };
     } catch (e) {
@@ -2719,18 +2720,30 @@ class RowDataSource {
     return [
       for (var i = 0; i < items.length; i++)
         switch (keys[i].map((key) => library[key]).nonNulls.firstOrNull) {
-          final local? => AggregatedItem(
+          final local? when !discovery || matchesDiscovery(items[i], local) => AggregatedItem(
               id: local['Id'].toString(),
               serverId: serverId,
               rawData: {
                 ...local,
+                if (discovery && items[i].seerrStatus != null)
+                  'SeerrStatus': items[i].seerrStatus,
+                if (discovery) 'DiscoveryId': items[i].id,
                 for (final key in _listOnlyFields)
                   if (items[i].rawData[key] != null) key: items[i].rawData[key],
               },
             ),
-          null => items[i],
+          _ => items[i],
         },
     ];
+  }
+
+  static bool matchesDiscovery(AggregatedItem item, Map local) {
+    final id = local['Id']?.toString();
+    final expected = item.rawData['SeerrLibraryId'];
+    return id != null && id.isNotEmpty &&
+        (expected == null || expected == id) &&
+        item.type == local['Type'] &&
+        _providerKeys(local).contains('tmdb.${item.type}.${item.id}');
   }
 
   /// How many ids one lookup asks for. A hundred keep the query string near
@@ -2787,9 +2800,12 @@ class RowDataSource {
 
   /// Jellyfin ignores a provider id filter and Plex has none, so the titles
   /// are found in an index of the library and fetched by id.
-  Future<Map<String, Map<String, dynamic>>> _matchThroughIndex(Set<String> keys) async {
+  Future<Map<String, Map<String, dynamic>>> _matchThroughIndex(
+    Set<String> keys, {required bool unique}
+  ) async {
     final index = await _libraryIndexFor();
-    final ids = {for (final key in keys) ?index[key]};
+    final ids = {for (final key in keys)
+      if (!unique || !index.containsKey('ambiguous:$key')) ?index[key]};
     return _libraryItemsByKey(
       ids.toList(),
       (batch) => _client.itemsApi.getItems(
@@ -2836,7 +2852,10 @@ class RowDataSource {
       for (final raw in page) {
         if (raw is! Map || raw['Id'] == null) continue;
         for (final key in _providerKeys(raw)) {
-          index.putIfAbsent(key, () => raw['Id'].toString());
+          final id = raw['Id'].toString();
+          if (index.putIfAbsent(key, () => id) != id) {
+            index['ambiguous:$key'] = id;
+          }
         }
       }
       if (page.length < _libraryIndexPage) return index;

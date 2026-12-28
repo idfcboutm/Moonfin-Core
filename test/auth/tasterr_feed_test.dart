@@ -26,6 +26,8 @@ void main() {
                 'id': 42,
                 'media_type': 'movie',
                 'title': 'Löwe',
+                'poster_path': '/newPoster.jpg',
+                'backdrop_path': '//wrong.example/path.jpg',
                 'vote_average': 8,
                 'year': 1994,
               },
@@ -97,11 +99,14 @@ void main() {
       expect(items, hasLength(2));
       expect(items.first.displayTitle, 'Löwe');
       expect(items.first.isAvailable, isTrue);
+      expect(items.first.posterPath, '/newPoster.jpg');
+      expect(items.first.backdropPath, isNull);
       expect(items.last.mediaType, 'tv');
       expect(items.last.isNsfw, isTrue);
       expect(rows.containsKey(SeerrRowType.tasterrTv), isTrue);
       await loadTasterrFeed(session, all, 'de-DE', 25);
       expect(reads.where((r) => r.method == 'GET'), hasLength(2));
+      expect(reads.where((r) => r.method == 'POST'), hasLength(1));
     },
   );
 
