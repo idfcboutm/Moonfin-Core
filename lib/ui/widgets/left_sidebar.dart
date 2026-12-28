@@ -105,6 +105,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
   final _viewsRepo = GetIt.instance<UserViewsRepository>();
   final _sidebarFocus = FocusScopeNode(debugLabel: 'LeftSidebar');
   final _homeFocusNode = FocusNode(debugLabel: 'LeftSidebarHome');
+  final _searchFocusNode = FocusNode(debugLabel: 'LeftSidebarSearch');
   final _settingsFocusNode = FocusNode(debugLabel: 'LeftSidebarSettings');
   final _serverMessagesFocusNode = FocusNode(
     debugLabel: 'LeftSidebarServerMessages',
@@ -255,6 +256,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
     _focusHomeTimer?.cancel();
     _librariesReloadDebounce?.cancel();
     _homeFocusNode.dispose();
+    _searchFocusNode.dispose();
     _settingsFocusNode.dispose();
     _serverMessagesFocusNode.dispose();
     _friendsFocusNode.dispose();
@@ -412,6 +414,11 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
       _reelCenter = currentNavEntryIndex(_styleEntriesCache);
     }
     setState(() => _isExpanded = true);
+    if (PlatformDetection.isTV &&
+        style == SidebarStyle.classic &&
+        !_profileFocusNode.hasFocus) {
+      _homeFocusNode.requestFocus();
+    }
     if (style == SidebarStyle.mosaic && !_isMobile) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _focusMosaicTile());
     }
@@ -554,8 +561,16 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
           }
         }
       }
+      if (PlatformDetection.isTV && event.logicalKey.isUpKey && _homeFocusNode.hasFocus) {
+        _searchFocusNode.requestFocus();
+        return KeyEventResult.handled;
+      }
+      if (PlatformDetection.isTV && event.logicalKey.isDownKey && _searchFocusNode.hasFocus) {
+        _homeFocusNode.requestFocus();
+        return KeyEventResult.handled;
+      }
       if (event.logicalKey == LogicalKeyboardKey.arrowUp &&
-          _homeFocusNode.hasFocus) {
+          (PlatformDetection.isTV ? _searchFocusNode : _homeFocusNode).hasFocus) {
         if (_profileFocusNode.context != null) {
           _profileFocusNode.requestFocus();
         }
@@ -1492,7 +1507,26 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
                 return c;
               }
 
+              Widget searchItem() => _SidebarItem(
+                  key: const ValueKey('sidebar-search'),
+                  icon: Icons.search_rounded,
+                  focusNode: _searchFocusNode,
+                  label: l10n.search,
+                  baseColor: nextMainSidebarColor(),
+                  showLabel: _showLabels,
+                  onPressed: () {
+                    _onNavigate();
+                    if (_isActive(Destinations.search)) {
+                      _exitSidebarToContent();
+                      return;
+                    }
+                    _markNavigationAwayFromSidebar();
+                    context.navigateTopLevel(Destinations.search);
+                  },
+                );
+
               final items = <Widget>[
+                if (PlatformDetection.isTV) searchItem(),
                 _SidebarItem(
                   key: const ValueKey('sidebar-home'),
                   icon: Icons.home_rounded,
@@ -1512,22 +1546,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
                     context.go(Destinations.home);
                   },
                 ),
-                _SidebarItem(
-                  key: const ValueKey('sidebar-search'),
-                  icon: Icons.search_rounded,
-                  label: l10n.search,
-                  baseColor: nextMainSidebarColor(),
-                  showLabel: _showLabels,
-                  onPressed: () {
-                    _onNavigate();
-                    if (_isActive(Destinations.search)) {
-                      _exitSidebarToContent();
-                      return;
-                    }
-                    _markNavigationAwayFromSidebar();
-                    context.navigateTopLevel(Destinations.search);
-                  },
-                ),
+                if (!PlatformDetection.isTV) searchItem(),
                 if (showShuffle)
                   _SidebarItem(
                     key: const ValueKey('sidebar-shuffle'),
@@ -1888,7 +1907,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
               return KeyEventResult.handled;
             }
             if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
-              _homeFocusNode.requestFocus();
+              (PlatformDetection.isTV ? _searchFocusNode : _homeFocusNode).requestFocus();
               return KeyEventResult.handled;
             }
           }

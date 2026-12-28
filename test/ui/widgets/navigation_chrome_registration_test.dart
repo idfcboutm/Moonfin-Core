@@ -265,6 +265,30 @@ void main() {
 
   final linux = TargetPlatformVariant.only(TargetPlatform.linux);
 
+  testWidgets('TV sidebar starts on Home with Search one step above', (tester) async {
+    PlatformDetection.setInterfaceLayout(InterfaceLayout.tv);
+    addTearDown(() => PlatformDetection.setInterfaceLayout(InterfaceLayout.automatic));
+    await _RailHost.pump(tester);
+    expect(_focusedLabel(), 'LeftSidebarHome');
+    final search = find.byKey(const ValueKey('sidebar-search'));
+    final home = find.byKey(const ValueKey('sidebar-home'));
+    expect(tester.getCenter(search).dy, lessThan(tester.getCenter(home).dy));
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+    await tester.pumpAndSettle();
+    expect(_focusedLabel(), 'LeftSidebarSearch');
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    expect(_focusedLabel(), 'LeftSidebarHome');
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    expect(_focusedLabel(), isNot('LeftSidebarSearch'));
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pumpAndSettle();
+    NavigationLayout.focusNavbarNotifier.value!();
+    await tester.pumpAndSettle();
+    expect(_focusedLabel(), 'LeftSidebarHome');
+  });
+
   group('desktop sidebar keyboard navigation', () {
     setUp(
       () => PlatformDetection.setInterfaceLayout(InterfaceLayout.desktop),
