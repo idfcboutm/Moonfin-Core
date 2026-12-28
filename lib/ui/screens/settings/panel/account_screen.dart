@@ -18,6 +18,7 @@ class _AccountScreen extends StatelessWidget {
                 autofocus: true,
                 preference: UserPreferences.autoLoginUserBehavior,
                 title: l10n.autoLogin,
+                description: l10n.settingsLoginHelp,
                 icon: Icons.person,
                 labelOf: (v) {
                   if (v == UserSelectBehavior.currentUser) {

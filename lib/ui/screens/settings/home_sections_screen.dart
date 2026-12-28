@@ -88,8 +88,7 @@ BoxDecoration _homeSectionTileDecoration(
   );
 }
 
-String manageHomeRowsLabel(AppLocalizations l10n) =>
-    l10n.localeName.startsWith('de') ? 'Reihen verwalten' : l10n.homeRows;
+String manageHomeRowsLabel(AppLocalizations l10n) => l10n.settingsBrowseRows;
 
 class HomeSectionsScreen extends StatefulWidget {
   const HomeSectionsScreen({super.key});
@@ -562,7 +561,8 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
     final hiddenBySeerr =
         (section.type.seerrRowType != null && !showSeerrRows) ||
         (isSeerrSliderSection(section) &&
-            (!showSeerrRows || _unshownSeerrSliderIds.contains(section.stableId)));
+            (!showSeerrRows ||
+                _unshownSeerrSliderIds.contains(section.stableId)));
     final hiddenByExternal =
         GetIt.instance<PluginSyncService>().externalRowAvailable(
           section.type,
@@ -668,11 +668,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
       if (existingTypes.contains(type)) continue;
 
       _addSection(
-        HomeSectionConfig(
-          type: type,
-          enabled: false,
-          order: nextOrder++,
-        ),
+        HomeSectionConfig(type: type, enabled: false, order: nextOrder++),
       );
       changed = true;
     }
@@ -692,8 +688,10 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
       final collectionsFuture = _fetchCollectionsPerServer();
       final genresFuture = _fetchGenresForHomeSections();
       final playlistsFuture = _fetchPlaylistsForHomeSections();
-      final seerrSlidersFuture = _fetchSeerrSlidersForHomeSections()
-          .timeout(const Duration(seconds: 2), onTimeout: () => null);
+      final seerrSlidersFuture = _fetchSeerrSlidersForHomeSections().timeout(
+        const Duration(seconds: 2),
+        onTimeout: () => null,
+      );
       final serverSectionsFuture = _fetchServerSectionsForHomeSections();
       final discoveredCollections = await collectionsFuture;
       final discoveredGenres = await genresFuture;
@@ -709,13 +707,16 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
               in discoveredCollections.entries)
             _mergeCollectionSections(serverId, collections),
         ].contains(true);
-        final mergedGenreSections = discoveredGenres != null &&
-            _mergeGenreSections(discoveredGenres);
-        final mergedPlaylistSections = discoveredPlaylists != null &&
+        final mergedGenreSections =
+            discoveredGenres != null && _mergeGenreSections(discoveredGenres);
+        final mergedPlaylistSections =
+            discoveredPlaylists != null &&
             _mergePlaylistSections(discoveredPlaylists);
-        final mergedSeerrSliderSections = discoveredSeerrSliders != null &&
+        final mergedSeerrSliderSections =
+            discoveredSeerrSliders != null &&
             _mergeSeerrSliderSections(discoveredSeerrSliders);
-        final mergedServerSections = discoveredServerSections != null &&
+        final mergedServerSections =
+            discoveredServerSections != null &&
             _mergeServerSections(discoveredServerSections);
 
         changed =
@@ -766,8 +767,9 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
     var others = const <ServerUserSession>[];
     try {
       others = [
-        for (final session in await GetIt.instance<MultiServerRepository>()
-            .getLoggedInServers())
+        for (final session
+            in await GetIt.instance<MultiServerRepository>()
+                .getLoggedInServers())
           if (normalizeServerBaseUrl(session.client.baseUrl) !=
               normalizeServerBaseUrl(active.baseUrl))
             session,
@@ -1254,11 +1256,17 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
     }
 
     for (final slider in sliders.where((s) => s.isSupported)) {
-      if (_sections.any((s) => isOwnSlider(s) && findSeerrSliderFor(s, [slider]) != null)) {
+      if (_sections.any(
+        (s) => isOwnSlider(s) && findSeerrSliderFor(s, [slider]) != null,
+      )) {
         continue;
       }
-      _addSection(seerrSliderSection(slider, serverId: serverId)
-          .copyWith(order: _sections.length));
+      _addSection(
+        seerrSliderSection(
+          slider,
+          serverId: serverId,
+        ).copyWith(order: _sections.length),
+      );
       changed = true;
     }
     _unshownSeerrSliderIds = {
@@ -1400,7 +1408,8 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
   }
 
   void _moveSection(int fromIndex, int toIndex) {
-    if (fromIndex == toIndex || toIndex < 0 || toIndex >= _sections.length) return;
+    if (fromIndex == toIndex || toIndex < 0 || toIndex >= _sections.length)
+      return;
     final id = _sections[fromIndex].stableId;
     setState(() {
       final moved = _sections.removeAt(fromIndex);
@@ -1433,8 +1442,12 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
     if (!mounted || scope != _prefs.activeProfileScopeSuffix()) return;
     setState(() {
       final restored = _prefs.homeSectionsConfig;
-      _mediaBarConfig = restored.where((r) => r.type == HomeSectionType.mediaBar).firstOrNull;
-      _sections = restored.where((r) => r.type != HomeSectionType.mediaBar).toList();
+      _mediaBarConfig = restored
+          .where((r) => r.type == HomeSectionType.mediaBar)
+          .firstOrNull;
+      _sections = restored
+          .where((r) => r.type != HomeSectionType.mediaBar)
+          .toList();
       _ensureBuiltinSectionsPresent();
       _rebuildFocusNodes();
     });
@@ -1511,14 +1524,18 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
                                 SkeletonBox(
                                   width: 120.0 + ((i * 17) % 80),
                                   height: 15,
-                                  borderRadius: const BorderRadius.all(Radius.circular(4)),
+                                  borderRadius: const BorderRadius.all(
+                                    Radius.circular(4),
+                                  ),
                                 ),
                                 if (i % 3 != 0) ...[
                                   const SizedBox(height: 6),
                                   SkeletonBox(
                                     width: 80.0 + ((i * 13) % 50),
                                     height: 11,
-                                    borderRadius: const BorderRadius.all(Radius.circular(4)),
+                                    borderRadius: const BorderRadius.all(
+                                      Radius.circular(4),
+                                    ),
                                   ),
                                 ],
                               ],
@@ -1566,9 +1583,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
             if (_prefs.canRestoreHome)
               IconButton(
                 icon: const Icon(Icons.history),
-                tooltip: l10n.localeName.startsWith('de')
-                    ? 'Vorherige Startseite wiederherstellen'
-                    : '${l10n.restore} · ${l10n.homeRows}',
+                tooltip: l10n.settingsRowsRestore,
                 onPressed: _restorePrevious,
               ),
             IconButton(
@@ -1617,12 +1632,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
           itemBuilder: (context, index) {
             final row = _reportRow(
               _sections[indices[index]],
-              _buildTouchRow(
-                context,
-                l10n,
-                indices[index],
-                dragIndex: index,
-              ),
+              _buildTouchRow(context, l10n, indices[index], dragIndex: index),
               l10n,
             );
             return PlatformDetection.useMobileUi
@@ -1668,18 +1678,15 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
       );
       if (nextUpIndex >= 0) {
         final nextUpSection = _sections[nextUpIndex];
-        final isNextUpEmpty = _emptySectionIds.contains(
-          nextUpSection.stableId,
-        );
+        final isNextUpEmpty = _emptySectionIds.contains(nextUpSection.stableId);
 
         return Padding(
           key: const ValueKey('merged_resume_nextup'),
           padding: _kHomeSectionTileOuterPadding,
           child: Container(
             decoration: BoxDecoration(
-              color: Theme.of(
-                context,
-              ).colorScheme.surfaceContainerLow.withValues(alpha: 0.82),
+              color: Theme.of(context).colorScheme.surfaceContainerLow
+                  .withValues(alpha: 0.82),
               borderRadius: AppRadius.circular(_kHomeSectionTileRadius),
               border: Border.all(
                 color: AppColorScheme.accentSecondary,
@@ -1721,8 +1728,9 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
                               style: TextStyle(
                                 fontSize: 12,
                                 fontFamily: kCleanSettingsFontFamily,
-                                color: AppColorScheme.onSurface
-                                    .withValues(alpha: 0.7),
+                                color: AppColorScheme.onSurface.withValues(
+                                  alpha: 0.7,
+                                ),
                               ),
                             ),
                             onTap: _touchTap(section, sectionIndex, isEmpty),
@@ -1766,8 +1774,9 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
                               style: TextStyle(
                                 fontSize: 12,
                                 fontFamily: kCleanSettingsFontFamily,
-                                color: AppColorScheme.onSurface
-                                    .withValues(alpha: 0.7),
+                                color: AppColorScheme.onSurface.withValues(
+                                  alpha: 0.7,
+                                ),
                               ),
                             ),
                             onTap: _touchTap(
@@ -1809,8 +1818,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
       UserPreferences.mergeRadarrSonarrCalendars,
     );
     final isMergedCalendars =
-        mergeCalendarsEnabled &&
-        section.type == HomeSectionType.radarrCalendar;
+        mergeCalendarsEnabled && section.type == HomeSectionType.radarrCalendar;
 
     if (isMergedCalendars) {
       final sonarrIndex = _sections.indexWhere(
@@ -1818,18 +1826,15 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
       );
       if (sonarrIndex >= 0) {
         final sonarrSection = _sections[sonarrIndex];
-        final isSonarrEmpty = _emptySectionIds.contains(
-          sonarrSection.stableId,
-        );
+        final isSonarrEmpty = _emptySectionIds.contains(sonarrSection.stableId);
 
         return Padding(
           key: const ValueKey('merged_radarr_sonarr_calendars'),
           padding: _kHomeSectionTileOuterPadding,
           child: Container(
             decoration: BoxDecoration(
-              color: Theme.of(
-                context,
-              ).colorScheme.surfaceContainerLow.withValues(alpha: 0.82),
+              color: Theme.of(context).colorScheme.surfaceContainerLow
+                  .withValues(alpha: 0.82),
               borderRadius: AppRadius.circular(_kHomeSectionTileRadius),
               border: Border.all(
                 color: AppColorScheme.accentSecondary,
@@ -1871,8 +1876,9 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
                               style: TextStyle(
                                 fontSize: 12,
                                 fontFamily: kCleanSettingsFontFamily,
-                                color: AppColorScheme.onSurface
-                                    .withValues(alpha: 0.7),
+                                color: AppColorScheme.onSurface.withValues(
+                                  alpha: 0.7,
+                                ),
                               ),
                             ),
                             onTap: _touchTap(section, sectionIndex, isEmpty),
@@ -1916,8 +1922,9 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
                               style: TextStyle(
                                 fontSize: 12,
                                 fontFamily: kCleanSettingsFontFamily,
-                                color: AppColorScheme.onSurface
-                                    .withValues(alpha: 0.7),
+                                color: AppColorScheme.onSurface.withValues(
+                                  alpha: 0.7,
+                                ),
                               ),
                             ),
                             onTap: _touchTap(
@@ -1961,10 +1968,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
       child: Opacity(
         opacity: isEmpty ? 0.45 : 1.0,
         child: Container(
-          decoration: _homeSectionTileDecoration(
-            context,
-            focused: false,
-          ),
+          decoration: _homeSectionTileDecoration(context, focused: false),
           child: Material(
             type: MaterialType.transparency,
             child: ListTile(
@@ -2059,9 +2063,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
       // Rows only move while Arrange Rows is on.
       final isFirst = !_arranging || position == null || position == 0;
       final isLast =
-          !_arranging ||
-          position == null ||
-          position == indices.length - 1;
+          !_arranging || position == null || position == indices.length - 1;
       final autofocus = position == 0;
       final mergeEnabled = _prefs.get(
         UserPreferences.mergeContinueWatchingNextUp,
@@ -2592,23 +2594,22 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
     final l10n = AppLocalizations.of(context);
     final tv = PlatformDetection.isTV;
     final title = _labelFor(section, l10n);
-    context
-        .pushSettingsScreen(
-          previewPath: [...SettingsPreviewPath.of(context), title],
-          HomeRowSettingsScreen(
-            section: section,
-            title: title,
-            shownOnHome: tv ? section.enabled : null,
-            onShownOnHomeChanged: tv
-                ? (enabled) {
-                    final index = _sections.indexWhere(
-                      (s) => s.stableId == section.stableId,
-                    );
-                    if (index >= 0) _toggleSection(index, enabled);
-                  }
-                : null,
-          ),
-        );
+    context.pushSettingsScreen(
+      previewPath: [...SettingsPreviewPath.of(context), title],
+      HomeRowSettingsScreen(
+        section: section,
+        title: title,
+        shownOnHome: tv ? section.enabled : null,
+        onShownOnHomeChanged: tv
+            ? (enabled) {
+                final index = _sections.indexWhere(
+                  (s) => s.stableId == section.stableId,
+                );
+                if (index >= 0) _toggleSection(index, enabled);
+              }
+            : null,
+      ),
+    );
   }
 
   /// A touch row's switch, and the chevron to its page.
@@ -2662,18 +2663,24 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
         ).homeRowKindCollectionsFrom(server),
         null => AppLocalizations.of(context).homeRowKindCollections,
       },
-      HomeSectionPluginSource.genres => AppLocalizations.of(context).homeRowKindGenres,
-      HomeSectionPluginSource.playlists => AppLocalizations.of(context).homeRowKindPlaylists,
-      HomeSectionPluginSource.seerr =>
-        AppLocalizations.of(context).seerrDiscoveryRows,
-      HomeSectionPluginSource.server =>
-        AppLocalizations.of(context).siloServerRowSubtitle,
+      HomeSectionPluginSource.genres => AppLocalizations.of(
+        context,
+      ).homeRowKindGenres,
+      HomeSectionPluginSource.playlists => AppLocalizations.of(
+        context,
+      ).homeRowKindPlaylists,
+      HomeSectionPluginSource.seerr => AppLocalizations.of(
+        context,
+      ).seerrDiscoveryRows,
+      HomeSectionPluginSource.server => AppLocalizations.of(
+        context,
+      ).siloServerRowSubtitle,
       HomeSectionPluginSource.custom => (() {
         Map<String, dynamic> rowConfig = {};
         try {
-          rowConfig =
-              jsonDecode(section.pluginAdditionalData ?? '{}')
-                  as Map<String, dynamic>;
+          rowConfig = jsonDecode(
+            section.pluginAdditionalData ?? '{}',
+          ) as Map<String, dynamic>;
         } catch (_) {}
         final source = rowConfig['source'] as String? ?? 'imdb';
         final type = rowConfig['type'] as String? ?? 'user_list';
@@ -2844,9 +2851,7 @@ class _HomeSectionTileState extends State<_HomeSectionTile> {
               child: ListTile(
                 // The select key handled this alone, so a pointer could reach
                 // a row but never turn it on.
-                onTap:
-                    widget.onOpen ??
-                    () => widget.onToggle(!widget.enabled),
+                onTap: widget.onOpen ?? () => widget.onToggle(!widget.enabled),
                 focusColor: Colors.transparent,
                 hoverColor: Colors.transparent,
                 contentPadding: _kHomeSectionTileContentPadding,
@@ -2966,7 +2971,10 @@ String homeSectionTypeLabel(HomeSectionType type, AppLocalizations l10n) =>
       HomeSectionType.tasterrSimilar ||
       HomeSectionType.tasterrUnexpected ||
       HomeSectionType.tasterrMovies ||
-      HomeSectionType.tasterrTv => localizeSeerrRowTitle(type.seerrRowType!, l10n),
+      HomeSectionType.tasterrTv => localizeSeerrRowTitle(
+        type.seerrRowType!,
+        l10n,
+      ),
       HomeSectionType.recentlyReleased => l10n.recentlyReleased,
       HomeSectionType.libraryTilesSmall => l10n.myMedia,
       HomeSectionType.libraryButtons => l10n.myMediaSmall,
@@ -3046,8 +3054,7 @@ String homeSectionTypeLabel(HomeSectionType type, AppLocalizations l10n) =>
       HomeSectionType.tmdbDisneyPlus ||
       HomeSectionType.tmdbHboMax ||
       HomeSectionType.tmdbAppleTv ||
-      HomeSectionType.tmdbParamountPlus =>
-        externalCharts[type]!.title,
+      HomeSectionType.tmdbParamountPlus => externalCharts[type]!.title,
       HomeSectionType.sinceYouWatched1 => l10n.sinceYouWatchedRowNumber(1),
       HomeSectionType.sinceYouWatched2 => l10n.sinceYouWatchedRowNumber(2),
       HomeSectionType.sinceYouWatched3 => l10n.sinceYouWatchedRowNumber(3),

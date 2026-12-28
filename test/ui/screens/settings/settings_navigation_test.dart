@@ -69,8 +69,9 @@ void main() {
 
     Future<void> keypress(LogicalKeyboardKey k) async {
       await t.sendKeyEvent(k);
-      for (int i = 0; i < 6; i++)
+      for (int i = 0; i < 6; i++) {
         await t.pump(const Duration(milliseconds: 110));
+      }
     }
 
     addTearDown(() async {

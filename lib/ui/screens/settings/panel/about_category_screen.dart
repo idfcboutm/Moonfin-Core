@@ -8,7 +8,7 @@ class _AboutCategoryScreen extends StatelessWidget {
     final appVersion = AppBeta.label(GetIt.instance<DeviceInfo>().appVersion);
     final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: buildSettingsAppBar(context, Text(l10n.aboutTitle)),
+      appBar: buildSettingsAppBar(context, Text(l10n.settingsSystemTitle)),
       body: ListView(
         children: [
           const SizedBox(height: 24),
@@ -59,11 +59,8 @@ class _AboutCategoryScreen extends StatelessWidget {
               ),
               _TvSettingsListTile(
                 leading: const Icon(Icons.troubleshoot),
-                title: const Text('Diagnostics & Logging'),
-                subtitle: const Text(
-                  'Capture media, login and network logs and send them to the '
-                  'server as a report',
-                ),
+                title: Text(l10n.settingsDiagnostics),
+                subtitle: Text(l10n.settingsDiagnosticsHelp),
                 onTap: () => context.pushSettingsScreen(
                   const DiagnosticsSettingsScreen(),
                 ),
@@ -114,8 +111,7 @@ class _AboutCategoryScreen extends StatelessWidget {
                 subtitle: Text(l10n.settingsOpenSourceLicenseNotices),
                 onTap: () => showQrOrLaunch(
                   context,
-                  url:
-                      'https://github.com/Moonfin-Client/Moonfin-Core/blob/main/LICENSE',
+                  url: 'https://github.com/Moonfin-Client/Moonfin-Core/blob/main/LICENSE',
                   title: l10n.settingsLicenses,
                 ),
               ),

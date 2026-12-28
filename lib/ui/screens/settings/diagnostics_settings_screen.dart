@@ -29,21 +29,19 @@ class _DiagnosticsSettingsScreenState extends State<DiagnosticsSettingsScreen> {
   bool _uploading = false;
   LogCategory? _filter;
 
+  AppLocalizations get _l => AppLocalizations.of(context);
+
   Future<void> _sendReport() async {
     setState(() => _uploading = true);
     ArtworkTimings.prepareReport();
     try {
       final fileName = await _log.uploadToServer();
       if (!mounted) return;
-      _showSnack(
-        fileName == null
-            ? 'Report sent to server'
-            : 'Report sent to server: $fileName',
-      );
+      _showSnack(fileName == null ? _l.logSent : '${_l.logSent} · $fileName');
     } catch (e) {
       if (!mounted) return;
       final detail = describeError(e, AppLocalizations.of(context));
-      _showSnack('Could not send report: $detail');
+      _showSnack('${_l.logSendFailed} · $detail');
     } finally {
       if (mounted) setState(() => _uploading = false);
     }
@@ -52,17 +50,19 @@ class _DiagnosticsSettingsScreenState extends State<DiagnosticsSettingsScreen> {
   Future<void> _copyAll() async {
     ArtworkTimings.prepareReport();
     await Clipboard.setData(ClipboardData(text: _log.exportText()));
-    _showSnack('Logs copied to clipboard');
+    if (!mounted) return;
+    _showSnack(_l.logCopied);
   }
 
   Future<void> _copyEntry(LogEntry entry) async {
     await Clipboard.setData(ClipboardData(text: entry.format()));
-    _showSnack('Entry copied to clipboard');
+    if (!mounted) return;
+    _showSnack(_l.logEntryCopied);
   }
 
   void _clearLogs() {
     _log.clear();
-    _showSnack('Logs cleared');
+    _showSnack(_l.logCleared);
   }
 
   void _showSnack(String message) {
@@ -84,10 +84,7 @@ class _DiagnosticsSettingsScreenState extends State<DiagnosticsSettingsScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              RadioListTile<LogCategory?>(
-                title: const Text('All categories'),
-                value: null,
-              ),
+              RadioListTile<LogCategory?>(title: Text(_l.logAll), value: null),
               for (final category in LogCategory.values)
                 RadioListTile<LogCategory?>(
                   title: Text(_categoryLabel(category)),
@@ -109,10 +106,7 @@ class _DiagnosticsSettingsScreenState extends State<DiagnosticsSettingsScreen> {
       child: withCleanSettingsTypography(
         context,
         Scaffold(
-          appBar: buildSettingsAppBar(
-            context,
-            const Text('Diagnostics & Logging'),
-          ),
+          appBar: buildSettingsAppBar(context, Text(_l.settingsDiagnostics)),
           body: AnimatedBuilder(
             animation: _log,
             builder: (context, _) => _buildBody(context),
@@ -139,32 +133,25 @@ class _DiagnosticsSettingsScreenState extends State<DiagnosticsSettingsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const _Section(title: 'Logging'),
+              _Section(title: _l.logLabel),
               SwitchPreferenceTile(
                 preference: UserPreferences.diagnosticLoggingEnabled,
-                title: 'Diagnostic Logging',
-                subtitle:
-                    'Capture media, Seerr login, network and other '
-                    'diagnostics so they can be sent to the server as a report.',
+                title: _l.settingsLogTitle,
+                subtitle: _l.settingsDiagnosticsHelp,
                 icon: Icons.bug_report,
               ),
               SwitchPreferenceTile(
                 preference: UserPreferences.crashReportsEnabled,
-                title: 'Send Crash Reports to Server',
-                subtitle:
-                    'Save a report when the app crashes and send it to your '
-                    'own server the next time it connects. Nothing is sent '
-                    'anywhere else.',
+                title: _l.settingsCrashTitle,
+                subtitle: _l.settingsCrashHelp,
                 icon: Icons.report_outlined,
               ),
               _Section(
-                title: enabled
-                    ? 'Reports ($count entries captured)'
-                    : 'Reports',
+                title: enabled ? '${_l.logReports} ($count)' : _l.logReports,
               ),
               _ActionTile(
                 icon: Icons.cloud_upload,
-                title: 'Send report to server',
+                title: _l.logUpload,
                 subtitle: _sendSubtitle(enabled),
                 enabled:
                     enabled && hasEntries && _supportsUpload && !_uploading,
@@ -179,29 +166,29 @@ class _DiagnosticsSettingsScreenState extends State<DiagnosticsSettingsScreen> {
               ),
               _ActionTile(
                 icon: Icons.copy_all,
-                title: 'Copy all logs',
-                subtitle: 'Copy the full report to the clipboard.',
+                title: _l.logCopy,
+                subtitle: _l.logCopyHelp,
                 enabled: hasEntries,
                 onTap: _copyAll,
               ),
               _ActionTile(
                 icon: Icons.delete_outline,
-                title: 'Clear captured logs',
-                subtitle: 'Discard everything in the current buffer.',
+                title: _l.logClear,
+                subtitle: _l.logClearHelp,
                 enabled: hasEntries,
                 destructive: true,
                 onTap: _clearLogs,
               ),
               _Section(
                 title: _filter == null
-                    ? 'Recent logs'
-                    : 'Recent logs (${entries.length} of $count)',
+                    ? _l.logRecent
+                    : '${_l.logRecent} (${entries.length}/$count)',
               ),
               _ActionTile(
                 icon: Icons.filter_list,
-                title: 'Filter',
+                title: _l.logFilter,
                 subtitle: _filter == null
-                    ? 'All categories'
+                    ? _l.logAll
                     : _categoryLabel(_filter!),
                 enabled: enabled || hasEntries,
                 trailing: const Icon(Icons.expand_more, size: 20),
@@ -230,10 +217,10 @@ class _DiagnosticsSettingsScreenState extends State<DiagnosticsSettingsScreen> {
   }
 
   String _sendSubtitle(bool enabled) {
-    if (!enabled) return 'Enable diagnostic logging first.';
+    if (!enabled) return _l.logFirst;
     if (!_supportsUpload) return _log.uploadUnavailableReason;
-    if (_log.entryCount == 0) return 'No entries captured yet.';
-    return 'Upload the captured logs to the active server.';
+    if (_log.entryCount == 0) return _l.logEmpty;
+    return _l.logUploadHelp;
   }
 
   Widget _buildEmptyState(BuildContext context, bool enabled) {
@@ -244,17 +231,13 @@ class _DiagnosticsSettingsScreenState extends State<DiagnosticsSettingsScreen> {
     final String message;
     if (filtered) {
       icon = Icons.filter_list_off;
-      message =
-          'No ${_categoryLabel(_filter!)} entries. $total captured in other '
-          'categories. Tap Filter to change.';
+      message = '${_l.logNoMatch} (${_categoryLabel(_filter!)} · $total)';
     } else if (enabled) {
       icon = Icons.hourglass_empty;
-      message = 'No log entries yet. Reproduce the issue, then send a report.';
+      message = _l.logEmptyHelp;
     } else {
       icon = Icons.toggle_off_outlined;
-      message =
-          'Logging is off. Turn it on, reproduce the issue, then send '
-          'a report to the server.';
+      message = _l.logDisabledHint;
     }
 
     return Padding(
@@ -279,15 +262,15 @@ class _DiagnosticsSettingsScreenState extends State<DiagnosticsSettingsScreen> {
     );
   }
 
-  static String _categoryLabel(LogCategory category) => switch (category) {
-    LogCategory.general => 'General',
-    LogCategory.media => 'Media',
-    LogCategory.seerr => 'Seerr login',
-    LogCategory.network => 'Network',
-    LogCategory.auth => 'Authentication',
-    LogCategory.playback => 'Playback',
-    LogCategory.sync => 'Sync',
-    LogCategory.artwork => 'Artwork',
+  String _categoryLabel(LogCategory category) => switch (category) {
+    LogCategory.general => _l.general,
+    LogCategory.media => _l.logMedia,
+    LogCategory.seerr => _l.logSeerr,
+    LogCategory.network => _l.logNetwork,
+    LogCategory.auth => _l.logAuth,
+    LogCategory.playback => _l.playback,
+    LogCategory.sync => _l.logSync,
+    LogCategory.artwork => _l.logArtwork,
   };
 }
 

@@ -164,7 +164,7 @@
     "@ok": {
         "description": "Generic OK button label"
     },
-    "settingsAppearanceTheme": "App-Theme",
+    "settingsAppearanceTheme": "Theme und Farben",
     "@settingsAppearanceTheme": {
         "description": "Title for the theme selection screen and theme settings entry"
     },
@@ -261,7 +261,7 @@
     "@exit": {
         "description": "Exit button label"
     },
-    "noHomeRowsLoaded": "Keine Startseiten-Zeilen konnten geladen werden",
+    "noHomeRowsLoaded": "Die Reihen der Startseite konnten nicht geladen werden.",
     "@noHomeRowsLoaded": {
         "description": "Heading when home screen has no rows to display"
     },
@@ -269,7 +269,7 @@
     "@noHomeRowsHint": {
         "description": "Hint text below the no-home-rows heading"
     },
-    "retryHomeRows": "Versuche, Startseiten-Zeilen erneut zu laden",
+    "retryHomeRows": "Reihen erneut laden",
     "@retryHomeRows": {
         "description": "Button to retry loading home rows after failure"
     },
@@ -420,7 +420,7 @@
     "@display": {
         "description": "Dialog title for display settings"
     },
-    "imageType": "Bildtyp",
+    "imageType": "Format der Vorschaubilder",
     "@imageType": {
         "description": "Setting for image type"
     },
@@ -2829,7 +2829,7 @@
     "@downmixToStereo": {
         "description": "Audio option: downmix to stereo"
     },
-    "defaultAudioLanguage": "Standard-Audiosprache",
+    "defaultAudioLanguage": "Bevorzugte Audiosprache",
     "@defaultAudioLanguage": {
         "description": "Setting for default audio language"
     },
@@ -3058,11 +3058,11 @@
     "@pathToMpvConf": {
         "description": "Hint text for mpv.conf path input"
     },
-    "subtitleStyleDescription": "Stileinstellungen (Größe, Farbe, Versatz) gelten für textbasierte Untertitel (SRT, VTT, TTML). ASS/SSA-Untertitel verwenden ihre eigene eingebettete Formatierung, es sei denn „ASS/SSA-Direktwiedergabe“ ist deaktiviert. Bitmap-Untertitel (PGS, DVB, VobSub) können nicht umformatiert werden.",
+    "subtitleStyleDescription": "Schrift, Größe, Farbe und Position der Untertitel im Player",
     "@subtitleStyleDescription": {
         "description": "Info text about subtitle styling"
     },
-    "defaultSubtitleLanguage": "Standard-Untertitelsprache",
+    "defaultSubtitleLanguage": "Bevorzugte Untertitelsprache",
     "@defaultSubtitleLanguage": {
         "description": "Setting for default subtitle language"
     },
@@ -3609,15 +3609,15 @@
     "@perRowImageTypeSelection": {
         "description": "Setting for per-row image type selection"
     },
-    "configureImageTypeForEachRow": "Bildtyp für jede aktivierte Startseitenzeile konfigurieren",
+    "configureImageTypeForEachRow": "Bildtyp für jede aktivierte Startseitenreihe konfigurieren",
     "@configureImageTypeForEachRow": {
         "description": "Description for per-row image type selection"
     },
-    "mergeContinueWatchingAndNextUp": "Weiterschauen und Als Nächstes zusammenführen",
+    "mergeContinueWatchingAndNextUp": "Weiterschauen und nächste Folgen zusammen anzeigen",
     "@mergeContinueWatchingAndNextUp": {
         "description": "Setting for merging continue watching and next up"
     },
-    "combineBothRows": "Beide Zeilen in einen Startseitenbereich zusammenführen",
+    "combineBothRows": "Angefangene Titel und die nächsten Folgen deiner Serien erscheinen in einer gemeinsamen Reihe auf der Startseite.",
     "@combineBothRows": {
         "description": "Description for merge continue watching and next up"
     },
@@ -3625,7 +3625,7 @@
     "@perRowImageType": {
         "description": "Title for per-row image type screen"
     },
-    "perRowSettings": "Einstellungen pro Zeile",
+    "perRowSettings": "Einstellungen pro Reihe",
     "@perRowSettings": {
         "description": "Section title for per-row settings"
     },
@@ -3637,11 +3637,11 @@
     "@lastUser": {
         "description": "Option: last user"
     },
-    "alwaysAuthenticate": "Immer authentifizieren",
+    "alwaysAuthenticate": "Passwort immer abfragen",
     "@alwaysAuthenticate": {
         "description": "Setting for always authenticate"
     },
-    "requirePasswordWithToken": "Passwort auch mit gespeichertem Token anfordern",
+    "requirePasswordWithToken": "Auch bei gespeicherter Anmeldung musst du dein Passwort eingeben.",
     "@requirePasswordWithToken": {
         "description": "Description for always authenticate"
     },
@@ -3955,7 +3955,7 @@
     "@networks": {
         "description": "Seerr row: networks"
     },
-    "resetRowsToDefaults": "Zeilen auf Standard zurücksetzen",
+    "resetRowsToDefaults": "Reihen auf Standard zurücksetzen",
     "@resetRowsToDefaults": {
         "description": "Tooltip for reset rows to defaults"
     },
@@ -3992,11 +3992,11 @@
     "@discoverRows": {
         "description": "Section title for discover rows"
     },
-    "discoverRowsDescriptionPlugin": "Aktiviere die Zeilen, die auf der Seerr-Hauptseite erscheinen sollen. Zum Neuordnen ziehen. Die eigene Reihenfolge wird mit Moonbase synchronisiert.",
+    "discoverRowsDescriptionPlugin": "Aktiviere die Reihen, die auf der Seerr-Hauptseite erscheinen sollen. Zum Neuordnen ziehen. Die eigene Reihenfolge wird mit Moonbase synchronisiert.",
     "@discoverRowsDescriptionPlugin": {
         "description": "Description for discover rows with plugin"
     },
-    "discoverRowsDescription": "Aktiviere die Zeilen, die auf der Seerr-Hauptseite erscheinen sollen. Zum Neuordnen ziehen. Die eigene Reihenfolge wird mit Moonbase synchronisiert.",
+    "discoverRowsDescription": "Aktiviere die Reihen, die auf der Seerr-Hauptseite erscheinen sollen. Zum Neuordnen ziehen. Die eigene Reihenfolge wird mit Moonbase synchronisiert.",
     "@discoverRowsDescription": {
         "description": "Description for discover rows without plugin"
     },
@@ -4102,7 +4102,7 @@
     "@navbarStyleToolbarAppearance": {
         "description": "Navigation settings subtitle"
     },
-    "reorderToggleHomeRows": "Ordnen Sie Bibliotheks- und externen Startseitenzeilen neu an oder blenden Sie sie ein und aus.",
+    "reorderToggleHomeRows": "Ordnen Sie Bibliotheks- und externen Startseitenreihen neu an oder blenden Sie sie ein und aus.",
     "@reorderToggleHomeRows": {
         "description": "Home sections settings subtitle"
     },
@@ -6260,7 +6260,7 @@
     "@textStrokeColor": {
         "description": "Setting for subtitle text stroke color"
     },
-    "subtitleCustomization": "Untertitelanpassung",
+    "subtitleCustomization": "Aussehen der Untertitel",
     "@subtitleCustomization": {
         "description": "Title of the subtitle customization screen"
     },
@@ -6471,7 +6471,7 @@
     "rememberMyChoice": "Erinnere dich an meine Wahl",
     "playHdr10Fallback": "Mit HDR10-Fallback abspielen",
     "requestTranscode": "Transkodierung anfordern",
-    "integrationRowsDiscoveredCount": "{count, plural, one {# Zeile gefunden} other {# Zeilen gefunden}}",
+    "integrationRowsDiscoveredCount": "{count, plural, one {# Reihe gefunden} other {# Reihen gefunden}}",
     "@integrationRowsDiscoveredCount": {
         "description": "Plural label for number of rows discovered in integration status",
         "placeholders": {
@@ -6499,7 +6499,7 @@
     "settingsPlaybackSyncplay": "Wiedergabe und SyncPlay",
     "settingsPlaybackSyncplaySubtitle": "Audio-/Videoeinstellungen, Untertitel, Downloads und SyncPlay-Steuerelemente",
     "settingsIntegrationsSubtitle": "Plugin-Synchronisierung, Seerr, Bewertungen und mehr",
-    "settingsAboutSubtitle": "App-Version, rechtliche Informationen und Credits",
+    "settingsAboutSubtitle": "Hier findest du die App-Version, Diagnose, Hilfe und rechtliche Hinweise.",
     "settingsAuthenticationSection": "Authentifizierung",
     "settingsSortServersBy": "Server sortieren nach",
     "settingsLastUsed": "Zuletzt verwendet",
@@ -6511,8 +6511,8 @@
     "settingsHomePage": "Startseite",
     "settingsHomePageSubtitle": "Abschnitte, Bildtypen, Überlagerungen und Medienvorschauen",
     "settingsLibrariesSubtitle": "Sichtbarkeit der Bibliothek, Ordneransicht und Verhalten bei mehreren Servern",
-    "settingsTwentyFourHourClock": "24-Stunden-Uhr",
-    "settingsTwentyFourHourClockSubtitle": "Überall, wo die Uhr angezeigt wird, das 24-Stunden-Format verwenden",
+    "settingsTwentyFourHourClock": "24-Stunden-Format",
+    "settingsTwentyFourHourClockSubtitle": "Zeigt die Uhrzeit zum Beispiel als 18:30 statt 6:30 PM an.",
     "settingsShowShuffleButtonInNavigation": "Die „Überrasch mich“-Schaltfläche in der Navigationsleiste anzeigen",
     "settingsShowGenresButtonInNavigation": "Die Schaltfläche „Genres“ in der Navigationsleiste anzeigen",
     "settingsShowFavoritesButtonInNavigation": "Die Favoriten-Schaltfläche in der Navigationsleiste anzeigen",
@@ -6559,9 +6559,9 @@
     "settingsVideoPlaybackPreferences": "Videowiedergabeeinstellungen",
     "settingsVideoPlaybackPreferencesSubtitle": "Kernvideo-Engine und Streaming-Qualitätseinstellungen",
     "settingsAudioPreferences": "Audioeinstellungen",
-    "settingsAudioPreferencesSubtitle": "Audiospuren, Verarbeitung und Passthrough-Optionen",
+    "settingsAudioPreferencesSubtitle": "Wähle die Sprache der Tonspur, passe die Lautstärke an und richte externe Audiogeräte ein.",
     "settingsAutomationAndQueue": "Automatisierung und Warteschlange",
-    "settingsAutomationAndQueueSubtitle": "Automatisierte Wiedergabe und Sequenzierung",
+    "settingsAutomationAndQueueSubtitle": "Lege fest, was bei Intro und Abspann passiert und ob die nächste Folge automatisch startet.",
     "settingsOfflineDownloadsSubtitle": "Downloadqualität, Speichergrenzen und Warteschlangengröße",
     "settingsSyncplaySubtitle": "Schau gemeinsam mit Freunden auf diesem Server, alle synchron",
     "settingsAdvancedOptionsSubtitle": "Spezielle Spielerfunktionen. Seien Sie vorsichtig, da einige Optionen zu Wiedergabeproblemen führen können",
@@ -6907,11 +6907,11 @@
     },
     "settingsPlaybackEngineMedia3Legacy": "Media3 (alt)",
     "settingsPlaybackEngineMpvRecommended": "mpv (empfohlen)",
-    "autoplayNextEpisode": "Nächste Episode automatisch abspielen",
+    "autoplayNextEpisode": "Nächste Folge automatisch starten",
     "@autoplayNextEpisode": {
         "description": "Setting title: automatically start the next episode"
     },
-    "autoplayNextEpisodeSubtitle": "Die nächste Episode automatisch abspielen, wenn verfügbar.",
+    "autoplayNextEpisodeSubtitle": "Spielt nach einer Folge die nächste verfügbare Folge ab.",
     "@autoplayNextEpisodeSubtitle": {
         "description": "Setting subtitle for autoplay next episode"
     },
@@ -6999,7 +6999,7 @@
             }
         }
     },
-    "savedThemesTitle": "Theme-Manager",
+    "savedThemesTitle": "Gespeicherte Themes",
     "sidebarOrder": "Reihenfolge der Seitenleiste",
     "sidebarOrderHint": "Klassische TV-Seitenleiste. Mit Links und Rechts verschiebst du den markierten Eintrag. Das Menü öffnet sich immer auf der Startseite.",
     "saveAppearance": "Aktuelles Erscheinungsbild speichern",
@@ -7020,30 +7020,30 @@
         }
     },
     "savedThemesDeleteTooltip": "Gespeichertes Thema löschen",
-    "savedThemesManageSubtitle": "Erscheinungsbild speichern und Themes wechseln",
+    "savedThemesManageSubtitle": "Speichere dein aktuelles Aussehen oder wende ein gespeichertes Theme an.",
     "themeEditor": "Theme-Editor",
     "themeEditorSubtitle": "Den Moonfin-Theme-Editor im Browser öffnen",
-    "homeScreen": "Startbildschirm",
+    "homeScreen": "Startseite",
     "bottomBar": "Untere Leiste",
     "homeRowsStyleClassic": "Klassiker",
     "homeRowsStyleModern": "Modern",
-    "homeRowsSection": "Startseitenzeilen",
-    "rowsType": "Zeilentyp",
-    "rowsTypeDescription": "„Classic“ behält den Bildtyp und die Info-Überlagerung pro Zeile bei. „Modern“ verwendet Zeilen, die vom Hochformat zum Hintergrundbild wechseln. „Karussell“ ergänzt unter jeder Zeile einen Detailbereich.",
-    "displayFavoritesRows": "Favoritenzeilen anzeigen",
-    "displayFavoritesRowsSubtitle": "Lieblingsfilme, Lieblingsserien und andere Favoritenzeilen in den Startseitenbereichen anzeigen.",
-    "favoritesRowSorting": "Sortierung der Favoritenzeilen",
-    "favoritesRowSortingDescription": "Favoritenzeilen nach Hinzufügedatum, Erscheinungsdatum, alphabetisch und mehr sortieren.",
-    "displayCollectionsRows": "Sammlungszeilen anzeigen",
-    "displayCollectionsRowsSubtitle": "Sammlungszeilen in Home-Abschnitten anzeigen.",
-    "collectionsRowSorting": "Sortierung der Sammlungszeilen",
-    "collectionsRowSortingDescription": "Sammlungszeilen nach Hinzufügedatum, Erscheinungsdatum, alphabetisch und mehr sortieren.",
-    "displayGenresRows": "Genrezeilen anzeigen",
-    "displayGenresRowsSubtitle": "Genrezeilen in den Startseitenbereichen anzeigen.",
-    "genresRowSorting": "Zeilensortierung nach Genres",
-    "genresRowSortingDescription": "Genrezeilen nach Hinzufügedatum, Erscheinungsdatum, alphabetisch und mehr sortieren.",
-    "genresRowItems": "Zeilenelemente „Genres“.",
-    "genresRowItemsDescription": "Filme, Serien oder beides in den Genrezeilen anzeigen.",
+    "homeRowsSection": "Startseitenreihen",
+    "rowsType": "Darstellung der Reihen",
+    "rowsTypeDescription": "„Classic“ behält den Bildtyp und die Info-Überlagerung pro Reihe bei. „Modern“ verwendet Reihen, die vom Hochformat zum Hintergrundbild wechseln. „Karussell“ ergänzt unter jeder Reihe einen Detailbereich.",
+    "displayFavoritesRows": "Favoritenreihen anzeigen",
+    "displayFavoritesRowsSubtitle": "Lieblingsfilme, Lieblingsserien und andere Favoritenreihen in den Startseitenbereichen anzeigen.",
+    "favoritesRowSorting": "Sortierung der Favoritenreihen",
+    "favoritesRowSortingDescription": "Favoritenreihen nach Hinzufügedatum, Erscheinungsdatum, alphabetisch und mehr sortieren.",
+    "displayCollectionsRows": "Sammlungsreihen anzeigen",
+    "displayCollectionsRowsSubtitle": "Sammlungsreihen in Home-Abschnitten anzeigen.",
+    "collectionsRowSorting": "Sortierung der Sammlungsreihen",
+    "collectionsRowSortingDescription": "Sammlungsreihen nach Hinzufügedatum, Erscheinungsdatum, alphabetisch und mehr sortieren.",
+    "displayGenresRows": "Genrereihen anzeigen",
+    "displayGenresRowsSubtitle": "Genrereihen in den Startseitenbereichen anzeigen.",
+    "genresRowSorting": "Reihensortierung nach Genres",
+    "genresRowSortingDescription": "Genrereihen nach Hinzufügedatum, Erscheinungsdatum, alphabetisch und mehr sortieren.",
+    "genresRowItems": "Inhalte der Genrereihe",
+    "genresRowItemsDescription": "Filme, Serien oder beides in den Genrereihen anzeigen.",
     "appearance": "Erscheinungsbild",
     "cardSize": "Kartengröße",
     "externalPlayerApp": "Externe Player-App",
@@ -7290,7 +7290,7 @@
     "@accountPreferences": {
         "description": "Section header for account preferences settings"
     },
-    "interfaceLanguage": "Sprache der App-Oberfläche",
+    "interfaceLanguage": "Sprache der App",
     "@interfaceLanguage": {
         "description": "Label for the app interface language setting"
     },
@@ -7430,7 +7430,7 @@
     "themeOrbit": "Orbit",
     "themeOrbitSubtitle": "Dunkelblau mit weißem Fokusrahmen und kompakten Reihen für Studios, Netzwerke, Seerr und Tasterr.",
     "homeRowsStyleCompact": "Kompakt",
-    "homeRowTypeCompactDescription": "Kleinere Karten ohne Detailbereich. Bei Logos und Genres entfällt die Textzeile.",
+    "homeRowTypeCompactDescription": "Kleinere Karten ohne Detailbereich. Bei Logos und Genres entfällt die Textreihe.",
     "theme8BitHero": "8-bit Hero",
     "@theme8BitHero": {
         "description": "Display name for the 8-bit Hero theme"
@@ -7661,11 +7661,11 @@
     "@playerTooltipVolume": {
         "description": "Tooltip for the volume control button in the player OSD"
     },
-    "fallbackAudioLanguage": "Fallback-Audiosprache",
+    "fallbackAudioLanguage": "Alternative Audiosprache",
     "@fallbackAudioLanguage": {
         "description": "Setting for fallback audio language"
     },
-    "preferDefaultAudioTrack": "Standard-Audiospur bevorzugen",
+    "preferDefaultAudioTrack": "Standardtonspur der Datei bevorzugen",
     "@preferDefaultAudioTrack": {
         "description": "Setting for preferring default audio track"
     },
@@ -7825,7 +7825,7 @@
     "@subtitleModeNoneDescription": {
         "description": "Description for none subtitle mode"
     },
-    "fallbackSubtitleLanguage": "Fallback-Untertitelsprache",
+    "fallbackSubtitleLanguage": "Alternative Untertitelsprache",
     "@fallbackSubtitleLanguage": {
         "description": "Setting for fallback subtitle language"
     },
@@ -7867,11 +7867,11 @@
     "@enableTrailerAudio": {
         "description": "Description for trailer audio"
     },
-    "fullScreenRows": "Erweiterte Startseiten-Zeilen",
+    "fullScreenRows": "Eine Reihe pro Bildschirm",
     "@fullScreenRows": {
         "description": "Setting for full screen home rows"
     },
-    "fullScreenRowsDescription": "Startseite auf eine Zeile pro Bildschirm begrenzen.",
+    "fullScreenRowsDescription": "Beim Blättern auf der Startseite füllt jede Reihe den Bildschirm aus.",
     "@fullScreenRowsDescription": {
         "description": "Description for full screen home rows"
     },
@@ -7887,7 +7887,7 @@
     "@clockModeBouncing": {
         "description": "Screensaver clock mode: bounces around the screen"
     },
-    "seerrDiscoveryRows": "Seerr-Entdeckungszeilen",
+    "seerrDiscoveryRows": "Seerr-Entdeckungsreihen",
     "@seerrDiscoveryRows": {
         "description": "Subtitle shown under Seerr discovery home rows"
     },
@@ -8575,19 +8575,19 @@
             }
         }
     },
-    "homeRowDisplay": "Anzeige der Home-Zeilen",
-    "homeRowSections": "Home-Zeilen-Abschnitte",
-    "homeRowToggles": "Home-Zeilen-Schalter",
-    "homeRowTogglesSubtitle": "Bibliotheksbasierte Kategorien der Home-Zeilen aktivieren oder deaktivieren",
-    "homeRowTogglesDescription": "Aktivieren Sie die folgenden Schalter, um die Zeilen in den Home-Abschnitten anzuzeigen.",
-    "displayPlaylistsRows": "Wiedergabelisten-Zeilen anzeigen",
-    "displayPlaylistsRowsSubtitle": "Wiedergabelisten-Zeilen in Home-Abschnitten anzeigen.",
-    "playlistsRowSorting": "Sortierung der Wiedergabelisten-Zeilen",
-    "playlistsRowSortingDescription": "Wiedergabelisten-Zeilen nach Hinzufügungsdatum, Veröffentlichungsdatum, alphabetisch und mehr sortieren.",
-    "displayAudioRows": "Audio-Zeilen anzeigen",
-    "displayAudioRowsSubtitle": "Audio-Zeilen in Home-Abschnitten anzeigen.",
-    "audioRowsSorting": "Sortierung der Audio-Zeilen",
-    "audioRowsSortingDescription": "Audio-Zeilen nach Hinzufügungsdatum, Veröffentlichungsdatum, alphabetisch und mehr sortieren.",
+    "homeRowDisplay": "Anzeige der Reihen der Startseite",
+    "homeRowSections": "Bereiche der Startseite",
+    "homeRowToggles": "Reihen auswählen",
+    "homeRowTogglesSubtitle": "Bibliotheksbasierte Kategorien der Reihen der Startseite aktivieren oder deaktivieren",
+    "homeRowTogglesDescription": "Wähle aus, welche Reihen du auf der Startseite sehen möchtest.",
+    "displayPlaylistsRows": "Wiedergabelisten-Reihen anzeigen",
+    "displayPlaylistsRowsSubtitle": "Wiedergabelisten-Reihen in Home-Abschnitten anzeigen.",
+    "playlistsRowSorting": "Sortierung der Wiedergabelisten-Reihen",
+    "playlistsRowSortingDescription": "Wiedergabelisten-Reihen nach Hinzufügungsdatum, Veröffentlichungsdatum, alphabetisch und mehr sortieren.",
+    "displayAudioRows": "Audio-Reihen anzeigen",
+    "displayAudioRowsSubtitle": "Audio-Reihen in Home-Abschnitten anzeigen.",
+    "audioRowsSorting": "Sortierung der Audio-Reihen",
+    "audioRowsSortingDescription": "Audio-Reihen nach Hinzufügungsdatum, Veröffentlichungsdatum, alphabetisch und mehr sortieren.",
     "audioPlaylists": "Audio-Wiedergabelisten",
     "layout": "Layout",
     "theme": "Theme",
@@ -9020,7 +9020,7 @@
             }
         }
     },
-    "settingsSearchHint": "Einstellungen durschsuchen",
+    "settingsSearchHint": "Suchen",
     "@settingsSearchHint": {
         "description": "Hint text in the settings search field"
     },
@@ -9385,11 +9385,11 @@
     "@serverMessagesShowButtonSubtitle": {
         "description": "Explains the setting that shows or hides the messages button"
     },
-    "homeRowsPadding": "Innenabstand der Startseitenzeilen",
+    "homeRowsPadding": "Abstand zwischen Reihen",
     "@homeRowsPadding": {
         "description": "Title for home rows padding setting"
     },
-    "homeRowsPaddingDescription": "Abstand zwischen den Startseitenzeilen anpassen",
+    "homeRowsPaddingDescription": "Abstand zwischen den Startseitenreihen anpassen",
     "@homeRowsPaddingDescription": {
         "description": "Description for home rows padding setting"
     },
@@ -9450,7 +9450,7 @@
     "@seriesRecordingCancelled": {
         "description": "Snackbar confirmation after cancelling a live TV series recording"
     },
-    "mixedRowsOnly": "Nur bei gemischten Film- und Serienzeilen anzeigen",
+    "mixedRowsOnly": "Nur bei gemischten Film- und Serienreihen anzeigen",
     "@mixedRowsOnly": {
         "description": "Option: only show the label on rows holding both movies and series"
     },
@@ -9530,7 +9530,7 @@
     "@mergeRecentRowsByType": {
         "description": "Setting for merging recently added and recently released libraries by media type"
     },
-    "mergeRecentRowsByTypeDescription": "Fasst separate Bibliotheken desselben Medientyps in den Startseitenzeilen „Kürzlich hinzugefügt“ und „Kürzlich veröffentlicht“ zusammen.",
+    "mergeRecentRowsByTypeDescription": "Fasst separate Bibliotheken desselben Medientyps in den Startseitenreihen „Kürzlich hinzugefügt“ und „Kürzlich veröffentlicht“ zusammen.",
     "@mergeRecentRowsByTypeDescription": {
         "description": "Description for merging recent home rows by media type"
     },
@@ -9716,7 +9716,7 @@
     "@setupMediaBarQuestion": {
         "description": "Setup wizard question for the media bar style"
     },
-    "setupHomeRowsQuestion": "Wie sollen deine Zeilen aussehen?",
+    "setupHomeRowsQuestion": "Wie sollen deine Reihen aussehen?",
     "@setupHomeRowsQuestion": {
         "description": "Setup wizard question for the home row style"
     },
@@ -9736,7 +9736,7 @@
     "@setupStyleModern": {
         "description": "Name of the newer layout, offered in the setup wizard"
     },
-    "setupRowsClassicHint": "Kompakte Darstellung mit mehr gleichzeitig sichtbaren Zeilen.",
+    "setupRowsClassicHint": "Kompakte Darstellung mit mehr gleichzeitig sichtbaren Reihen.",
     "@setupRowsClassicHint": {
         "description": "What the classic home row style gives you"
     },
@@ -9918,15 +9918,15 @@
     "@settingsCinemaModeEpisodesSubtitle": {
         "description": "Subtitle for the Cinema Mode for episodes toggle. A 'preroll' is a short video (trailer, bumper) played before the main video starts."
     },
-    "favoritesRowSortOrderDescription": "Favoritenzeilen auf- oder absteigend sortieren.",
+    "favoritesRowSortOrderDescription": "Favoritenreihen auf- oder absteigend sortieren.",
     "collectionsRowSortOrderDescription": "Sammlungen auf- oder absteigend sortieren.",
     "collectionsRowShowEpisodes": "Einzelne Folgen anzeigen",
     "collectionsRowShowEpisodesSubtitle": "Serien aufklappen und einzelne Folgen anzeigen.",
     "genresRowSortOrderDescription": "Genre auf- oder absteigend sortieren.",
-    "displayStudiosRows": "Studiozeile anzeigen",
-    "displayStudiosRowsSubtitle": "Studiozeile auf der Startseite anzeigen.",
+    "displayStudiosRows": "Studioreihe anzeigen",
+    "displayStudiosRowsSubtitle": "Studioreihe auf der Startseite anzeigen.",
     "studiosRowSorting": "Studiosortierung",
-    "studiosRowSortingDescription": "Studiozeile nach Name, Aktualität und mehr sortieren.",
+    "studiosRowSortingDescription": "Studioreihe nach Name, Aktualität und mehr sortieren.",
     "studiosRowSortOrderDescription": "Auf- oder absteigend sortieren.",
     "selectStudiosToInclude": "Studios auswählen, die eingeschlossen werden sollen",
     "selectStudiosToIncludeDescription": "Studios für die Startseitenzeile auswählen.",
@@ -9938,10 +9938,10 @@
     "unselectedStudiosFilter": "Nicht ausgewählte Studios",
     "filtersHeader": "Filter",
     "showHeader": "Anzeigen",
-    "playlistsRowSortOrderDescription": "Wiedergabelistenzeilen auf- oder absteigend sortieren.",
+    "playlistsRowSortOrderDescription": "Wiedergabelistenreihen auf- oder absteigend sortieren.",
     "playlistsRowShowEpisodes": "Einzelne Folgen anzeigen",
     "playlistsRowShowEpisodesSubtitle": "Serien aufklappen und Folgen einzeln anzeigen",
-    "audioRowsSortOrderDescription": "Audioszeilen auf- oder absteigend sortieren.",
+    "audioRowsSortOrderDescription": "Audiosreihen auf- oder absteigend sortieren.",
     "increase": "Bewertung erhöhen",
     "@increase": {
         "description": "Action that increases a numeric personal rating."
@@ -10436,11 +10436,11 @@
     "@actionButtonsOnScreenAuto": {
         "description": "Option showing theme default number of action buttons"
     },
-    "kidsMode": "Kinderfreundlicher Modus",
+    "kidsMode": "Kindermodus",
     "@kidsMode": {
         "description": "Label for the setting that strips the app back to what a child needs"
     },
-    "kidsModeSubtitle": "Vereinfacht die Anwendung und sperrt die Einstellungen mit einer PIN",
+    "kidsModeSubtitle": "Vereinfacht die Bedienung und schützt die Einstellungen mit einer PIN.",
     "@kidsModeSubtitle": {
         "description": "Explanation under the Kids Mode setting"
     },
@@ -11066,8 +11066,8 @@
     "sinceYouWatchedSourceItem": "Titelauswahl",
     "sinceYouWatchedSourceItemDescription": "Bestimme die Grundlage für deine Empfehlungen",
     "sinceYouWatchedRecentlyWatched": "Zuletzt angesehen",
-    "sinceYouWatchedNumRows": "Anzahl der Empfehlungszeilen",
-    "sinceYouWatchedNumRowsDescription": "Wähle aus, wie viele Empfehlungszeilen angezeigt werden sollen",
+    "sinceYouWatchedNumRows": "Anzahl der Empfehlungsreihen",
+    "sinceYouWatchedNumRowsDescription": "Wähle aus, wie viele Empfehlungsreihen angezeigt werden sollen",
     "sinceYouWatchedIncludeWatched": "Bereits angesehene Titel empfehlen",
     "sinceYouWatchedIncludeWatchedSubtitle": "Zeigt auch Filme und Serien in den Empfehlungen an, die du bereits gesehen hast",
     "mediaBarNewSeries": "Neue Serie",
@@ -11342,7 +11342,7 @@
     "@libraryShowLabel": {
         "description": "Library button that opens the played status filter, followed by its current value such as All or Unwatched"
     },
-    "libraryOrderDescription": "Deine Bibliotheken erscheinen in dieser Reihenfolge unter „Meine Medien“, in den Zeilen für kürzlich hinzugefügte Inhalte und in der Navigationsleiste. Die Reihenfolge wird in deinem Server-Konto gespeichert, sodass auch andere Apps, bei denen du dich anmeldest, sie übernehmen.",
+    "libraryOrderDescription": "Deine Bibliotheken erscheinen in dieser Reihenfolge unter „Meine Medien“, in den Reihen für kürzlich hinzugefügte Inhalte und in der Navigationsleiste. Die Reihenfolge wird in deinem Server-Konto gespeichert, sodass auch andere Apps, bei denen du dich anmeldest, sie übernehmen.",
     "@libraryOrderDescription": {
         "description": "Explanation shown at the top of the Library Order settings screen"
     },
@@ -11747,7 +11747,7 @@
     "@detailsPage": {
         "description": "Settings entry and screen for options that shape the details page"
     },
-    "settingsSync": "Einstellungssynchronisation",
+    "settingsSync": "Einstellungen synchronisieren",
     "@settingsSync": {
         "description": "Settings screen for syncing settings through the Moonbase plugin"
     },
@@ -12445,11 +12445,11 @@
     "@seasonalFollowerPointerDescription": {
         "description": "Subtitle for the Focus Follower setting in the desktop layout, where the piece takes the place of the mouse pointer"
     },
-    "seasonalRow": "Saisonale Zeile",
+    "seasonalRow": "Saisonale Reihe",
     "@seasonalRow": {
         "description": "Name of the Home row that shows holiday movies"
     },
-    "seasonalRowDescription": "Eine Zeile mit Feiertagsfilmen aus deiner Bibliothek anzeigen, mit Seerr-Vorschlägen, sofern verfügbar.",
+    "seasonalRowDescription": "Eine Reihe mit Feiertagsfilmen aus deiner Bibliothek anzeigen, mit Seerr-Vorschlägen, sofern verfügbar.",
     "@seasonalRowDescription": {
         "description": "Explains the seasonal Home row setting"
     },
@@ -12469,7 +12469,7 @@
     "@seasonalRowHolidays": {
         "description": "Heading for the list of holidays the seasonal row can show"
     },
-    "seasonalRowHolidaysHint": "Entferne das Häkchen bei einem Feiertag, um seine Zeile auszublenden.",
+    "seasonalRowHolidaysHint": "Entferne das Häkchen bei einem Feiertag, um seine Reihe auszublenden.",
     "@seasonalRowHolidaysHint": {
         "description": "Hint under the holiday checklist"
     },
@@ -12477,7 +12477,7 @@
     "@seasonalRowAllYear": {
         "description": "Setting that shows the seasonal row outside the holiday dates"
     },
-    "seasonalRowAllYearDescription": "Eine Feiertagszeile auch außerhalb der Feiertage anzeigen, jeden Tag ein anderer ausgewählter Feiertag.",
+    "seasonalRowAllYearDescription": "Eine Feiertagsreihe auch außerhalb der Feiertage anzeigen, jeden Tag ein anderer ausgewählter Feiertag.",
     "@seasonalRowAllYearDescription": {
         "description": "Explains the Show All Year setting for the seasonal row"
     },
@@ -12812,7 +12812,7 @@
     "@upcomingCalendars": {
         "description": "Settings screen for the Radarr and Sonarr calendar home rows"
     },
-    "upcomingCalendarsDescription": "Wähle, was die Radarr- und Sonarr-Zeilen anzeigen.",
+    "upcomingCalendarsDescription": "Wähle, was die Radarr- und Sonarr-Reihen anzeigen.",
     "@upcomingCalendarsDescription": {
         "description": "Subtitle of the Upcoming Calendars settings entry"
     },
@@ -12976,7 +12976,7 @@
     "@hideWatchedInRecentRows": {
         "description": "Setting to hide watched items from Recently Added and Recently Released home rows"
     },
-    "hideWatchedInRecentRowsDescription": "Gesehene Inhalte in den Startseitenzeilen „Kürzlich hinzugefügt“ und „Kürzlich veröffentlicht“ ausblenden.",
+    "hideWatchedInRecentRowsDescription": "Gesehene Inhalte in den Startseitenreihen „Kürzlich hinzugefügt“ und „Kürzlich veröffentlicht“ ausblenden.",
     "@hideWatchedInRecentRowsDescription": {
         "description": "Description for hiding watched items from Recently Added and Recently Released home rows"
     },
@@ -13086,11 +13086,11 @@
     "@libraryOrderSaveFailed": {
         "description": "Error shown when saving the library order to the server fails"
     },
-    "peekHomeRows": "Startseitenzeilen anschneiden",
+    "peekHomeRows": "Startseitenreihen anschneiden",
     "@peekHomeRows": {
         "description": "Title of the media bar setting that lets the first home row show over the bottom of the media bar"
     },
-    "peekHomeRowsDescription": "Die obere Hälfte der ersten Zeile am unteren Rand der Medienleiste anzeigen",
+    "peekHomeRowsDescription": "Die obere Hälfte der ersten Reihe am unteren Rand der Medienleiste anzeigen",
     "@peekHomeRowsDescription": {
         "description": "Description of the Peek Home Rows media bar setting"
     },
@@ -14300,7 +14300,7 @@
         "description": "Heading for ratings the app can't rank, which block only the exact rating rather than everything above it"
     },
     "settingsDateFormat": "Datumsformat",
-    "settingsDateFormatDescription": "Wähle zwischen Monat/Tag, Tag/Monat oder dem Standard der Region für Kalender- und Erscheinungsdaten",
+    "settingsDateFormatDescription": "Legt fest, ob bei Kalender- und Erscheinungsdaten der Tag oder der Monat zuerst steht.",
     "dateFormatSystem": "Standard der Region",
     "dateFormatMonthDay": "Monat / Tag (Nov 10)",
     "dateFormatDayMonth": "Tag / Monat (10. Nov)",
@@ -14355,17 +14355,17 @@
     "@homeRowsStyleCarousel": {
         "description": "Name of the home row style that shows a large details panel under each row's posters"
     },
-    "modernCardsOnMyMediaRow": "Moderne Karten in der Zeile „Meine Medien“",
+    "modernCardsOnMyMediaRow": "Moderne Karten in der Reihe „Meine Medien“",
     "sorting": "Sortierung",
-    "imdbRowsSorting": "Sortierung der IMDb-Zeilen",
-    "imdbRowsSortingDescription": "IMDb-Zeilen nach Name, Erscheinungsdatum, Bewertung und mehr sortieren.",
-    "imdbRowsSortOrderDescription": "IMDb-Zeilen aufsteigend oder absteigend sortieren.",
-    "tmdbRowsSorting": "Sortierung der TMDB-Zeilen",
-    "tmdbRowsSortingDescription": "TMDB-Zeilen nach Name, Erscheinungsdatum, Bewertung und mehr sortieren.",
-    "tmdbRowsSortOrderDescription": "TMDB-Zeilen aufsteigend oder absteigend sortieren.",
-    "seerrRowsSorting": "Sortierung der Seerr-Zeilen",
-    "seerrRowsSortingDescription": "Seerr-Zeilen nach Name, Erscheinungsdatum, Bewertung und mehr sortieren.",
-    "seerrRowsSortOrderDescription": "Seerr-Zeilen aufsteigend oder absteigend sortieren.",
+    "imdbRowsSorting": "Sortierung der IMDb-Reihen",
+    "imdbRowsSortingDescription": "IMDb-Reihen nach Name, Erscheinungsdatum, Bewertung und mehr sortieren.",
+    "imdbRowsSortOrderDescription": "IMDb-Reihen aufsteigend oder absteigend sortieren.",
+    "tmdbRowsSorting": "Sortierung der TMDB-Reihen",
+    "tmdbRowsSortingDescription": "TMDB-Reihen nach Name, Erscheinungsdatum, Bewertung und mehr sortieren.",
+    "tmdbRowsSortOrderDescription": "TMDB-Reihen aufsteigend oder absteigend sortieren.",
+    "seerrRowsSorting": "Sortierung der Seerr-Reihen",
+    "seerrRowsSortingDescription": "Seerr-Reihen nach Name, Erscheinungsdatum, Bewertung und mehr sortieren.",
+    "seerrRowsSortOrderDescription": "Seerr-Reihen aufsteigend oder absteigend sortieren.",
     "externalRowSortDefault": "Standard (Listenreihenfolge)",
     "externalRowSortPopularity": "Beliebtheit",
     "locallyDecodedCodecs": "Lokal dekodierte Codecs",
@@ -16058,7 +16058,7 @@
     "@moonbaseFeatureRatings": {
         "description": "Moonbase dialog feature"
     },
-    "moonbaseFeatureRows": "Eigene Zeilen aus deinen Lieblingslisten",
+    "moonbaseFeatureRows": "Eigene Reihen aus deinen Lieblingslisten",
     "@moonbaseFeatureRows": {
         "description": "Moonbase dialog feature, rows built from Letterboxd, IMDb, TMDB and MDBList lists"
     },
@@ -16119,15 +16119,15 @@
     "@setupMediaBarGalleryHint": {
         "description": "What the Gallery media bar style looks like"
     },
-    "setupMediaBarBannerHint": "Ein kleineres Banner über deinen Zeilen, damit mehr davon auf den Bildschirm passen.",
+    "setupMediaBarBannerHint": "Ein kleineres Banner über deinen Reihen, damit mehr davon auf den Bildschirm passen.",
     "@setupMediaBarBannerHint": {
         "description": "What the Banner media bar style looks like"
     },
-    "setupMediaBarAyaHint": "Artwork im Vordergrund in einem gerahmten Bereich, darunter direkt deine Zeilen.",
+    "setupMediaBarAyaHint": "Artwork im Vordergrund in einem gerahmten Bereich, darunter direkt deine Reihen.",
     "@setupMediaBarAyaHint": {
         "description": "What the Aya media bar style looks like"
     },
-    "setupMediaBarOffHint": "Kein hervorgehobener Bereich. Die Startseite öffnet direkt mit deinen Zeilen.",
+    "setupMediaBarOffHint": "Kein hervorgehobener Bereich. Die Startseite öffnet direkt mit deinen Reihen.",
     "@setupMediaBarOffHint": {
         "description": "What turning the media bar off does to the Home screen"
     },
@@ -16531,7 +16531,7 @@
     "@navigationSpeed": {
         "description": "Setting title for adjusting the speed of focus movement and row scrolling"
     },
-    "navigationSpeedSubtitle": "Legt fest, wie schnell sich die Fokusmarkierung zwischen Elementen und Zeilen bewegt",
+    "navigationSpeedSubtitle": "Legt fest, wie schnell sich die Fokusmarkierung zwischen Elementen und Reihen bewegt",
     "@navigationSpeedSubtitle": {
         "description": "Description for the navigation animation speed setting"
     },
@@ -16657,7 +16657,7 @@
     "@storageAndDownloads": {
         "description": "Settings root entry and screen for downloads, storage location and the image cache"
     },
-    "settingsSyncSubtitle": "Moonbase-Plugin-Synchronisierung und Anpassungsprofile",
+    "settingsSyncSubtitle": "Wähle dein Moonbase-Profil und lege fest, welche Einstellungen der Server synchronisiert.",
     "@settingsSyncSubtitle": {
         "description": "Subtitle for the Settings Sync entry"
     },
@@ -16665,23 +16665,23 @@
     "@navigationBar": {
         "description": "Settings screen for the navigation bar style and buttons"
     },
-    "homeRows": "Zeilen",
+    "homeRows": "Reihen verwalten",
     "@homeRows": {
         "description": "Settings entry and screen for turning Home rows on or off and ordering them"
     },
-    "homeRowsSubtitle": "Zeilen ein- oder ausblenden und ihre Reihenfolge ändern",
+    "homeRowsSubtitle": "Verschiebe Reihen, blende sie aus oder passe ihre Darstellung einzeln an.",
     "@homeRowsSubtitle": {
         "description": "Subtitle for the Home rows entry"
     },
-    "rowOptions": "Zeilenoptionen",
+    "rowOptions": "Inhalt und Sortierung",
     "@rowOptions": {
         "description": "Settings screen with sorting and content options for each Home row"
     },
-    "rowOptionsSubtitle": "Sortierung und Inhalte für jede Zeile",
+    "rowOptionsSubtitle": "Wähle, welche Titel in den einzelnen Reihen erscheinen und wie sie sortiert werden.",
     "@rowOptionsSubtitle": {
         "description": "Subtitle for the Row Options entry"
     },
-    "imageTypePerRow": "Bildtyp pro Zeile",
+    "imageTypePerRow": "Bildformat pro Reihe",
     "@imageTypePerRow": {
         "description": "Settings entry and screen for choosing the image type of each Home row"
     },
@@ -16697,7 +16697,7 @@
     "@qualityAndDecodingSubtitle": {
         "description": "Subtitle for the Quality & Decoding entry"
     },
-    "skippingAndAutoplay": "Überspringen & Autoplay",
+    "skippingAndAutoplay": "Überspringen und Autoplay",
     "@skippingAndAutoplay": {
         "description": "Settings screen for media segment skipping, cinema mode and autoplay"
     },
@@ -16705,19 +16705,19 @@
     "@advancedPlaybackSubtitle": {
         "description": "Subtitle for the Advanced Playback entry"
     },
-    "settingsAccountSubtitle": "Anmeldung, PIN-Code, Kindermodus, Jugendschutz und Einstellungssynchronisierung",
+    "settingsAccountSubtitle": "Lege fest, wer sich beim Start anmeldet. Schütze dein Profil mit einer PIN oder richte den Kindermodus ein.",
     "@settingsAccountSubtitle": {
         "description": "Subtitle for the Account settings root entry"
     },
-    "settingsGeneralSubtitle": "Sprache, Uhrzeit, Eingabe und Leistung",
+    "settingsGeneralSubtitle": "Stelle die Sprache der App, Uhrzeit und Datum ein. Passe Eingabe und Leistung an dein Gerät an.",
     "@settingsGeneralSubtitle": {
         "description": "Subtitle for the General settings root entry"
     },
-    "settingsAppearanceSubtitle": "Navigation, Startseite, Bibliotheken, Detailseite und Themes",
+    "settingsAppearanceSubtitle": "Wähle ein Theme und gestalte die Navigation, deine Bibliotheken und die Detailseiten.",
     "@settingsAppearanceSubtitle": {
         "description": "Subtitle for the Appearance settings root entry"
     },
-    "settingsHomeScreenSubtitle": "Zeilen, Medienleiste, Aussehen und externe Quellen",
+    "settingsHomeScreenSubtitle": "Ordne die Reihen deiner Startseite und lege fest, welche Inhalte, Vorschaubilder und Empfehlungen du siehst.",
     "@settingsHomeScreenSubtitle": {
         "description": "Subtitle for the Home Screen entry on the Appearance settings screen"
     },
@@ -16729,15 +16729,15 @@
     "@settingsDetailsPageSubtitle": {
         "description": "Subtitle for the Details Page entry on the Appearance settings screen"
     },
-    "settingsPlaybackSubtitle": "Player, Qualität, Audio, Untertitel, Überspringen und Watch Partys",
+    "settingsPlaybackSubtitle": "Wähle Bildqualität, Ton und Untertitel. Lege fest, wann die nächste Folge startet und wie du Intros überspringst.",
     "@settingsPlaybackSubtitle": {
         "description": "Subtitle for the Playback settings root entry"
     },
-    "settingsStorageSubtitle": "Downloads, Speicherort und Bildcache",
+    "settingsStorageSubtitle": "Verwalte Downloads und den Speicherplatz für zwischengespeicherte Bilder auf diesem Gerät.",
     "@settingsStorageSubtitle": {
         "description": "Subtitle for the Storage & Downloads settings root entry"
     },
-    "settingsServicesSubtitle": "Seerr und Achievement Badges",
+    "settingsServicesSubtitle": "Hier siehst du, welche Dienste dein Server anbietet und wie du sie einrichtest.",
     "@settingsServicesSubtitle": {
         "description": "Subtitle for the Services settings root entry"
     },
@@ -16789,11 +16789,11 @@
     "@settingsPassthroughSettingsSection": {
         "description": "Section header on the Audio settings screen for the per-codec passthrough switches"
     },
-    "settingsSeerrHomePageRowsSection": "Seerr-Zeilen auf der Startseite",
+    "settingsSeerrHomePageRowsSection": "Seerr-Reihen auf der Startseite",
     "@settingsSeerrHomePageRowsSection": {
         "description": "Section header on the Seerr Lists settings screen for the Seerr rows shown on the home page"
     },
-    "settingsSavedCustomHomeRowsSection": "Gespeicherte eigene Startseitenzeilen",
+    "settingsSavedCustomHomeRowsSection": "Gespeicherte eigene Startseitenreihen",
     "@settingsSavedCustomHomeRowsSection": {
         "description": "Section header on the Custom Rows settings screen over the rows the user already saved"
     },
@@ -18029,7 +18029,7 @@
     "@settingsPreviewNotShown": {
         "description": "Under the Settings live preview, says the focused setting has no visible effect in the preview"
     },
-    "settingsPreviewAudioRowsOffInHomeRows": "Alben, Künstler und Audio-Wiedergabelisten sind alle deaktiviert. Um eines davon anzuzeigen, öffne unter „Zeilen“ die Gruppe {group} bei {disabled} und aktiviere es.",
+    "settingsPreviewAudioRowsOffInHomeRows": "Alben, Künstler und Audio-Wiedergabelisten sind alle deaktiviert. Um eines davon anzuzeigen, öffne unter „Reihen“ die Gruppe {group} bei {disabled} und aktiviere es.",
     "@settingsPreviewAudioRowsOffInHomeRows": {
         "description": "Notice over the dimmed Settings live preview while an audio Row Options setting has focus, Display Audio Rows is on, and none of the audio sections is turned on in Settings > Appearance > Home Screen > Rows, so Home doesn't change. It says where on the Rows screen the turned-off audio rows are",
         "placeholders": {
@@ -18043,7 +18043,7 @@
             }
         }
     },
-    "settingsPreviewAudioRowsOffInHomeRowsSwitchOff": "Um Alben, Künstler oder Audio-Wiedergabelisten auf der Startseite zu sehen, aktiviere zuerst {setting}. Öffne dann unter „Zeilen“ die Gruppe {group} bei {disabled} und aktiviere eine davon.",
+    "settingsPreviewAudioRowsOffInHomeRowsSwitchOff": "Um Alben, Künstler oder Audio-Wiedergabelisten auf der Startseite zu sehen, aktiviere zuerst {setting}. Öffne dann unter „Reihen“ die Gruppe {group} bei {disabled} und aktiviere eine davon.",
     "@settingsPreviewAudioRowsOffInHomeRowsSwitchOff": {
         "description": "Notice over the dimmed Settings live preview while an audio Row Options setting has focus, Display Audio Rows is off, and none of the audio sections is turned on in Settings > Appearance > Home Screen > Rows. The Rows screen only lists the audio rows once the switch is on, so it gives the steps in that order",
         "placeholders": {
@@ -18061,7 +18061,7 @@
             }
         }
     },
-    "settingsPreviewCollectionsOffInHomeRows": "Die Sammlungszeile ist deaktiviert. Um sie anzuzeigen, öffne unter „Zeilen“ die Gruppe {group} bei {disabled} und aktiviere sie.",
+    "settingsPreviewCollectionsOffInHomeRows": "Die Sammlungsreihe ist deaktiviert. Um sie anzuzeigen, öffne unter „Reihen“ die Gruppe {group} bei {disabled} und aktiviere sie.",
     "@settingsPreviewCollectionsOffInHomeRows": {
         "description": "Notice over the dimmed Settings live preview while a Collections Row Options setting has focus, Display Collections Rows is on, and the Collections section is turned off in Settings > Appearance > Home Screen > Rows, so Home doesn't change. It says where on the Rows screen the turned-off row is",
         "placeholders": {
@@ -18075,7 +18075,7 @@
             }
         }
     },
-    "settingsPreviewCollectionsOffInHomeRowsSwitchOff": "Um die Sammlungszeile auf der Startseite zu sehen, aktiviere zuerst {setting}. Öffne dann unter „Zeilen“ die Gruppe {group} bei {disabled} und aktiviere sie.",
+    "settingsPreviewCollectionsOffInHomeRowsSwitchOff": "Um die Sammlungsreihe auf der Startseite zu sehen, aktiviere zuerst {setting}. Öffne dann unter „Reihen“ die Gruppe {group} bei {disabled} und aktiviere sie.",
     "@settingsPreviewCollectionsOffInHomeRowsSwitchOff": {
         "description": "Notice over the dimmed Settings live preview while a Collections Row Options setting has focus, Display Collections Rows is off, and the Collections section is turned off in Settings > Appearance > Home Screen > Rows. The Rows screen only lists the Collections row once the switch is on, so it gives the steps in that order",
         "placeholders": {
@@ -18093,11 +18093,11 @@
             }
         }
     },
-    "settingsPreviewRowsOffInKidsMode": "Im Kindermodus werden diese Zeilen nicht auf der Startseite angezeigt. Diese Einstellungen ändern daran nichts.",
+    "settingsPreviewRowsOffInKidsMode": "Im Kindermodus werden diese Reihen nicht auf der Startseite angezeigt. Diese Einstellungen ändern daran nichts.",
     "@settingsPreviewRowsOffInKidsMode": {
         "description": "Notice over the dimmed Settings live preview while a Row Options setting has focus whose rows Kids Mode hides from Home, so Home doesn't change"
     },
-    "settingsPreviewNeedsRowInRows": "Aktiviere eine Zeile unter „Zeilen“ bei {disabled}",
+    "settingsPreviewNeedsRowInRows": "Aktiviere eine Reihe unter „Reihen“ bei {disabled}",
     "@settingsPreviewNeedsRowInRows": {
         "description": "Status line under the Settings live preview, in place of 'Shows on the Home preview', for a Row Options setting whose rows are all turned off in Settings > Appearance > Home Screen > Rows while the setting's Display switch is on",
         "placeholders": {
@@ -18107,7 +18107,7 @@
             }
         }
     },
-    "settingsPreviewNeedsSwitchAndRow": "Aktiviere {setting} und danach eine Zeile unter „Zeilen“",
+    "settingsPreviewNeedsSwitchAndRow": "Aktiviere {setting} und danach eine Reihe unter „Reihen“",
     "@settingsPreviewNeedsSwitchAndRow": {
         "description": "Status line under the Settings live preview, in place of 'Shows on the Home preview', for a Row Options setting whose rows are all turned off in Settings > Appearance > Home Screen > Rows while the setting's Display switch is off. The Rows screen only lists those rows once the switch is on",
         "placeholders": {
@@ -18121,19 +18121,19 @@
     "@settingsPreviewKeptOffByKidsMode": {
         "description": "Status line under the Settings live preview, in place of 'Shows on the Home preview', for a Row Options setting whose rows Kids Mode hides from Home"
     },
-    "settingsPreviewAudioRowsEmpty": "Es gibt keine Musik, daher blendet die Startseite diese Zeilen aus.",
+    "settingsPreviewAudioRowsEmpty": "Es gibt keine Musik, daher blendet die Startseite diese Reihen aus.",
     "@settingsPreviewAudioRowsEmpty": {
         "description": "Note over the Settings live preview while an audio Row Options setting has focus and there are no albums, artists or audio playlists to show, so Home shows no audio rows"
     },
-    "settingsPreviewRowsEmpty": "In diesen Zeilen gibt es nichts anzuzeigen, daher blendet die Startseite sie aus.",
+    "settingsPreviewRowsEmpty": "In diesen Reihen gibt es nichts anzuzeigen, daher blendet die Startseite sie aus.",
     "@settingsPreviewRowsEmpty": {
         "description": "Note over the Settings live preview while a Favorites, Genres, Playlists or Studios Row Options setting has focus and those rows have nothing to show, so Home leaves them out"
     },
-    "settingsPreviewCollectionsEmpty": "Es gibt keine Sammlungen, daher blendet die Startseite diese Zeile aus.",
+    "settingsPreviewCollectionsEmpty": "Es gibt keine Sammlungen, daher blendet die Startseite diese Reihe aus.",
     "@settingsPreviewCollectionsEmpty": {
         "description": "Note over the Settings live preview while a Collections Row Options setting has focus and there are no collections to show, so Home shows no Collections row"
     },
-    "settingsPreviewShowEpisodesNote": "Das ändert nur Zeilen für einzelne Sammlungen, die unter „Zeilen“ hinzugefügt wurden. Die Sammlungszeile bleibt gleich.",
+    "settingsPreviewShowEpisodesNote": "Das ändert nur Reihen für einzelne Sammlungen, die unter „Reihen“ hinzugefügt wurden. Die Sammlungsreihe bleibt gleich.",
     "@settingsPreviewShowEpisodesNote": {
         "description": "Note over the Settings live preview while the Show Individual Episodes setting in Row Options has focus, explaining that it doesn't change the Collections row the preview shows"
     },
@@ -18361,7 +18361,7 @@
     "@calendarSettingsImageType": {
         "description": "Calendar setting for the artwork on the Countdown rows"
     },
-    "calendarSettingsImageTypeDescription": "Das Artwork in den Countdown-Zeilen",
+    "calendarSettingsImageTypeDescription": "Das Artwork in den Countdown-Reihen",
     "@calendarSettingsImageTypeDescription": {
         "description": "Description of the Card image calendar setting"
     },
@@ -18409,7 +18409,7 @@
     "@calendarRowSeeAll": {
         "description": "Home Screen setting that ends the upcoming episode and movie rows with a card that opens the calendar"
     },
-    "calendarRowSeeAllSubtitle": "Die Zeilen für Kommendes mit einer Karte abschließen, die den Kalender öffnet",
+    "calendarRowSeeAllSubtitle": "Die Reihen für Kommendes mit einer Karte abschließen, die den Kalender öffnet",
     "@calendarRowSeeAllSubtitle": {
         "description": "Subtitle of the See All card setting"
     },
@@ -19085,7 +19085,7 @@
     "@playerSwipeSeekDescription": {
         "description": "Description for the swipe to seek setting"
     },
-    "preferFileDefaultAudioTrackDescription": "Vor dem Sprachabgleich die Spur wählen, die in der Datei als Standard markiert ist.",
+    "preferFileDefaultAudioTrackDescription": "Die als Standard markierte Spur hat Vorrang vor deiner Sprachwahl.",
     "@preferFileDefaultAudioTrackDescription": {
         "description": "Description for the Prefer Default Audio Track setting, which picks the track the file flags as default before any language matching"
     },
@@ -20177,31 +20177,31 @@
         "description": "Title of the saved audio delay applied to passthrough audio (Media3 and mpv engines)"
     },
     "settingsAudioDelayPassthroughDescription": "Gilt für jedes Video, wenn das Audio an deinen Fernseher oder Receiver durchgereicht wird. Negative Werte spielen den Ton früher ab.",
-    "homeRowsPaddingClassic": "Abstand klassischer Zeilen",
+    "homeRowsPaddingClassic": "Abstand klassischer Reihen",
     "@homeRowsPaddingClassic": {
         "description": "Title for a second padding slider, shown when All rows is Modern or Carousel and some rows are set to Classic. It sets the padding under those Classic rows"
     },
-    "homeRowsPaddingModern": "Abstand moderner Zeilen",
+    "homeRowsPaddingModern": "Abstand moderner Reihen",
     "@homeRowsPaddingModern": {
         "description": "Title for a second padding slider, shown when All rows is Classic and some rows are set to Modern or Carousel. It sets the padding under those rows"
     },
-    "homeRowsAllRows": "Alle Zeilen",
+    "homeRowsAllRows": "Alle Reihen",
     "@homeRowsAllRows": {
         "description": "Rows settings: heading of the section that sets the type, details and image type for every row that follows it"
     },
-    "homeRowsAllRowsTypeDescription": "Zeilen mit der Einstellung „Wie ‚Alle Zeilen‘“ verwenden dies",
+    "homeRowsAllRowsTypeDescription": "Gilt für alle Reihen, für die du keine eigene Darstellung ausgewählt hast.",
     "@homeRowsAllRowsTypeDescription": {
         "description": "Rows settings: description under the All rows Row type tile"
     },
-    "homeRowsAllRowsImageTypeDescription": "Kartenbild für Zeilen mit der Einstellung „Wie ‚Alle Zeilen‘“",
+    "homeRowsAllRowsImageTypeDescription": "Legt das Bildformat für alle Reihen ohne eigene Auswahl fest.",
     "@homeRowsAllRowsImageTypeDescription": {
         "description": "Rows settings: description under the All rows Image Type tile, shown when All rows is Classic"
     },
-    "homeRowTypeCarouselDescription": "Detailbereich unter der Zeile",
+    "homeRowTypeCarouselDescription": "Detailbereich unter der Reihe",
     "@homeRowTypeCarouselDescription": {
         "description": "Row type choice: what the Carousel type looks like"
     },
-    "homeRowTypeModernDescription": "Kurze Infozeile unter der Karte",
+    "homeRowTypeModernDescription": "Kurze Inforeihe unter der Karte",
     "@homeRowTypeModernDescription": {
         "description": "Row type choice: what the Modern type looks like"
     },
@@ -20213,7 +20213,7 @@
     "@homeRowTypeClassicPlainDescription": {
         "description": "Row type choice: what Classic looks like for music and My Media rows, which have no details or image type"
     },
-    "homeRowFollowAllRows": "Wie „Alle Zeilen“",
+    "homeRowFollowAllRows": "Wie „Alle Reihen“",
     "@homeRowFollowAllRows": {
         "description": "Row type choice: the row uses the type set under All rows"
     },
@@ -20226,7 +20226,7 @@
             }
         }
     },
-    "homeRowFollowAllRowsLine": "Wie „Alle Zeilen“ ({type})",
+    "homeRowFollowAllRowsLine": "Wie „Alle Reihen“ ({type})",
     "@homeRowFollowAllRowsLine": {
         "description": "Rows list: line under a row that follows All rows, with All rows' type, such as 'Follow All rows (Carousel)'",
         "placeholders": {
@@ -20243,7 +20243,7 @@
     "@homeRowDetailsOff": {
         "description": "Rows list: part of the line under a row whose details are hidden"
     },
-    "homeRowDetailsCarouselDescription": "Details des ausgewählten Elements im Bereich unter der Zeile anzeigen",
+    "homeRowDetailsCarouselDescription": "Details des ausgewählten Elements im Bereich unter der Reihe anzeigen",
     "@homeRowDetailsCarouselDescription": {
         "description": "Description of the Details switch for a Carousel row"
     },
@@ -20255,7 +20255,7 @@
     "@homeRowDetailsClassicDescription": {
         "description": "Description of the Details switch for a Classic row"
     },
-    "homeRowImageTypeDescription": "Kartenbild für diese Zeile",
+    "homeRowImageTypeDescription": "Wähle das Bildformat für diese Reihe. Die übrigen Reihen bleiben unverändert.",
     "@homeRowImageTypeDescription": {
         "description": "Description of the Image Type tile on one row's settings page"
     },
@@ -20263,7 +20263,7 @@
     "@homeRowShowOnHome": {
         "description": "Switch at the top of one row's settings page on TV that turns the row on or off"
     },
-    "homeRowMusicNote": "Musikzeilen behalten quadratische Cover und zeigen nie Details an. Karussell, Bildtyp und Details stehen hier daher nicht zur Verfügung.",
+    "homeRowMusicNote": "Musikreihen behalten quadratische Cover und zeigen nie Details an. Karussell, Bildtyp und Details stehen hier daher nicht zur Verfügung.",
     "@homeRowMusicNote": {
         "description": "Note on a music row's settings page"
     },
@@ -20271,7 +20271,7 @@
     "@homeRowMyMediaNote": {
         "description": "Note on a My Media row's settings page"
     },
-    "homeRowMergedNextUpNote": "Mit „Weiterschauen“ zusammengeführt, das das Aussehen dieser Zeile bestimmt.",
+    "homeRowMergedNextUpNote": "Mit „Weiterschauen“ zusammengeführt, das das Aussehen dieser Reihe bestimmt.",
     "@homeRowMergedNextUpNote": {
         "description": "Note on the Next Up row's settings page, and its line in the Rows list, while Continue Watching and Next Up are merged into one row"
     },
@@ -20425,11 +20425,11 @@
     "@marqueeDirectPlayNo": {
         "description": "Chip in the Details tab of the Marquee details page when the server has to convert the file for this device, followed by the reason"
     },
-    "arrangeRows": "Zeilen anordnen",
+    "arrangeRows": "Sortiermodus",
     "@arrangeRows": {
         "description": "Switch above the Home rows list on TV. While on, Select turns rows on and off and Left/Right moves them instead of opening each row's page"
     },
-    "arrangeRowsSubtitle": "Zeilen ein- und ausschalten und mit Links und Rechts verschieben",
+    "arrangeRowsSubtitle": "Links und rechts verschieben eine Reihe. Mit OK blendest du sie ein oder aus.",
     "@arrangeRowsSubtitle": {
         "description": "Subtitle for the Arrange Rows switch"
     },
@@ -21618,11 +21618,11 @@
     "@tmdbListsSubtitle": {
         "description": "Settings: subtitle of the TMDB Lists tile"
     },
-    "seerrRowsSubtitle": "Seerr-Zeilen zum Entdecken konfigurieren.",
+    "seerrRowsSubtitle": "Seerr-Reihen zum Entdecken konfigurieren.",
     "@seerrRowsSubtitle": {
         "description": "Settings: subtitle of the Seerr Rows tile"
     },
-    "customRowsTitle": "Eigene Zeilen",
+    "customRowsTitle": "Eigene Reihen",
     "@customRowsTitle": {
         "description": "Settings: page and tile for home rows built from external lists"
     },
@@ -21638,11 +21638,11 @@
     "@rewatchRowTitle": {
         "description": "Title of the home screen row with finished titles to watch again"
     },
-    "displayRewatchRow": "Zeile „Noch einmal ansehen“ anzeigen",
+    "displayRewatchRow": "Reihe „Noch einmal ansehen“ anzeigen",
     "@displayRewatchRow": {
         "description": "Settings: switch for the Rewatch home row"
     },
-    "displayRewatchRowSubtitle": "Zeile „Noch einmal ansehen“ in den Startseitenbereichen anzeigen",
+    "displayRewatchRowSubtitle": "Reihe „Noch einmal ansehen“ in den Startseitenbereichen anzeigen",
     "@displayRewatchRowSubtitle": {
         "description": "Settings: subtitle of the Display Rewatch Row switch"
     },
@@ -21662,7 +21662,7 @@
     "@rewatchIncludeMovies": {
         "description": "Settings: switch for movies in the Rewatch row"
     },
-    "rewatchIncludeMoviesSubtitle": "Gesehene Filme in der Zeile „Noch einmal ansehen“ anzeigen",
+    "rewatchIncludeMoviesSubtitle": "Gesehene Filme in der Reihe „Noch einmal ansehen“ anzeigen",
     "@rewatchIncludeMoviesSubtitle": {
         "description": "Settings: subtitle of the Include Movies switch"
     },
@@ -21670,7 +21670,7 @@
     "@rewatchIncludeShows": {
         "description": "Settings: switch for TV shows in the Rewatch row"
     },
-    "rewatchIncludeShowsSubtitle": "Gesehene Serien in der Zeile „Noch einmal ansehen“ anzeigen",
+    "rewatchIncludeShowsSubtitle": "Gesehene Serien in der Reihe „Noch einmal ansehen“ anzeigen",
     "@rewatchIncludeShowsSubtitle": {
         "description": "Settings: subtitle of the Include Shows switch"
     },
@@ -21678,15 +21678,15 @@
     "@rewatchIncludeCollections": {
         "description": "Settings: switch for collections in the Rewatch row"
     },
-    "rewatchIncludeCollectionsSubtitle": "Gesehene Sammlungen in der Zeile „Noch einmal ansehen“ anzeigen",
+    "rewatchIncludeCollectionsSubtitle": "Gesehene Sammlungen in der Reihe „Noch einmal ansehen“ anzeigen",
     "@rewatchIncludeCollectionsSubtitle": {
         "description": "Settings: subtitle of the Include Collections switch"
     },
-    "homeRowKindCollections": "Sammlungszeile",
+    "homeRowKindCollections": "Sammlungsreihe",
     "@homeRowKindCollections": {
         "description": "Rows settings: under a home row that shows a collection"
     },
-    "homeRowKindCollectionsFrom": "Sammlungszeile von {server}",
+    "homeRowKindCollectionsFrom": "Sammlungsreihe von {server}",
     "@homeRowKindCollectionsFrom": {
         "description": "Rows settings: under a home row that shows a collection of another server",
         "placeholders": {
@@ -21695,11 +21695,11 @@
             }
         }
     },
-    "homeRowKindGenres": "Genrezeile",
+    "homeRowKindGenres": "Genrereihe",
     "@homeRowKindGenres": {
         "description": "Rows settings: under a home row that shows a genre"
     },
-    "homeRowKindPlaylists": "Wiedergabelisten-Zeile",
+    "homeRowKindPlaylists": "Wiedergabelisten-Reihe",
     "@homeRowKindPlaylists": {
         "description": "Rows settings: under a home row that shows a playlist"
     },
@@ -21715,7 +21715,7 @@
     "@downloadAllItems": {
         "description": "Download scope option: everything in a collection that mixes movies, episodes or other kinds"
     },
-    "customRowsSubtitle": "ERWEITERT: Eigene Startseitenzeilen aus verschiedenen Quellen konfigurieren.",
+    "customRowsSubtitle": "ERWEITERT: Eigene Startseitenreihen aus verschiedenen Quellen konfigurieren.",
     "@customRowsSubtitle": {
         "description": "Settings: subtitle of the Custom Rows tile"
     },
@@ -21723,7 +21723,7 @@
     "@playerStoppingPrevious": {
         "description": "Under the loading animation while the last video is still stopping"
     },
-    "refreshCustomRowsTitle": "Eigene Zeilen aktualisieren",
+    "refreshCustomRowsTitle": "Eigene Reihen aktualisieren",
     "@refreshCustomRowsTitle": {
         "description": "Settings: tile that reloads the custom home rows"
     },
@@ -21731,7 +21731,7 @@
     "@downloadUnwatchedItems": {
         "description": "Download scope option: only the items of a mixed collection not yet marked as watched"
     },
-    "seerrRowsTitle": "Seerr-Zeilen",
+    "seerrRowsTitle": "Seerr-Reihen",
     "@seerrRowsTitle": {
         "description": "Settings: page and tile for the Seerr rows on the home screen"
     },
@@ -21739,19 +21739,19 @@
     "@playerRestoringPosition": {
         "description": "Under the loading animation while a video seeks to where it was left off"
     },
-    "refreshCustomRowsProgressBody": "Deine eigenen Zeilen und ihre Caches werden aktualisiert...",
+    "refreshCustomRowsProgressBody": "Deine eigenen Reihen und ihre Caches werden aktualisiert...",
     "@refreshCustomRowsProgressBody": {
         "description": "Text of the dialog shown while custom rows reload"
     },
-    "refreshCustomRowsDone": "Deine eigenen Zeilen wurden aktualisiert.",
+    "refreshCustomRowsDone": "Deine eigenen Reihen wurden aktualisiert.",
     "@refreshCustomRowsDone": {
         "description": "Snackbar after the custom rows reloaded"
     },
-    "refreshCustomRowsSubtitle": "Vollständige Aktualisierung der Caches für eigene Zeilen erzwingen.",
+    "refreshCustomRowsSubtitle": "Lädt die Inhalte deiner eigenen Reihen neu.",
     "@refreshCustomRowsSubtitle": {
         "description": "Settings: subtitle of the Refresh Custom Rows tile"
     },
-    "refreshCustomRowsProgressTitle": "Eigene Zeilen werden aktualisiert",
+    "refreshCustomRowsProgressTitle": "Eigene Reihen werden aktualisiert",
     "@refreshCustomRowsProgressTitle": {
         "description": "Title of the dialog shown while custom rows reload"
     },
@@ -21759,7 +21759,7 @@
     "@audioRedetectTitle": {
         "description": "Audio settings: tile that detects the audio setup again and resets the audio settings"
     },
-    "refreshCustomRowsFailed": "Eigene Zeilen konnten nicht aktualisiert werden: {detail}",
+    "refreshCustomRowsFailed": "Eigene Reihen konnten nicht aktualisiert werden: {detail}",
     "@refreshCustomRowsFailed": {
         "description": "Snackbar when reloading the custom rows failed; detail is the error",
         "placeholders": {
@@ -21768,12 +21768,84 @@
             }
         }
     },
-    "homeRowKindAudio": "Audiozeile",
+    "homeRowKindAudio": "Audioreihe",
     "@homeRowKindAudio": {
         "description": "Rows settings: under a home row that shows music or audiobooks"
     },
     "audioRedetectSubtitle": "Audioerkennung erneut ausführen und auf die empfohlenen Einstellungen zurücksetzen.",
     "@audioRedetectSubtitle": {
         "description": "Audio settings: subtitle of the re-detect tile"
-    }
+    },
+    "settingsLanguageHelp": "Ändert die Sprache der Menüs. Ton und Untertitel wählst du unter „Wiedergabe“.",
+    "settingsAudioHelp": "Beim Start sucht die App nach einer passenden Tonspur. Eine bereits gemerkte Auswahl für die Serie hat Vorrang.",
+    "settingsAudioFallbackHelp": "Fehlt die bevorzugte Tonspur, sucht die App nach einer Spur in dieser Sprache.",
+    "settingsSubtitleHelp": "Bestimmt die bevorzugte Sprache, wenn der Untertitelmodus eine Spur auswählt.",
+    "settingsSubtitleSizeHelp": "Ändert die Größe von Textuntertiteln. Eingebrannte Untertitel sind Teil des Bildes und bleiben gleich.",
+    "settingsLoginHelp": "Wähle, ob die App beim Start das zuletzt verwendete oder das aktuelle Profil öffnet. Bei „Deaktiviert“ wählst du selbst.",
+    "settingsClockHelp": "Die Uhr kann immer, nur in Menüs oder gar nicht angezeigt werden.",
+    "settingsSearchHelp": "Suche nach einer Funktion oder einem Bereich, zum Beispiel „Ton“, „Untertitel“ oder „Startseite“.",
+    "settingsSearchRetry": "Versuche ein kürzeres Wort oder suche nach dem Bereich.",
+    "settingsRowSize": "Kartengröße pro Reihe",
+    "settingsRowsRestore": "Vorherige Startseite wiederherstellen",
+    "settingsArrangeActive": "Sortiermodus aktiv",
+    "settingsArrangeHelp": "Links oder rechts verschiebt die Reihe. OK schaltet sie ein oder aus. Schalte den Sortiermodus aus, um die Darstellung zu ändern.",
+    "settingsRowHelp": "Mit OK öffnest du die Einstellungen für diese Reihe. Zum Verschieben schaltest du oben den Sortiermodus ein.",
+    "settingsRowPaddingBlocked": "Der Abstand ist fest, solange jede Reihe den Bildschirm füllt oder alle Reihen Details oben anzeigen.",
+    "settingsRowSizeBlocked": "Schalte „Eine Reihe pro Bildschirm“ aus, um die Größe zu ändern.",
+    "settingsTrying": "Zur Vorschau",
+    "settingsExamples": "Beispiele",
+    "settingsStatusUnavailable": "Nicht verfügbar",
+    "settingsSeerrHelp": "Mit Seerr kannst du Filme und Serien anfragen. Prüfe bei Problemen die Einrichtung auf deinem Server.",
+    "settingsTasterrHelp": "Tasterr liefert persönliche Empfehlungen. Sichtbare Reihen wählst du unter „Startseite“. Bei Problemen prüfe die Anmeldung bei Seerr.",
+    "settingsDiagnostics": "Diagnose und Protokolle",
+    "settingsDiagnosticsHelp": "Zeichne Probleme mit Medien, Anmeldung oder Netzwerk auf und entscheide, ob du einen Bericht sendest.",
+    "settingsLogTitle": "Diagnoseprotokoll führen",
+    "settingsCrashTitle": "Absturzberichte an den Server senden",
+    "settingsCrashHelp": "Speichert bei einem Absturz einen Bericht und sendet ihn beim nächsten Verbinden an deinen Server.",
+    "logDisabledHint": "Aktiviere das Protokoll und wiederhole den Vorgang, bei dem das Problem auftritt.",
+    "logNoMatch": "Keine passenden Einträge. Ändere den Filter.",
+    "logSendFailed": "Der Bericht konnte nicht gesendet werden.",
+    "settingsRemoteHelp": "Nutze die Pfeiltasten zum Auswählen und OK zum Öffnen. Mit Zurück kommst du wieder zur Übersicht.",
+    "settingsSearchExamples": "Ton · Poster · Untertitel",
+    "settingsNoMatch": "Keine passende Einstellung gefunden",
+    "settingsBrowseRows": "Reihen verwalten",
+    "settingsHomeImages": "Vorschaubilder und Kartengröße",
+    "settingsCardHelp": "Legt die Standardgröße der Medienkarten fest. Einzelne Reihen können eine eigene Größe verwenden.",
+    "settingsSubFallbackHelp": "Steht deine bevorzugte Untertitelsprache nicht zur Verfügung, wird diese Sprache gesucht.",
+    "settingsSectionHelp": "Weitere Informationen",
+    "settingsSearchLabel": "Einstellungen durchsuchen",
+    "settingsSystemTitle": "Über und System",
+    "settingsTokenPreview": "Vorschau",
+    "settingsPreferenceOn": "Ein",
+    "settingsPreferenceOff": "Aus",
+    "settingsValue": "Aktuell",
+    "settingsAudioDetected": "Audioausgabe neu erkannt",
+    "logSent": "Bericht an den Server gesendet",
+    "logCopied": "Protokoll kopiert",
+    "logEntryCopied": "Eintrag kopiert",
+    "logCleared": "Protokoll geleert",
+    "logAll": "Alle Kategorien",
+    "logLabel": "Protokollierung",
+    "logReports": "Berichte",
+    "logUpload": "Bericht an den Server senden",
+    "logCopy": "Protokoll kopieren",
+    "logCopyHelp": "Kopiert den vollständigen Bericht in die Zwischenablage.",
+    "logClear": "Protokoll leeren",
+    "logClearHelp": "Löscht alle bisher erfassten Einträge.",
+    "logRecent": "Letzte Einträge",
+    "logFilter": "Filter",
+    "logFirst": "Aktiviere zuerst das Diagnoseprotokoll.",
+    "logEmpty": "Noch keine Einträge vorhanden.",
+    "logUploadHelp": "Überträgt die aufgezeichneten Einträge an den aktiven Server.",
+    "logEmptyHelp": "Wiederhole den Vorgang, bei dem das Problem auftritt. Danach kannst du den Bericht senden.",
+    "logMedia": "Medien",
+    "logSeerr": "Seerr-Anmeldung",
+    "logNetwork": "Netzwerk",
+    "logAuth": "Anmeldung",
+    "logSync": "Synchronisierung",
+    "logArtwork": "Bilder",
+    "searchAudioAliases": "Ton Klang Tonspur Lautstärke",
+    "searchRecommendationAliases": "Tasterr Empfehlungen Vorschläge",
+    "searchRowAliases": "Kachel Kacheln Kartengröße Poster Reihen verschieben ausblenden",
+    "searchSkipAliases": "Überspringen überspringen Intro Abspann"
 }

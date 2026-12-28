@@ -118,6 +118,7 @@ class SubtitleSettingsScreen extends StatelessWidget {
                       StringPickerPreferenceTile(
                         preference: UserPreferences.defaultSubtitleLanguage,
                         title: l10n.defaultSubtitleLanguage,
+                        description: l10n.settingsSubtitleHelp,
                         icon: Icons.language,
                         options: langOptions,
                       ),
@@ -138,6 +139,7 @@ class SubtitleSettingsScreen extends StatelessWidget {
                       StringPickerPreferenceTile(
                         preference: UserPreferences.fallbackSubtitleLanguage,
                         title: l10n.fallbackSubtitleLanguage,
+                        description: l10n.settingsSubFallbackHelp,
                         icon: Icons.language,
                         options: langOptions,
                       ),

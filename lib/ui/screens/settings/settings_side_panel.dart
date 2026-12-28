@@ -132,6 +132,7 @@ import 'plugin_settings_screen.dart';
 import 'ratings_config_screen.dart';
 import 'seerr_config_screen.dart';
 import 'settings_app_bar.dart';
+import 'settings_search_terms.dart';
 import 'subtitle_customization_screen.dart';
 import 'subtitle_settings_screen.dart';
 import '../../../preference/detail_metadata_layout.dart';
@@ -237,9 +238,9 @@ Future<void> _openThemeEditor(BuildContext context) async {
 
   if (!ok && context.mounted) {
     final l10n = AppLocalizations.of(context);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(l10n.adminCouldNotOpenUrl('$uri'))),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(l10n.adminCouldNotOpenUrl('$uri'))));
   }
 }
 
@@ -287,7 +288,9 @@ class _SettingsEntryListScreen extends StatelessWidget {
       body: ListView(
         children: [
           adaptiveListSection(
-            children: [for (final entry in entries) _PanelEntryTile(entry: entry)],
+            children: [
+              for (final entry in entries) _PanelEntryTile(entry: entry),
+            ],
           ),
         ],
       ),
@@ -492,9 +495,12 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
   void _onSearchFocus() {
     if (!_tv || !_searchFieldFocus.hasFocus || _searchTab) return;
     setState(() => _searchTab = true);
-    _preview.focus(SettingsPreviewEntry(
-      title: AppLocalizations.of(context).settingsSearchHint,
-    ));
+    _preview.focus(
+      SettingsPreviewEntry(
+        title: AppLocalizations.of(context).settingsSearchLabel,
+        description: AppLocalizations.of(context).settingsSearchHelp,
+      ),
+    );
   }
 
   void _leaveSearch() {
@@ -520,7 +526,8 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
     // is up so it cannot pull key events away from the keyboard grid.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      if (_query.isEmpty || CustomTVTextField.isKeyboardVisibleNotifier.value) return;
+      if (_query.isEmpty || CustomTVTextField.isKeyboardVisibleNotifier.value)
+        return;
       final primary = FocusManager.instance.primaryFocus;
       if (primary == null || primary.context == null) {
         _searchFieldFocus.requestFocus();
@@ -679,7 +686,10 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
   /// The inspector speaks for the category until a setting takes focus.
   void _describeCategory(_SettingsCategory category) {
     _preview.focus(
-      SettingsPreviewEntry(title: category.title, description: category.subtitle),
+      SettingsPreviewEntry(
+        title: category.title,
+        description: category.subtitle,
+      ),
     );
   }
 
@@ -756,6 +766,11 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
         () => const _AppearanceScreen(),
       ),
       _SettingsCategory(
+        l10n.homeScreen,
+        l10n.settingsHomeScreenSubtitle,
+        () => const _HomeScreenCategoryScreen(),
+      ),
+      _SettingsCategory(
         l10n.playback,
         l10n.settingsPlaybackSubtitle,
         () => const _PlaybackCategoryScreen(),
@@ -775,7 +790,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
           preview: false,
         ),
       _SettingsCategory(
-        l10n.aboutTitle,
+        l10n.settingsSystemTitle,
         l10n.settingsAboutSubtitle,
         () => const _AboutCategoryScreen(),
         preview: false,
@@ -835,6 +850,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
         focusNode: _pillFocus,
         overFlatColor: true,
         alignment: _phone ? Alignment.centerLeft : Alignment.center,
+        onSelectCurrent: _tv ? _enterList : null,
         onVerticalNavigation: (isUp) {
           if (isUp || _phone) return false;
           _enterList();
@@ -849,7 +865,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
       controller: _searchController,
       focusNode: _searchFieldFocus,
       tvFieldKey: _searchTvFieldKey,
-      hint: l10n.settingsSearchHint,
+      hint: l10n.search,
       onClear: _searchController.clear,
     );
 
@@ -1180,12 +1196,38 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
     );
   }
 
+  Widget _searchMessage(IconData icon, String title, String hint) => Center(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 32, color: AppColorScheme.onSurface),
+          const SizedBox(height: 12),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 8),
+          Text(hint, textAlign: TextAlign.center),
+        ],
+      ),
+    ),
+  );
+
   Widget _buildSearchResults(
     BuildContext context,
     AppLocalizations l10n,
     bool showAdmin,
   ) {
-    if (_query.isEmpty) return Center(child: Text(l10n.settingsSearchHint));
+    if (_query.isEmpty) {
+      return _searchMessage(
+        Icons.search,
+        l10n.settingsSearchLabel,
+        l10n.settingsSearchExamples,
+      );
+    }
     // Set by the result being opened, so its screen keeps its real place in
     // Settings rather than the category it was searched from.
     List<String>? openingPath;
@@ -1208,10 +1250,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
         // Switching tabs removes the screen, which also completes this future.
         unawaited(
           navigatorContext
-              .pushSettingsScreen(
-                screen,
-                previewPath: openingPath,
-              )
+              .pushSettingsScreen(screen, previewPath: openingPath)
               .then((_) {
                 if (!mounted) return;
                 setState(() {
@@ -1220,7 +1259,8 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
                 });
                 // The result only becomes focusable once Visibility rebuilds.
                 WidgetsBinding.instance.addPostFrameCallback((_) {
-                  if (!mounted || _phone || _query.isEmpty || _searchResultOpen) return;
+                  if (!mounted || _phone || _query.isEmpty || _searchResultOpen)
+                    return;
                   if (opener?.context != null && opener!.canRequestFocus) {
                     opener.requestFocus();
                   }
@@ -1234,38 +1274,38 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
       },
       openThemeEditor: () => unawaited(_openThemeEditor(context)),
     );
-    final results = _filterSettingsIndex(index, _query);
+    final normalized = SettingsSearchTerms.normalize(_query);
+    final query = switch (normalized) {
+      'subtitles' || 'subtitle' => l10n.subtitles,
+      _ => normalized,
+    };
+    final results = _filterSettingsIndex(index, query);
     if (results.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(l10n.noResultsForQuery(_query)),
-        ),
+      return _searchMessage(
+        Icons.search_off,
+        l10n.settingsNoMatch,
+        l10n.settingsSearchRetry,
       );
     }
-    return ListView(
-      children: [
-        adaptiveListSection(
-          children: [
-            for (final result in results)
-              _TvSettingsListTile(
-                key: ValueKey(result.id),
-                leading: Icon(result.icon),
-                title: Text(result.title),
-                subtitle: result.subtitle.isEmpty
-                    ? null
-                    : Text(result.subtitle),
-                onTap: () {
-                  if (_phone) {
-                    _searchFieldFocus.unfocus();
-                  }
-                  openingPath = result.path;
-                  result.onOpen();
-                },
-              ),
-          ],
-        ),
-      ],
+    return ListView.builder(
+      key: ValueKey(_query),
+      itemCount: results.length,
+      itemBuilder: (_, index) {
+        final result = results[index];
+        return _TvSettingsListTile(
+          key: ValueKey(result.id),
+          leading: Icon(result.icon),
+          title: Text(result.title),
+          subtitle: result.subtitle.isEmpty ? null : Text(result.subtitle),
+          onTap: () {
+            if (_phone) {
+              _searchFieldFocus.unfocus();
+            }
+            openingPath = result.path;
+            result.onOpen();
+          },
+        );
+      },
     );
   }
 }

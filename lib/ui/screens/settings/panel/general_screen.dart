@@ -61,6 +61,7 @@ class _GeneralScreenState extends State<_GeneralScreen> {
                 StringPickerPreferenceTile(
                   preference: UserPreferences.languageOverride,
                   title: l10n.interfaceLanguage,
+                  description: l10n.settingsLanguageHelp,
                   icon: Icons.language,
                   options: langOptions,
                 ),
@@ -72,6 +73,7 @@ class _GeneralScreenState extends State<_GeneralScreen> {
                 EnumPreferenceTile<ClockBehavior>(
                   preference: UserPreferences.clockBehavior,
                   title: l10n.clockDisplay,
+                  description: l10n.settingsClockHelp,
                   icon: Icons.access_time,
                   labelOf: (v) => switch (v) {
                     ClockBehavior.always => l10n.always,

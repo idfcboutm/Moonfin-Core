@@ -73,14 +73,6 @@ class _AppearanceScreenState extends State<_AppearanceScreen> {
               adaptiveListSection(
                 children: [
                   _TvSettingsListTile(
-                    leading: const Icon(Icons.home),
-                    title: Text(l10n.homeScreen),
-                    subtitle: Text(l10n.settingsHomeScreenSubtitle),
-                    onTap: () => context.pushSettingsScreen(
-                      const _HomeScreenCategoryScreen(),
-                    ),
-                  ),
-                  _TvSettingsListTile(
                     leading: const Icon(Icons.video_library),
                     title: Text(l10n.libraries),
                     subtitle: Text(l10n.settingsLibrariesEntrySubtitle),
@@ -275,8 +267,10 @@ class _AppearanceScreenState extends State<_AppearanceScreen> {
                       icon: Icons.animation_outlined,
                       labelOf: (v) => switch (v) {
                         PageTransitionSpeed.slow => l10n.pageTransitionFadeLong,
-                        PageTransitionSpeed.medium => l10n.pageTransitionFadeMedium,
-                        PageTransitionSpeed.fast => l10n.pageTransitionFadeShort,
+                        PageTransitionSpeed.medium =>
+                          l10n.pageTransitionFadeMedium,
+                        PageTransitionSpeed.fast =>
+                          l10n.pageTransitionFadeShort,
                         PageTransitionSpeed.off => l10n.pageTransitionFadeNone,
                       },
                     ),

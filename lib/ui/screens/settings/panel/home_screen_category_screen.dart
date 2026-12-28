@@ -154,9 +154,8 @@ class _HomeScreenCategoryScreenState extends State<_HomeScreenCategoryScreen> {
       }
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.refreshCustomRowsDone)),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.refreshCustomRowsDone)));
       }
     } catch (e) {
       if (mounted && !dialogDismissed) {
@@ -191,8 +190,7 @@ class _HomeScreenCategoryScreenState extends State<_HomeScreenCategoryScreen> {
         );
     final isMobileUi = PlatformDetection.useMobileUi;
     final isFullScreenRows =
-        !isMobileUi &&
-        _prefs.get(UserPreferences.fullScreenRows);
+        !isMobileUi && _prefs.get(UserPreferences.fullScreenRows);
     // Row Padding is off only while every row on Home shows the band.
     final homeSections = _prefs.activeHomeSectionConfigs;
     final isInfoOverlayOn = homeSections.isEmpty
@@ -215,7 +213,9 @@ class _HomeScreenCategoryScreenState extends State<_HomeScreenCategoryScreen> {
           ? UserPreferences.modernHomeRowsPadding
           : UserPreferences.classicHomeRowsPadding,
       title: title,
-      description: l10n.homeRowsPaddingDescription,
+      description: enabled
+          ? l10n.homeRowsPaddingDescription
+          : l10n.settingsRowPaddingBlocked,
       icon: Icons.unfold_more,
       min: modern ? 360 : 10,
       max: modern ? 560 : 130,
@@ -315,6 +315,7 @@ class _HomeScreenCategoryScreenState extends State<_HomeScreenCategoryScreen> {
               EnumPreferenceTile<PosterSize>(
                 preference: UserPreferences.posterSize,
                 title: l10n.cardSize,
+                description: l10n.settingsCardHelp,
                 icon: Icons.photo_size_select_large,
                 labelOf: (v) => switch (v) {
                   PosterSize.small => l10n.small,
@@ -439,7 +440,8 @@ class _HomeScreenCategoryScreenState extends State<_HomeScreenCategoryScreen> {
                         : l10n.tmdbListsNeedsKey,
                   ),
                   onTap: tmdbAvailable
-                      ? () => context.pushSettingsScreen(const _TmdbListsScreen())
+                      ? () =>
+                            context.pushSettingsScreen(const _TmdbListsScreen())
                       : null,
                 ),
                 _TvSettingsListTile(

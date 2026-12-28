@@ -220,9 +220,9 @@ class _AudioPreferencesScreenState extends State<_AudioPreferencesScreen> {
     final route = profile == null
         ? l10n.unknown
         : _audioRouteLabel(l10n, profile.activeRouteType);
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('Audio re-detected: $route')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('${l10n.settingsAudioDetected} · $route')),
+    );
   }
 
   @override
@@ -245,6 +245,37 @@ class _AudioPreferencesScreenState extends State<_AudioPreferencesScreen> {
       appBar: buildSettingsAppBar(context, Text(l10n.audio)),
       body: ListView(
         children: [
+          _SectionHeader(l10n.settingsAudioStreamSection),
+          adaptiveListSection(
+            children: [
+              StringPickerPreferenceTile(
+                preference: UserPreferences.defaultAudioLanguage,
+                title: l10n.defaultAudioLanguage,
+                description: l10n.settingsAudioHelp,
+                icon: Icons.language,
+                options: defaultAudioLangOptions,
+              ),
+              StringPickerPreferenceTile(
+                preference: UserPreferences.fallbackAudioLanguage,
+                title: l10n.fallbackAudioLanguage,
+                description: l10n.settingsAudioFallbackHelp,
+                icon: Icons.language,
+                options: fallbackAudioLangOptions,
+              ),
+              SwitchPreferenceTile(
+                preference: UserPreferences.preferDefaultAudioTrack,
+                title: l10n.preferDefaultAudioTrack,
+                subtitle: l10n.preferFileDefaultAudioTrackDescription,
+                icon: Icons.audiotrack,
+              ),
+              SwitchPreferenceTile(
+                preference: UserPreferences.preferAudioDescription,
+                title: l10n.preferAudioDescription,
+                subtitle: l10n.preferAudioDescriptionDescription,
+                icon: Icons.hearing,
+              ),
+            ],
+          ),
           _SectionHeader(l10n.mediaPlayerBehavior),
           adaptiveListSection(
             children: [
@@ -268,36 +299,6 @@ class _AudioPreferencesScreenState extends State<_AudioPreferencesScreen> {
                 ),
             ],
           ),
-          _SectionHeader(l10n.settingsAudioStreamSection),
-          adaptiveListSection(
-            children: [
-              StringPickerPreferenceTile(
-                preference: UserPreferences.defaultAudioLanguage,
-                title: l10n.defaultAudioLanguage,
-                icon: Icons.language,
-                options: defaultAudioLangOptions,
-              ),
-              StringPickerPreferenceTile(
-                preference: UserPreferences.fallbackAudioLanguage,
-                title: l10n.fallbackAudioLanguage,
-                icon: Icons.language,
-                options: fallbackAudioLangOptions,
-              ),
-              SwitchPreferenceTile(
-                preference: UserPreferences.preferDefaultAudioTrack,
-                title: l10n.preferDefaultAudioTrack,
-                subtitle: l10n.preferFileDefaultAudioTrackDescription,
-                icon: Icons.audiotrack,
-              ),
-              SwitchPreferenceTile(
-                preference: UserPreferences.preferAudioDescription,
-                title: l10n.preferAudioDescription,
-                subtitle: l10n.preferAudioDescriptionDescription,
-                icon: Icons.hearing,
-              ),
-            ],
-          ),
-
           if (!PlatformDetection.isWeb) ...[
             _SectionHeader(l10n.settingsAudioOutputSection),
             adaptiveListSection(
