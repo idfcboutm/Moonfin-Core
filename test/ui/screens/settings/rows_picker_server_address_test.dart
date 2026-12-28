@@ -54,6 +54,7 @@ MediaServerClient client(String baseUrl, String collection) {
     },
   );
   final client = _MockClient();
+  when(() => client.serverType).thenReturn(ServerType.jellyfin);
   when(() => client.userId).thenReturn('user');
   when(() => client.baseUrl).thenReturn(baseUrl);
   when(() => client.itemsApi).thenReturn(items);

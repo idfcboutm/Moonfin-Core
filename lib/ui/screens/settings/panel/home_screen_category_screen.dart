@@ -241,7 +241,7 @@ class _HomeScreenCategoryScreenState extends State<_HomeScreenCategoryScreen> {
               _TvSettingsListTile(
                 autofocus: true,
                 leading: const Icon(Icons.list),
-                title: Text(l10n.homeRows),
+                title: Text(manageHomeRowsLabel(l10n)),
                 subtitle: Text(l10n.homeRowsSubtitle),
                 // Row types are picked in there, and the padding slider and
                 // transition speed below depend on them.

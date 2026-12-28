@@ -52,6 +52,7 @@ void main() {
       },
     );
     final client = _MockClient();
+    when(() => client.serverType).thenReturn(ServerType.jellyfin);
     when(() => client.userId).thenReturn('user');
     when(() => client.baseUrl).thenReturn('http://server.test');
     when(() => client.liveTvApi).thenReturn(liveTv);
@@ -72,7 +73,7 @@ void main() {
     WidgetTester tester, {
     SettingsPreviewController? controller,
   }) async {
-    tester.view.physicalSize = const Size(1200, 1600);
+    tester.view.physicalSize = const Size(1200, 5000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     const screen = HomeSectionsScreen();
@@ -99,7 +100,7 @@ void main() {
     return toggle;
   }
 
-  testWidgets('channels without airing programs leave only Live TV available', (
+  testWidgets('empty On Now can be enabled in advance', (
     tester,
   ) async {
     when(() => liveTv.getRecommendedPrograms(limit: 1, isAiring: true))
@@ -108,7 +109,7 @@ void main() {
     await pump(tester);
 
     expect((await showOnHome(tester, 'Live TV')).onChanged, isNotNull);
-    expect((await showOnHome(tester, 'On Now')).onChanged, isNull);
+    expect((await showOnHome(tester, 'On Now')).onChanged, isNotNull);
   });
 
   testWidgets('a server without Live TV channels hides every Live TV row', (

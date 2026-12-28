@@ -433,56 +433,9 @@ class _SeerrListsScreen extends StatefulWidget {
 }
 
 class _SeerrListsScreenState extends State<_SeerrListsScreen> {
-  late List<SeerrRowConfig> _rows;
   final _syncService = GetIt.instance<PluginSyncService>();
-  final _seerrPrefs = GetIt.instance<SeerrPreferences>();
   final _scope = FocusScopeNode(debugLabel: 'SeerrListsScope');
   final _firstFocusNode = FocusNode(debugLabel: 'seerr_display_rows');
-
-  /// The sliders on Seerr's discover page this client can show, or null until
-  /// they are read.
-  List<SeerrDiscoverSlider>? _sliders;
-
-  @override
-  void initState() {
-    super.initState();
-    _rows = List.of(_seerrPrefs.homeRowsConfig);
-    _loadSliders();
-  }
-
-  Future<void> _loadSliders() async {
-    try {
-      final repo = await GetIt.instance.getAsync<SeerrRepository>();
-      await repo.ensureInitialized();
-      if (!repo.isAvailable) return;
-      final sliders = await repo.getDiscoverSliders(force: true);
-      if (!mounted) return;
-      setState(() {
-        _sliders = sliders.where((s) => s.isSupported).toList();
-      });
-    } catch (e) {
-      debugPrint('[SeerrLists] Failed to load discover sliders: $e');
-    }
-  }
-
-  HomeSectionConfig _sliderSection(SeerrDiscoverSlider slider) =>
-      seerrSliderSection(
-        slider,
-        serverId: GetIt.instance<MediaServerClient>().baseUrl,
-      );
-
-  bool _isSliderShown(HomeSectionConfig entry) => GetIt.instance<UserPreferences>()
-      .homeSectionsConfig
-      .any((s) => s.stableId == entry.stableId && s.enabled);
-
-  Future<void> _setSliderShown(HomeSectionConfig entry, bool shown) async {
-    final prefs = GetIt.instance<UserPreferences>();
-    await prefs.setHomeSectionsConfig(
-      setSeerrSliderShown(prefs.homeSectionsConfig, entry, shown: shown),
-    );
-    _pushPersonalizationSync();
-    if (mounted) setState(() {});
-  }
 
   @override
   void dispose() {
@@ -498,37 +451,6 @@ class _SeerrListsScreenState extends State<_SeerrListsScreen> {
     if (client != null) {
       _syncService.pushSettings(client);
     }
-  }
-
-  void _saveRows() {
-    _seerrPrefs.setHomeRowsConfig(_rows);
-
-    final prefs = GetIt.instance<UserPreferences>();
-    final configs = List<HomeSectionConfig>.from(prefs.homeSectionsConfig);
-    var changed = false;
-    for (final row in _rows) {
-      final type = row.type.homeSectionType;
-      final idx = configs.indexWhere((c) => c.type == type);
-      if (idx >= 0) {
-        if (configs[idx].enabled != row.enabled) {
-          configs[idx] = configs[idx].copyWith(enabled: row.enabled);
-          changed = true;
-        }
-      } else {
-        configs.add(HomeSectionConfig(
-          type: type,
-          enabled: row.enabled,
-          order: configs.length,
-        ));
-        changed = true;
-      }
-    }
-    if (changed) {
-      prefs.setHomeSectionsConfig(configs);
-    }
-
-    _pushPersonalizationSync();
-    if (mounted) setState(() {});
   }
 
   @override
@@ -582,89 +504,17 @@ class _SeerrListsScreenState extends State<_SeerrListsScreen> {
                     ),
                   ],
                 ),
-                _SectionHeader(l10n.settingsSeerrHomePageRowsSection),
-                adaptiveListSection(
-                  children: _rows.asMap().entries.map((entry) {
-                    final rowIndex = entry.key;
-                    final row = entry.value;
-                    return _SeerrRowSwitchTile(
-                      title: localizeSeerrRowTitle(row.type, l10n),
-                      value: row.enabled,
-                      onChanged: (enabled) {
-                        setState(() {
-                          _rows[rowIndex] = row.copyWith(enabled: enabled);
-                        });
-                        _saveRows();
-                      },
-                    );
-                  }).toList(),
+                ListTile(
+                  leading: const Icon(Icons.view_list_outlined),
+                  title: Text(manageHomeRowsLabel(l10n)),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.pushSettingsScreen(const HomeSectionsScreen()),
                 ),
-                if (_sliders case final sliders? when sliders.isNotEmpty) ...[
-                  _SectionHeader(seerrBrand(l10n.seerrDiscoverSliders)),
-                  adaptiveListSection(
-                    children: [
-                      for (final entry in sliders.map(_sliderSection))
-                        _SeerrRowSwitchTile(
-                          title: entry.pluginDisplayText ?? '',
-                          value: _isSliderShown(entry),
-                          onChanged: (shown) => _setSliderShown(entry, shown),
-                        ),
-                    ],
-                  ),
-                ],
               ],
             ),
           ),
         ),
       ),
-    );
-  }
-}
-
-class _SeerrRowSwitchTile extends StatelessWidget {
-  final String title;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  const _SeerrRowSwitchTile({
-    required this.title,
-    required this.value,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) => SettingsPreviewReporter(
-    describe: () => SettingsPreviewEntry(title: title),
-    child: _buildTile(context),
-  );
-
-  Widget _buildTile(BuildContext context) {
-    return TvFocusHighlight(
-      enabled: true,
-      builder: (context, focused) {
-        final iconColor = focused && settingsTileInvertsOnFocus
-            ? AppColors.black.withValues(alpha: 0.54)
-            : (Theme.of(context).iconTheme.color ?? AppColorScheme.onSurface);
-        final secondary = buildSettingsLeadingIconShell(
-          context,
-          icon: const Icon(Icons.list_alt),
-          focused: focused,
-          iconColor: iconColor,
-        );
-
-        return SwitchListTile.adaptive(
-          secondary: secondary,
-          title: Text(
-            title,
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          value: value,
-          onChanged: onChanged,
-        );
-      },
     );
   }
 }

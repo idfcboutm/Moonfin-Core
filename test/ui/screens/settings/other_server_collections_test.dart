@@ -41,6 +41,7 @@ MediaServerClient client(String baseUrl, String collection) {
     },
   );
   final client = _MockClient();
+  when(() => client.serverType).thenReturn(ServerType.jellyfin);
   when(() => client.userId).thenReturn('user');
   when(() => client.baseUrl).thenReturn(baseUrl);
   when(() => client.itemsApi).thenReturn(items);
@@ -95,7 +96,7 @@ void main() {
   });
 
   Future<void> pump(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(1200, 6000);
+    tester.view.physicalSize = const Size(1200, 12500);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -105,9 +106,6 @@ void main() {
         home: const HomeSectionsScreen(),
       ),
     );
-    await tester.pumpAndSettle();
-    // The collection rows start disabled, inside the closed Collections group.
-    await tester.tap(find.text('Collections').first);
     await tester.pumpAndSettle();
   }
 

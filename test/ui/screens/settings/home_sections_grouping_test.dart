@@ -32,9 +32,7 @@ const _collections = ['Marvel', 'Pixar', 'Star Wars'];
 String _idOf(String collection) =>
     'pluginDynamic:collections:http://server:collection:$collection';
 
-// Issue #1233: the editor lists the enabled rows on their own, where they
-// reorder by drag, and puts the disabled ones in groups by kind that open and
-// close.
+// Enabled and disabled rows share the same ordered list on every platform.
 void main() {
   late UserPreferences prefs;
   late _MockSyncService sync;
@@ -73,6 +71,7 @@ void main() {
       },
     );
     final client = _MockClient();
+    when(() => client.serverType).thenReturn(ServerType.jellyfin);
     when(() => client.userId).thenReturn('user');
     when(() => client.baseUrl).thenReturn('http://server');
     when(() => client.itemsApi).thenReturn(items);
@@ -115,7 +114,7 @@ void main() {
     Widget home = const HomeSectionsScreen(),
   }) async {
     PlatformDetection.setInterfaceLayout(layout);
-    tester.view.physicalSize = const Size(1200, 6000);
+    tester.view.physicalSize = const Size(1200, 10000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -185,22 +184,16 @@ void main() {
     expect(find.textContaining('Follow All rows (Classic)'), findsWidgets);
   });
 
-  testWidgets('disabled rows wait in a closed group until it opens', (
-    tester,
-  ) async {
+  testWidgets('disabled rows remain in the list and can be dragged', (tester) async {
     await pump(tester, InterfaceLayout.phone);
-
-    expect(find.text('Enabled'), findsOneWidget);
-    expect(find.text('Disabled'), findsOneWidget);
-    expect(find.text('Marvel'), findsNothing);
-
-    await tester.tap(find.text('Collections').first);
-    await tester.pumpAndSettle();
-
+    expect(find.text('Disabled'), findsNothing);
     for (final name in _collections) {
       expect(find.text(name), findsOneWidget);
-      expect(top(tester, name), greaterThan(top(tester, 'Disabled')));
+      expect(enabledInPrefs(name), isFalse);
     }
+    await dragDown(tester, find.text('Marvel'), 115, hold: longPress);
+    expect(top(tester, 'Marvel'), greaterThan(top(tester, 'Pixar')));
+    expect(enabledInPrefs('Marvel'), isFalse);
   });
 
   for (final layout in [InterfaceLayout.phone, InterfaceLayout.tv]) {
@@ -223,11 +216,8 @@ void main() {
       await tester.tap(find.text('Rows'));
       await tester.pumpAndSettle();
 
-      expect(find.text('General'), findsOneWidget);
-      expect(find.text('Collections'), findsOneWidget);
-      // General's rows and the collections stay folded away.
-      expect(find.text('Live TV'), findsNothing);
-      expect(find.text('Marvel'), findsNothing);
+      expect(find.text('Live TV'), findsOneWidget);
+      expect(find.text('Marvel'), findsOneWidget);
       // A remote lands on the first row rather than the reset button above.
       if (layout == InterfaceLayout.tv) {
         expect(
@@ -238,25 +228,11 @@ void main() {
     });
   }
 
-  testWidgets('outside lists are grouped by where they come from', (
-    tester,
-  ) async {
+  testWidgets('outside lists keep their sources as subtitles', (tester) async {
     chartsAvailable = true;
     await pump(tester, InterfaceLayout.phone);
-
-    final headers = ['IMDb', 'TMDB', 'Streaming Services', 'MDBList', 'JustWatch'];
-    for (final header in headers) {
-      expect(find.text(header), findsOneWidget, reason: header);
-    }
-    final tops = [for (final header in headers) top(tester, header)];
-    expect(tops, orderedEquals([...tops]..sort()));
-
-    await tester.tap(find.text('IMDb'));
-    await tester.tap(find.text('Streaming Services'));
-    await tester.pumpAndSettle();
-    // Under its source's header a row drops the prefix.
+    expect(find.textContaining('IMDb List'), findsWidgets);
     expect(find.text('Top 250 Movies'), findsOneWidget);
-    expect(find.text('IMDb Top 250 Movies'), findsNothing);
     expect(find.text('Popular on Netflix'), findsOneWidget);
   });
 
@@ -269,58 +245,38 @@ void main() {
     expect(find.text('Genres and Studios'), findsNothing);
   });
 
-  testWidgets('rows switched on where they live sit in their groups', (
+  testWidgets('enabled integrations put every row in the same list', (
     tester,
   ) async {
     await prefs.set(UserPreferences.displayStudiosRows, true);
     calendarsAvailable = true;
     when(() => sync.seerrAvailable).thenReturn(true);
     final seerrPrefs = _MockSeerrPreferences();
-    when(() => seerrPrefs.isSeerrHomeRowEnabled(any())).thenAnswer(
-      (call) =>
-          call.positionalArguments.first == HomeSectionType.seerrShortcuts,
-    );
     when(() => seerrPrefs.brand(any())).thenAnswer(
       (i) => i.positionalArguments.first as String,
     );
     GetIt.instance.registerSingleton<SeerrPreferences>(seerrPrefs);
     await pump(tester, InterfaceLayout.phone);
 
-    await tester.tap(find.text('Seerr'));
-    await tester.tap(find.text('Genres and Studios'));
-    await tester.pumpAndSettle();
-
-    for (final label in [
-      'Seerr Browse',
-      'Upcoming Movies (Radarr)',
-      'Upcoming TV Shows (Sonarr)',
-    ]) {
-      expect(top(tester, label), greaterThan(top(tester, 'Seerr')));
-    }
-    expect(find.text('Studios'), findsOneWidget);
+    expect(find.text('Seerr Browse'), findsOneWidget);
+    expect(find.textContaining('Tasterr ·'), findsNWidgets(6));
+    expect(find.textContaining('Jellyfin ·'), findsWidgets);
+    expect(find.text('Upcoming Movies (Radarr)'), findsOneWidget);
+    expect(find.text('Upcoming TV Shows (Sonarr)'), findsOneWidget);
+    expect(find.text('Studios'), findsNWidgets(2));
   });
 
-  testWidgets('ticking a grouped row moves it to Enabled and back', (
-    tester,
-  ) async {
+  testWidgets('toggling preserves both the position and the handles', (tester) async {
     await pump(tester, InterfaceLayout.phone);
-    await tester.tap(find.text('Collections').first);
-    await tester.pumpAndSettle();
+    final original = top(tester, 'Pixar');
     final handles = find.byIcon(Icons.drag_handle).evaluate().length;
-
-    await tester.tap(switchOf('Pixar'));
-    await tester.pumpAndSettle();
-
-    expect(enabledInPrefs('Pixar'), isTrue);
-    expect(top(tester, 'Pixar'), lessThan(top(tester, 'Disabled')));
-    expect(find.byIcon(Icons.drag_handle), findsNWidgets(handles + 1));
-
-    await tester.tap(switchOf('Pixar'));
-    await tester.pumpAndSettle();
-
-    expect(enabledInPrefs('Pixar'), isFalse);
-    expect(top(tester, 'Pixar'), greaterThan(top(tester, 'Disabled')));
-    expect(find.byIcon(Icons.drag_handle), findsNWidgets(handles));
+    for (final on in [true, false, true]) {
+      await tester.tap(switchOf('Pixar'));
+      await tester.pumpAndSettle();
+      expect(enabledInPrefs('Pixar'), on);
+      expect(top(tester, 'Pixar'), original);
+      expect(find.byIcon(Icons.drag_handle), findsNWidgets(handles));
+    }
   });
 
   testWidgets('the rows open before the empty checks answer', (tester) async {
@@ -334,78 +290,27 @@ void main() {
     ).thenAnswer((_) => Completer<Map<String, dynamic>>().future);
 
     await pump(tester, InterfaceLayout.phone);
-    await tester.tap(find.text('Collections').first);
-    await tester.pumpAndSettle();
     await tester.tap(switchOf('Pixar'));
     await tester.pumpAndSettle();
 
     expect(enabledInPrefs('Pixar'), isTrue);
   });
 
-  testWidgets('on a phone a long press drags an enabled row to a new place', (
-    tester,
-  ) async {
-    await pump(tester, InterfaceLayout.phone);
-    final before = enabledOrder();
-
-    await dragDown(tester, find.text('My Media'), 600, hold: longPress);
-
-    expect(enabledOrder(), [...before.skip(1), before.first]);
-  });
-
-  testWidgets('a row dropped below the merged tile keeps the pair together', (
-    tester,
-  ) async {
-    await pump(tester, InterfaceLayout.phone);
-    final before = enabledOrder();
-    final mergedTileHeight =
-        top(tester, 'Recently Added Media') - top(tester, 'Continue Watching');
-
-    await dragDown(
-      tester,
-      find.text('My Media'),
-      mergedTileHeight,
-      hold: longPress,
-    );
-
-    expect(enabledOrder(), [before[1], before[2], before[0], before[3]]);
-  });
-
-  testWidgets('a row ticked after a drag still lands at the bottom', (
-    tester,
-  ) async {
-    await pump(tester, InterfaceLayout.phone);
-    await dragDown(tester, find.text('My Media'), 600, hold: longPress);
-
-    await tester.tap(find.text('General'));
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find.descendant(
-        of: find.ancestor(
-          of: find.text('Live TV'),
-          matching: find.byType(ListTile),
-        ),
-        matching: find.byType(Switch),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(enabledOrder().last, 'builtin:livetv');
-  });
-
-  testWidgets('with a mouse the handle drags straight away', (tester) async {
-    await pump(tester, InterfaceLayout.desktop);
-    final before = enabledOrder();
-
-    await dragDown(
-      tester,
-      find.byIcon(Icons.drag_handle).first,
-      600,
-      hold: Duration.zero,
-    );
-
-    expect(enabledOrder(), [...before.skip(1), before.first]);
-  });
+  for (final layout in [InterfaceLayout.phone, InterfaceLayout.desktop]) {
+    testWidgets('dragging on ${layout.name} changes the stored order', (tester) async {
+      await pump(tester, layout);
+      final before = enabledOrder();
+      final phone = layout == InterfaceLayout.phone;
+      await dragDown(tester, phone ? find.text('Continue Watching')
+          : find.byIcon(Icons.drag_handle).first, 310,
+          hold: phone ? longPress : Duration.zero);
+      expect(enabledOrder(), isNot(before));
+      expect(enabledOrder().toSet(), before.toSet());
+      await tester.tap(find.byIcon(Icons.restore));
+      await tester.pumpAndSettle();
+      expect(enabledOrder(), before);
+    });
+  }
 
   testWidgets('on TV Select opens a row\'s page and Left leaves the rows '
       'where they are until Arrange Rows is on', (tester) async {
@@ -449,32 +354,32 @@ void main() {
     expect(line.style?.color, AppColors.black.withValues(alpha: 0.54));
   });
 
-  testWidgets('on TV with Arrange Rows on, a grouped row has no move arrows '
-      'and Select ticks down the group', (tester) async {
+  testWidgets('remote moves a hidden row across sources and keeps its focus', (tester) async {
+    when(() => sync.seerrAvailable).thenReturn(true);
+    final seerr = _MockSeerrPreferences();
+    when(() => seerr.brand(any())).thenAnswer((i) => i.positionalArguments.first as String);
+    GetIt.instance.registerSingleton<SeerrPreferences>(seerr);
     await pump(tester, InterfaceLayout.tv);
     await tester.tap(find.text('Arrange Rows'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Collections').first);
+    const id = 'builtin:tasterr_recommended';
+    final node = tester.widget<Focus>(find.byWidgetPredicate(
+      (w) => w is Focus && w.focusNode?.debugLabel == 'section_$id',
+    )).focusNode!;
+    node.requestFocus();
     await tester.pumpAndSettle();
-
-    final marvelTile = find.ancestor(
-      of: find.text('Marvel'),
-      matching: find.byType(ListTile),
-    );
-    expect(
-      find.descendant(of: marvelTile, matching: find.byIcon(Icons.arrow_right)),
-      findsNothing,
-    );
-
-    Focus.of(tester.element(find.text('Marvel'))).requestFocus();
-    await tester.pump();
-    await tester.sendKeyEvent(LogicalKeyboardKey.select);
-    await tester.pumpAndSettle();
-
-    expect(enabledInPrefs('Marvel'), isTrue);
-    expect(
-      FocusManager.instance.primaryFocus?.debugLabel,
-      'section_${_idOf('Pixar')}',
-    );
+    for (final (key, slot, enabled) in [
+      (LogicalKeyboardKey.select, 1, false),
+      (LogicalKeyboardKey.arrowRight, 2, false),
+      (LogicalKeyboardKey.arrowRight, 3, false),
+      (LogicalKeyboardKey.select, 3, true),
+      (LogicalKeyboardKey.arrowLeft, 2, true),
+    ]) {
+      await tester.sendKeyEvent(key);
+      await tester.pumpAndSettle();
+      expect(prefs.homeSectionsConfig[slot].stableId, id);
+      expect(prefs.homeSectionsConfig[slot].enabled, enabled);
+      expect(node.hasFocus, isTrue, reason: 'after $key');
+    }
   });
 }

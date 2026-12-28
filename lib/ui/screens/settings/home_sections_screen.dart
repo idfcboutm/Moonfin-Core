@@ -1,11 +1,7 @@
 import 'dart:async';
-import 'dart:collection';
 import 'dart:convert';
 
-import 'package:animated_reorderable_list/animated_reorderable_list.dart';
 import 'package:flutter/material.dart';
-
-import '../../util/home_row_title_localizer.dart';
 import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 import 'package:moonfin_design/moonfin_design.dart';
@@ -23,19 +19,17 @@ import '../../../preference/home_section_config.dart';
 import '../../../preference/preference_constants.dart';
 import '../../../preference/user_preferences.dart';
 import '../../../preference/seerr_preferences.dart';
-import '../../../preference/seerr_row_config.dart';
-import '../../../util/extensions.dart';
 import '../../../util/focus/scroll_utils.dart';
 import '../../../util/platform_detection.dart';
 import '../../../util/server_section_title.dart';
 import '../../../util/home_row_server.dart';
 import '../../../util/server_url.dart';
+import '../../util/home_row_title_localizer.dart';
 import '../../widgets/skeleton/skeleton_shimmer.dart';
 import '../../widgets/settings/clean_settings_typography.dart';
 import '../../widgets/settings/preference_tiles.dart';
 import '../../widgets/settings/settings_panel.dart';
 import '../../widgets/settings/settings_preview_scope.dart';
-import '../../widgets/settings/settings_section_header.dart';
 import 'live_preview/preview_row_options_home.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../util/signed_in_server_features.dart';
@@ -94,6 +88,9 @@ BoxDecoration _homeSectionTileDecoration(
   );
 }
 
+String manageHomeRowsLabel(AppLocalizations l10n) =>
+    l10n.localeName.startsWith('de') ? 'Reihen verwalten' : l10n.homeRows;
+
 class HomeSectionsScreen extends StatefulWidget {
   const HomeSectionsScreen({super.key});
 
@@ -124,10 +121,6 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
   final bool _liveTvOnAnyServer = liveTvOnAnySignedInServer();
   final bool _musicOnAnyServer = musicOnAnySignedInServer();
   final bool _playlistsOnAnyServer = playlistsOnAnySignedInServer();
-
-  /// The disabled groups that are open, by [_getSectionCategory].
-  final Set<int> _openGroups = {};
-  final Map<int, FocusNode> _groupHeaderFocusNodes = {};
 
   /// Seerr slider rows whose slider Seerr still has but this client can't
   /// show, so they stay in the layout without being offered.
@@ -512,101 +505,8 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
     return type == HomeSectionType.playlists;
   }
 
-  bool _isSeerrSectionType(HomeSectionType type) {
-    return type == HomeSectionType.seerrShortcuts ||
-        type == HomeSectionType.seerrRecentRequests ||
-        type == HomeSectionType.seerrWatchlist ||
-        type == HomeSectionType.seerrRecentlyAdded ||
-        type == HomeSectionType.seerrPopularMovies ||
-        type == HomeSectionType.seerrUpcomingMovies ||
-        type == HomeSectionType.seerrPopularSeries ||
-        type == HomeSectionType.seerrUpcomingSeries ||
-        type == HomeSectionType.seerrTrending ||
-        type == HomeSectionType.seerrMovieGenres ||
-        type == HomeSectionType.seerrStudios ||
-        type == HomeSectionType.seerrSeriesGenres ||
-        type == HomeSectionType.seerrNetworks;
-  }
-
-  int _getSectionCategory(HomeSectionConfig section) {
-    if (section.isPluginDynamic) {
-      if (section.pluginSource == HomeSectionPluginSource.collections) {
-        return 2;
-      }
-      if (section.pluginSource == HomeSectionPluginSource.genres) {
-        return 4;
-      }
-      if (section.pluginSource == HomeSectionPluginSource.playlists) {
-        return 5;
-      }
-      return 12;
-    }
-    // is builtin
-    if (section.type == HomeSectionType.collections) {
-      return 2;
-    }
-    if (_isFavoriteSectionType(section.type)) {
-      return 3;
-    }
-    if (section.type == HomeSectionType.genres) {
-      return 4;
-    }
-    if (section.type == HomeSectionType.studios) {
-      return 4;
-    }
-    if (section.type == HomeSectionType.playlists) {
-      return 5;
-    }
-    if (_isSeerrSectionType(section.type) ||
-        section.type == HomeSectionType.radarrCalendar ||
-        section.type == HomeSectionType.sonarrCalendar) {
-      return 6;
-    }
-    // The outside lists are grouped by where they come from, with the
-    // streaming service charts on their own.
-    if (_isImdbSectionType(section.type)) return 7;
-    if (externalCharts[section.type] case final chart?) {
-      if (chart.type.startsWith('provider_')) return 9;
-      if (chart.source == 'justwatch') return 11;
-      return chart.usesMdblist ? 10 : 8;
-    }
-    if (_isTmdbSectionType(section.type)) return 8;
-    if (section.type == HomeSectionType.mdblistWatchingNow) return 10;
-    // general builtins (resume, nextUp, etc.)
-    return 1;
-  }
-
-  void _addSection(HomeSectionConfig cfg) {
-    final newCategory = _getSectionCategory(cfg);
-    var insertIdx = -1;
-    for (var i = 0; i < _sections.length; i++) {
-      if (_getSectionCategory(_sections[i]) <= newCategory) {
-        insertIdx = i;
-      }
-    }
-    if (insertIdx >= 0) {
-      _sections.insert(insertIdx + 1, cfg);
-    } else {
-      _sections.insert(0, cfg);
-    }
-  }
-
-  void _disableSeerrHomeRow(HomeSectionType type) {
-    final seerrType = type.seerrRowType;
-    if (seerrType == null) return;
-    final seerrPrefs = GetIt.instance<SeerrPreferences>();
-    final configs = List<SeerrRowConfig>.from(seerrPrefs.homeRowsConfig);
-    final idx = configs.indexWhere((c) => c.type == seerrType);
-    if (idx >= 0) {
-      configs[idx] = configs[idx].copyWith(enabled: false);
-      seerrPrefs.setHomeRowsConfig(configs);
-    } else {
-      configs.add(
-        SeerrRowConfig(type: seerrType, enabled: false, order: configs.length),
-      );
-      seerrPrefs.setHomeRowsConfig(configs);
-    }
-  }
+  // Never insert newly discovered rows between existing slots.
+  void _addSection(HomeSectionConfig cfg) => _sections.add(cfg);
 
   bool _isImdbSectionType(HomeSectionType type) {
     return type == HomeSectionType.imdbTop250Movies ||
@@ -660,17 +560,9 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
             section.type == HomeSectionType.onNow ||
             section.type == HomeSectionType.activeRecordings);
     final hiddenBySeerr =
-        (_isSeerrSectionType(section.type) &&
-            (!showSeerrRows ||
-                !GetIt.instance<SeerrPreferences>().isSeerrHomeRowEnabled(
-                  section.type,
-                ))) ||
-        // Like Seerr's own rows, a slider row switched off goes back to Seerr
-        // Lists, where it's switched on again.
+        (section.type.seerrRowType != null && !showSeerrRows) ||
         (isSeerrSliderSection(section) &&
-            (!showSeerrRows ||
-                !section.enabled ||
-                _unshownSeerrSliderIds.contains(section.stableId)));
+            (!showSeerrRows || _unshownSeerrSliderIds.contains(section.stableId)));
     final hiddenByExternal =
         GetIt.instance<PluginSyncService>().externalRowAvailable(
           section.type,
@@ -689,15 +581,11 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
     final sinceYouWatchedNum = _prefs
         .get(UserPreferences.sinceYouWatchedNumRows)
         .value;
-    final showRewatch = _prefs.get(UserPreferences.displayRewatchRow);
 
     final hiddenBySinceYouWatched =
         _isSinceYouWatchedSectionType(section.type) &&
         (!showSinceYouWatched ||
             _getSinceYouWatchedIndex(section.type) > sinceYouWatchedNum);
-
-    final hiddenByRewatch =
-        section.type == HomeSectionType.rewatch && !showRewatch;
 
     // Every signed-in server lacks music (all Silo, say): its rows could never
     // show anything.
@@ -718,7 +606,6 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
         hiddenByExternal ||
         hiddenByAudio ||
         hiddenBySinceYouWatched ||
-        hiddenByRewatch ||
         hiddenByMusic ||
         hiddenByPlaylistSupport;
   }
@@ -745,72 +632,6 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
     return visible;
   }
 
-  String _groupLabel(int category, AppLocalizations l10n) => switch (category) {
-    2 => l10n.collections,
-    3 => l10n.favorites,
-    4 => l10n.homeRowsGenresAndStudios,
-    5 => l10n.playlists,
-    6 => seerrBrand(l10n.seerr),
-    7 => 'IMDb',
-    8 => 'TMDB',
-    9 => l10n.homeRowsStreamingServices,
-    10 => 'MDBList',
-    11 => 'JustWatch',
-    12 => l10n.homeRowsExternalLists,
-    _ => l10n.general,
-  };
-
-  FocusNode _groupHeaderNode(int category) => _groupHeaderFocusNodes
-      .putIfAbsent(category, () => FocusNode(debugLabel: 'group_$category'));
-
-  /// The Disabled heading, then a header per kind of row with its rows below
-  /// while the group is open.
-  List<Widget> _buildDisabledGroups(
-    List<int> visibleIndices,
-    AppLocalizations l10n, {
-    required bool hasEnabledRows,
-    required Widget Function(BuildContext context, int sectionIndex)
-    rowBuilder,
-  }) {
-    final groups = SplayTreeMap<int, List<int>>();
-    for (final i in visibleIndices) {
-      if (_sections[i].enabled) continue;
-      groups.putIfAbsent(_getSectionCategory(_sections[i]), () => []).add(i);
-    }
-    if (groups.isEmpty) return const [];
-    return [
-      SliverToBoxAdapter(child: SettingsSectionHeader(l10n.disabled)),
-      for (final MapEntry(key: category, value: rows) in groups.entries) ...[
-        SliverToBoxAdapter(
-          child: SettingsPreviewReporter(
-            key: ValueKey('group_$category'),
-            describe: () => SettingsPreviewEntry(
-              title: _groupLabel(category, l10n),
-            ),
-            child: _SectionGroupHeader(
-              focusNode: _groupHeaderNode(category),
-              label: _groupLabel(category, l10n),
-              count: rows.length,
-              open: _openGroups.contains(category),
-              autofocus: !hasEnabledRows && category == groups.firstKey(),
-              onToggle: () => setState(() {
-                if (!_openGroups.remove(category)) _openGroups.add(category);
-              }),
-            ),
-          ),
-        ),
-        if (_openGroups.contains(category))
-          SliverPadding(
-            padding: const EdgeInsets.only(left: 16),
-            sliver: SliverList.builder(
-              itemCount: rows.length,
-              itemBuilder: (context, i) => rowBuilder(context, rows[i]),
-            ),
-          ),
-      ],
-    ];
-  }
-
   @override
   void initState() {
     super.initState();
@@ -825,21 +646,8 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
     final addedBuiltins = _ensureBuiltinSectionsPresent();
     _mergeDiscoveredPluginSections();
 
-    final beforeIds = _sections.map((s) => s.stableId).toList();
-    _sortSectionsEnabledAboveDisabled();
-    var orderChanged = false;
-    for (var i = 0; i < beforeIds.length; i++) {
-      if (beforeIds[i] != _sections[i].stableId) {
-        orderChanged = true;
-        break;
-      }
-    }
-
-    // _enforceMergeAdjacency reorders _focusNodes in lockstep with _sections,
-    // so the nodes must exist before it runs.
     _rebuildFocusNodes();
-    _enforceMergeAdjacency();
-    if (addedBuiltins || orderChanged) {
+    if (addedBuiltins) {
       _persistSections(pushSync: false);
     }
     _refreshPluginSections();
@@ -883,7 +691,8 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
       final collectionsFuture = _fetchCollectionsPerServer();
       final genresFuture = _fetchGenresForHomeSections();
       final playlistsFuture = _fetchPlaylistsForHomeSections();
-      final seerrSlidersFuture = _fetchSeerrSlidersForHomeSections();
+      final seerrSlidersFuture = _fetchSeerrSlidersForHomeSections()
+          .timeout(const Duration(seconds: 2), onTimeout: () => null);
       final serverSectionsFuture = _fetchServerSectionsForHomeSections();
       final discoveredCollections = await collectionsFuture;
       final discoveredGenres = await genresFuture;
@@ -908,24 +717,13 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
         final mergedServerSections = discoveredServerSections != null &&
             _mergeServerSections(discoveredServerSections);
 
-        final beforeIds = _sections.map((s) => s.stableId).toList();
-        _sortSectionsEnabledAboveDisabled();
-        var sortChanged = false;
-        for (var i = 0; i < beforeIds.length; i++) {
-          if (beforeIds[i] != _sections[i].stableId) {
-            sortChanged = true;
-            break;
-          }
-        }
-
         changed =
             mergedPluginSections ||
             mergedCollectionSections ||
             mergedGenreSections ||
             mergedPlaylistSections ||
             mergedSeerrSliderSections ||
-            mergedServerSections ||
-            sortChanged;
+            mergedServerSections;
         _rebuildFocusNodes();
       });
       if (changed) {
@@ -945,15 +743,8 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
             // The rows can't take focus while they load, so Settings parks it
             // on the reset button on the way in. The first row takes it over.
             final focused = FocusManager.instance.primaryFocus;
-            if (focused != null &&
-                (_focusNodes.contains(focused) ||
-                    _groupHeaderFocusNodes.containsValue(focused))) {
-              return;
-            }
-            // A disabled row waits in a closed group, so it can't take focus.
-            final first = _visibleSectionIndices()
-                .where((i) => _sections[i].enabled)
-                .firstOrNull;
+            if (focused != null && _focusNodes.contains(focused)) return;
+            final first = _visibleSectionIndices().firstOrNull;
             if (first != null) _focusSectionAndEnsureVisible(first);
           });
         }
@@ -1435,14 +1226,13 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
       final repo = await GetIt.instance.getAsync<SeerrRepository>();
       await repo.ensureInitialized();
       if (!repo.isAvailable) return null;
-      return await repo.getDiscoverSliders(force: true);
+      return await repo.getDiscoverSliders();
     } catch (_) {
       return null;
     }
   }
 
-  /// Keeps the slider rows put on Home from Seerr Lists in step with Seerr.
-  /// Sliders are picked there, so none are added here.
+  /// Keep the slider's slot even when temporarily absent or disabled.
   bool _mergeSeerrSliderSections(List<SeerrDiscoverSlider> sliders) {
     final serverId = GetIt.instance<MediaServerClient>().baseUrl;
     var changed = false;
@@ -1462,17 +1252,17 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
       }
     }
 
-    // Only a slider Seerr no longer has is dropped. One it still has but this
-    // client can't show, switched off for now or of a type a newer client
-    // knows, keeps its entry and state and is just left out of the list.
-    final before = _sections.length;
-    _sections.removeWhere(
-      (s) => isOwnSlider(s) && findSeerrSliderFor(s, sliders) == null,
-    );
-    if (_sections.length != before) changed = true;
+    for (final slider in sliders.where((s) => s.isSupported)) {
+      if (_sections.any((s) => isOwnSlider(s) && findSeerrSliderFor(s, [slider]) != null)) {
+        continue;
+      }
+      _addSection(seerrSliderSection(slider, serverId: serverId)
+          .copyWith(order: _sections.length));
+      changed = true;
+    }
     _unshownSeerrSliderIds = {
       for (final s in _sections.where(isOwnSlider))
-        if (findSeerrSliderFor(s, sliders)?.isSupported == false) s.stableId,
+        if (findSeerrSliderFor(s, sliders)?.isSupported != true) s.stableId,
     };
 
     return changed;
@@ -1520,9 +1310,6 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
     }
     _focusNodesByStableId.clear();
     _focusNodes.clear();
-    for (final n in _groupHeaderFocusNodes.values) {
-      n.dispose();
-    }
     super.dispose();
   }
 
@@ -1531,13 +1318,6 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
     if (syncService.pluginAvailable) {
       final client = GetIt.instance<MediaServerClient>();
       syncService.pushSettings(client);
-    }
-  }
-
-  void _setMergeContinueWatchingNextUp(bool value, {bool pushSync = true}) {
-    _prefs.set(UserPreferences.mergeContinueWatchingNextUp, value);
-    if (pushSync) {
-      _pushSyncSettings();
     }
   }
 
@@ -1611,239 +1391,54 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
     );
   }
 
-  void _sortSectionsEnabledAboveDisabled() {
-    _sections = _sections.sortedEnabledAboveDisabled((s) => s.enabled);
-  }
-
   void _toggleSection(int index, bool enabled) {
-    final toggled = _sections[index];
-    final toggledStableId = toggled.stableId;
-    final category = _getSectionCategory(toggled);
-    // The rows the toggled one leaves: the Enabled list, or its disabled group.
-    final leaving = [
-      for (final i in _visibleSectionIndices())
-        if (_sections[i].enabled == toggled.enabled &&
-            (toggled.enabled || _getSectionCategory(_sections[i]) == category))
-          _sections[i].stableId,
-    ];
-    final at = leaving.indexOf(toggledStableId);
-    if (!enabled && _isSeerrSectionType(toggled.type)) {
-      _disableSeerrHomeRow(toggled.type);
-    }
-
-    final nodeMap = <String, FocusNode>{};
-    for (var i = 0; i < _sections.length; i++) {
-      nodeMap[_sections[i].stableId] = _focusNodes[i];
-    }
-
     setState(() {
       _sections[index] = _sections[index].copyWith(enabled: enabled);
-      _sortSectionsEnabledAboveDisabled();
-      _enforceMergeAdjacency();
-
-      final newNodes = <FocusNode>[];
-      for (final section in _sections) {
-        final node = nodeMap[section.stableId];
-        if (node != null) {
-          newNodes.add(node);
-        } else {
-          newNodes.add(FocusNode(debugLabel: 'home_section_new'));
-        }
-      }
-      _focusNodes.clear();
-      _focusNodes.addAll(newNodes);
     });
-
     _save();
-
-    // Focus the row that slides into the toggled one's place, so ticking down
-    // a group or unticking down the Enabled list keeps going. Inner rows of a
-    // merged tile aren't listed and keep their focus. Under a row's page the
-    // list is covered, so focus stays on the page.
-    if (at < 0 || ModalRoute.of(context)?.isCurrent == false) return;
-    final neighborId = at + 1 < leaving.length
-        ? leaving[at + 1]
-        : (at > 0 ? leaving[at - 1] : null);
-    if (neighborId != null) {
-      _focusSectionAndEnsureVisible(
-        _sections.indexWhere((s) => s.stableId == neighborId),
-      );
-    } else if (enabled) {
-      _focusSectionAndEnsureVisible(
-        _sections.indexWhere((s) => s.stableId == toggledStableId),
-      );
-    } else {
-      focusItemAndEnsureVisible(
-        isMounted: () => mounted,
-        focusNodes: [_groupHeaderNode(category)],
-        index: 0,
-      );
-    }
-  }
-
-  /// Mutates [_sections] and [_focusNodes] in place. Callers own the surrounding
-  /// setState and persistence so this can run inside another setState without
-  /// re-entrancy or double saving.
-  void _enforceMergeAdjacency() {
-    final merge = _prefs.get(UserPreferences.mergeContinueWatchingNextUp);
-    if (merge) {
-      final resumeIdx = _sections.indexWhere(
-        (s) => s.type == HomeSectionType.resume,
-      );
-      final nextUpIdx = _sections.indexWhere(
-        (s) => s.type == HomeSectionType.nextUp,
-      );
-      if (resumeIdx >= 0 &&
-          nextUpIdx >= 0 &&
-          (resumeIdx - nextUpIdx).abs() != 1) {
-        final nextUpItem = _sections.removeAt(nextUpIdx);
-        final nextUpNode = _focusNodes.removeAt(nextUpIdx);
-
-        final newResumeIdx = _sections.indexWhere(
-          (s) => s.type == HomeSectionType.resume,
-        );
-        _sections.insert(newResumeIdx + 1, nextUpItem);
-        _focusNodes.insert(newResumeIdx + 1, nextUpNode);
-      }
-    }
-
-    final mergeCalendars = _prefs.get(
-      UserPreferences.mergeRadarrSonarrCalendars,
-    );
-    if (mergeCalendars) {
-      final radarrIdx = _sections.indexWhere(
-        (s) => s.type == HomeSectionType.radarrCalendar,
-      );
-      final sonarrIdx = _sections.indexWhere(
-        (s) => s.type == HomeSectionType.sonarrCalendar,
-      );
-      if (radarrIdx >= 0 &&
-          sonarrIdx >= 0 &&
-          (radarrIdx - sonarrIdx).abs() != 1) {
-        final sonarrItem = _sections.removeAt(sonarrIdx);
-        final sonarrNode = _focusNodes.removeAt(sonarrIdx);
-
-        final newRadarrIdx = _sections.indexWhere(
-          (s) => s.type == HomeSectionType.radarrCalendar,
-        );
-        _sections.insert(newRadarrIdx + 1, sonarrItem);
-        _focusNodes.insert(newRadarrIdx + 1, sonarrNode);
-      }
-    }
   }
 
   void _moveSection(int fromIndex, int toIndex) {
-    if (fromIndex < 0 || fromIndex >= _sections.length) return;
-    if (toIndex < 0 || toIndex > _sections.length) return;
-    if (fromIndex == toIndex) return;
-
-    final merge = _prefs.get(UserPreferences.mergeContinueWatchingNextUp);
-    final resumeIdx = _sections.indexWhere(
-      (s) => s.type == HomeSectionType.resume,
-    );
-    final nextUpIdx = _sections.indexWhere(
-      (s) => s.type == HomeSectionType.nextUp,
-    );
-    final isMergeActive =
-        merge &&
-        resumeIdx >= 0 &&
-        nextUpIdx >= 0 &&
-        (resumeIdx - nextUpIdx).abs() == 1;
-
-    final mergeCalendars = _prefs.get(
-      UserPreferences.mergeRadarrSonarrCalendars,
-    );
-    final radarrIdx = _sections.indexWhere(
-      (s) => s.type == HomeSectionType.radarrCalendar,
-    );
-    final sonarrIdx = _sections.indexWhere(
-      (s) => s.type == HomeSectionType.sonarrCalendar,
-    );
-    final isMergeCalendarsActive =
-        mergeCalendars &&
-        radarrIdx >= 0 &&
-        sonarrIdx >= 0 &&
-        (radarrIdx - sonarrIdx).abs() == 1;
-
+    if (fromIndex == toIndex || toIndex < 0 || toIndex >= _sections.length) return;
+    final id = _sections[fromIndex].stableId;
     setState(() {
-      if (isMergeActive && (fromIndex == resumeIdx || fromIndex == nextUpIdx)) {
-        final first = resumeIdx < nextUpIdx ? resumeIdx : nextUpIdx;
-        final item1 = _sections.removeAt(first);
-        final node1 = _focusNodes.removeAt(first);
-        final item2 = _sections.removeAt(first);
-        final node2 = _focusNodes.removeAt(first);
-
-        var targetIndex = toIndex;
-        if (targetIndex > first) {
-          targetIndex -= 1;
-        }
-
-        _sections.insert(targetIndex, item1);
-        _focusNodes.insert(targetIndex, node1);
-        _sections.insert(targetIndex + 1, item2);
-        _focusNodes.insert(targetIndex + 1, node2);
-      } else if (isMergeCalendarsActive &&
-          (fromIndex == radarrIdx || fromIndex == sonarrIdx)) {
-        final first = radarrIdx < sonarrIdx ? radarrIdx : sonarrIdx;
-        final item1 = _sections.removeAt(first);
-        final node1 = _focusNodes.removeAt(first);
-        final item2 = _sections.removeAt(first);
-        final node2 = _focusNodes.removeAt(first);
-
-        var targetIndex = toIndex;
-        if (targetIndex > first) {
-          targetIndex -= 1;
-        }
-
-        _sections.insert(targetIndex, item1);
-        _focusNodes.insert(targetIndex, node1);
-        _sections.insert(targetIndex + 1, item2);
-        _focusNodes.insert(targetIndex + 1, node2);
-      } else {
-        var targetIndex = toIndex;
-        if (isMergeActive) {
-          final first = resumeIdx < nextUpIdx ? resumeIdx : nextUpIdx;
-          if (targetIndex == first + 1) {
-            targetIndex = first + 2;
-          }
-        }
-        if (isMergeCalendarsActive) {
-          final first = radarrIdx < sonarrIdx ? radarrIdx : sonarrIdx;
-          if (targetIndex == first + 1) {
-            targetIndex = first + 2;
-          }
-        }
-
-        final item = _sections.removeAt(fromIndex);
-        final node = _focusNodes.removeAt(fromIndex);
-        _sections.insert(targetIndex, item);
-        _focusNodes.insert(targetIndex, node);
-      }
+      final moved = _sections.removeAt(fromIndex);
+      _sections.insert(toIndex, moved);
+      _rebuildFocusNodes();
     });
     _save();
+    if (PlatformDetection.isTV) {
+      final target = _sections.indexWhere((s) => s.stableId == id);
+      if (target >= 0) _focusSectionAndEnsureVisible(target);
+    }
+  }
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      var focusIndex = toIndex;
-      if (isMergeActive && (fromIndex == resumeIdx || fromIndex == nextUpIdx)) {
-        final first = resumeIdx < nextUpIdx ? resumeIdx : nextUpIdx;
-        var targetIndex = toIndex;
-        if (targetIndex > first) {
-          targetIndex -= 1;
-        }
-        focusIndex = targetIndex;
-      } else if (isMergeCalendarsActive &&
-          (fromIndex == radarrIdx || fromIndex == sonarrIdx)) {
-        final first = radarrIdx < sonarrIdx ? radarrIdx : sonarrIdx;
-        var targetIndex = toIndex;
-        if (targetIndex > first) {
-          targetIndex -= 1;
-        }
-        focusIndex = targetIndex;
-      }
-      if (focusIndex < _focusNodes.length) {
-        _focusSectionAndEnsureVisible(focusIndex);
-      }
+  void _resetOrder() {
+    final current = {for (final row in _sections) row.stableId: row};
+    setState(() {
+      _sections = [
+        for (final row in HomeSectionConfig.defaults())
+          current.remove(row.stableId) ?? row,
+        ...current.values,
+      ];
+      _rebuildFocusNodes();
     });
+    _save();
+  }
+
+  Future<void> _restorePrevious() async {
+    final scope = _prefs.activeProfileScopeSuffix();
+    await _prefs.restoreHome();
+    if (!mounted || scope != _prefs.activeProfileScopeSuffix()) return;
+    setState(() {
+      final restored = _prefs.homeSectionsConfig;
+      _mediaBarConfig = restored.where((r) => r.type == HomeSectionType.mediaBar).firstOrNull;
+      _sections = restored.where((r) => r.type != HomeSectionType.mediaBar).toList();
+      _ensureBuiltinSectionsPresent();
+      _rebuildFocusNodes();
+    });
+    _save();
+    await _refreshPluginSections();
   }
 
   /// The server's own rows as last read, by their entry's stable id, so their
@@ -1861,7 +1456,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
           : (cfg.pluginSection ?? l10n.none);
     }
     final label = homeSectionTypeLabel(cfg.type, l10n);
-    // The IMDb group's header names the source, so its rows drop a leading
+    // The subtitle names the source, so IMDb rows drop a leading
     // "IMDb ". A translation that puts the name elsewhere keeps it.
     return _isImdbSectionType(cfg.type) && label.startsWith('IMDb ')
         ? label.substring(5)
@@ -1965,23 +1560,20 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
       Scaffold(
         appBar: buildSettingsAppBar(
           context,
-          Text(l10n.homeRows),
+          Text(manageHomeRowsLabel(l10n)),
           actions: [
+            if (_prefs.canRestoreHome)
+              IconButton(
+                icon: const Icon(Icons.history),
+                tooltip: l10n.localeName.startsWith('de')
+                    ? 'Vorherige Startseite wiederherstellen'
+                    : '${l10n.restore} · ${l10n.homeRows}',
+                onPressed: _restorePrevious,
+              ),
             IconButton(
               icon: const Icon(Icons.restore),
               tooltip: l10n.resetToDefaults,
-              onPressed: () {
-                setState(() {
-                  _sections = HomeSectionConfig.defaults();
-                  _sortSectionsEnabledAboveDisabled();
-                  _rebuildFocusNodes();
-                  _setMergeContinueWatchingNextUp(
-                    UserPreferences.mergeContinueWatchingNextUp.defaultValue,
-                    pushSync: false,
-                  );
-                });
-                _save();
-              },
+              onPressed: _resetOrder,
             ),
           ],
         ),
@@ -2013,26 +1605,21 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
   }
 
   Widget _buildReorderableList(AppLocalizations l10n) {
-    final visibleIndices = _visibleSectionIndices();
-    final enabledIndices = [
-      for (final i in visibleIndices)
-        if (_sections[i].enabled) i,
-    ];
+    final indices = _visibleSectionIndices();
     return CustomScrollView(
       slivers: [
         const SliverToBoxAdapter(child: HomeRowsAllTiles()),
-        SliverToBoxAdapter(child: SettingsSectionHeader(l10n.enabled)),
         SliverReorderableList(
-          itemCount: enabledIndices.length,
+          itemCount: indices.length,
           onReorderItem: (oldIndex, newIndex) =>
-              _reorderEnabled(enabledIndices, oldIndex, newIndex),
+              _moveSection(indices[oldIndex], indices[newIndex]),
           itemBuilder: (context, index) {
             final row = _reportRow(
-              _sections[enabledIndices[index]],
+              _sections[indices[index]],
               _buildTouchRow(
                 context,
                 l10n,
-                enabledIndices[index],
+                indices[index],
                 dragIndex: index,
               ),
               l10n,
@@ -2046,37 +1633,11 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
                 : row;
           },
         ),
-        ..._buildDisabledGroups(
-          visibleIndices,
-          l10n,
-          hasEnabledRows: enabledIndices.isNotEmpty,
-          rowBuilder: (context, sectionIndex) => _reportRow(
-            _sections[sectionIndex],
-            _buildTouchRow(context, l10n, sectionIndex),
-            l10n,
-          ),
-        ),
         SliverToBoxAdapter(
           child: SizedBox(height: 16 + MediaQuery.paddingOf(context).bottom),
         ),
       ],
     );
-  }
-
-  /// Puts the enabled row at [oldIndex] of [enabledIndices] beside the one at
-  /// [newIndex]. A merged tile's hidden partner follows its anchor through
-  /// [_enforceMergeAdjacency].
-  void _reorderEnabled(List<int> enabledIndices, int oldIndex, int newIndex) {
-    if (oldIndex == newIndex) return;
-    final targetId = _sections[enabledIndices[newIndex]].stableId;
-    setState(() {
-      final moved = _sections.removeAt(enabledIndices[oldIndex]);
-      final target = _sections.indexWhere((s) => s.stableId == targetId);
-      _sections.insert(newIndex > oldIndex ? target + 1 : target, moved);
-      _rebuildFocusNodes();
-      _enforceMergeAdjacency();
-    });
-    _save();
   }
 
   /// A mouse drags a row by its handle straight away. On a phone the whole row
@@ -2394,7 +1955,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
     }
 
     return Padding(
-      key: ValueKey('${section.stableId}:${section.enabled}'),
+      key: ValueKey(section.stableId),
       padding: _kHomeSectionTileOuterPadding,
       child: Opacity(
         opacity: isEmpty ? 0.45 : 1.0,
@@ -2485,15 +2046,12 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
   }
 
   Widget _buildTvList(AppLocalizations l10n) {
-    final visibleIndices = _visibleSectionIndices();
-    final enabledIndices = [
-      for (final i in visibleIndices)
-        if (_sections[i].enabled) i,
-    ];
-    final items = [for (final i in enabledIndices) _sections[i]];
+    final indices = _visibleSectionIndices();
+    final positions = <Key, int>{
+      for (final (position, i) in indices.indexed)
+        ValueKey(_sections[i].stableId): position,
+    };
 
-    // [position] is the row's place in the Enabled list. Disabled rows have
-    // none, so they don't move and don't take the first focus.
     Widget buildTile(BuildContext context, int sectionIndex, {int? position}) {
       final section = _sections[sectionIndex];
       final isEmpty = _emptySectionIds.contains(section.stableId);
@@ -2502,7 +2060,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
       final isLast =
           !_arranging ||
           position == null ||
-          position == enabledIndices.length - 1;
+          position == indices.length - 1;
       final autofocus = position == 0;
       final mergeEnabled = _prefs.get(
         UserPreferences.mergeContinueWatchingNextUp,
@@ -2547,7 +2105,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
       }
 
       return _HomeSectionTile(
-        key: ValueKey('${section.stableId}:${section.enabled}'),
+        key: ValueKey(section.stableId),
         focusNode: _focusNodes[sectionIndex],
         type: section.type,
         autofocus: autofocus,
@@ -2563,11 +2121,11 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
         onToggle: (enabled) => _toggleSection(sectionIndex, enabled),
         onMoveUp: () {
           if (isFirst) return;
-          _moveSection(sectionIndex, enabledIndices[position - 1]);
+          _moveSection(sectionIndex, indices[position - 1]);
         },
         onMoveDown: () {
           if (isLast) return;
-          _moveSection(sectionIndex, enabledIndices[position + 1]);
+          _moveSection(sectionIndex, indices[position + 1]);
         },
       );
     }
@@ -2584,22 +2142,12 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
       slivers: [
         const SliverToBoxAdapter(child: HomeRowsAllTiles()),
         SliverToBoxAdapter(child: _buildArrangeToggle(l10n)),
-        SliverToBoxAdapter(child: SettingsSectionHeader(l10n.enabled)),
-        ReorderableAnimatedListImpl<HomeSectionConfig>(
-          items: items,
-          scrollDirection: Axis.vertical,
-          isSameItem: (a, b) => a.stableId == b.stableId,
-          enableSwap: true,
-          enterTransition: [FadeIn(), SizeAnimation()],
-          exitTransition: [FadeIn(), SizeAnimation()],
+        // Keep the live element and focus node attached during a move.
+        SliverList.builder(
+          itemCount: indices.length,
+          findChildIndexCallback: (key) => positions[key],
           itemBuilder: (context, index) =>
-              buildRow(context, enabledIndices[index], position: index),
-        ),
-        ..._buildDisabledGroups(
-          visibleIndices,
-          l10n,
-          hasEnabledRows: enabledIndices.isNotEmpty,
-          rowBuilder: buildRow,
+              buildRow(context, indices[index], position: index),
         ),
       ],
     );
@@ -2623,7 +2171,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
     final nextUpNode = _focusNodes[nextUpSectionIndex];
 
     return AnimatedBuilder(
-      key: ValueKey('${resumeSection.stableId}:${resumeSection.enabled}'),
+      key: ValueKey(resumeSection.stableId),
       animation: Listenable.merge([resumeNode, nextUpNode]),
       builder: (context, _) {
         final resumeFocused = resumeNode.hasFocus;
@@ -2799,7 +2347,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
             event.logicalKey == LogicalKeyboardKey.enter) {
           if (_opensPage(section)) {
             _openRowPage(section, isEmpty: isEmpty);
-          } else if (!isEmpty) {
+          } else {
             onToggle(!section.enabled);
           }
           return KeyEventResult.handled;
@@ -2824,7 +2372,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
               leading: buildSettingsLeadingIconShell(
                 context,
                 icon: Icon(
-                  (section.enabled && !isEmpty)
+                  (section.enabled)
                       ? Icons.check_box
                       : Icons.check_box_outline_blank,
                 ),
@@ -2971,8 +2519,10 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
         ? _pluginSubtitle(section)
         : _isAudioSectionType(section.type)
         ? l10n.homeRowKindAudio
-        : _isSeerrSectionType(section.type)
-        ? l10n.seerrDiscoveryRows
+        : section.type.seerrRowType?.isTasterr == true
+        ? 'Tasterr'
+        : section.type.seerrRowType != null
+        ? seerrBrand(l10n.seerr)
         : _isImdbSectionType(section.type)
         ? 'IMDb List'
         : _isTmdbSectionType(section.type) ||
@@ -2980,10 +2530,15 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
         ? externalCharts[section.type]?.label ?? 'TMDB Lists'
         : section.type == HomeSectionType.mdblistWatchingNow
         ? 'MDBList'
-        : null;
+        : switch (GetIt.instance<MediaServerClient>().serverType) {
+            ServerType.emby => 'Emby',
+            ServerType.plex => 'Plex',
+            ServerType.silo => 'Silo',
+            _ => 'Jellyfin',
+          };
     if (!_hasRowPage(section)) return source;
     final line = homeRowTypeLine(section, _prefs.homeRowsSettings, l10n);
-    return source == null ? line : '$source · $line';
+    return '$source · $line';
   }
 
   /// What a row reports, so the live preview focuses that row on Home.
@@ -3042,8 +2597,8 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
           HomeRowSettingsScreen(
             section: section,
             title: title,
-            shownOnHome: tv ? section.enabled && !isEmpty : null,
-            onShownOnHomeChanged: tv && !isEmpty
+            shownOnHome: tv ? section.enabled : null,
+            onShownOnHomeChanged: tv
                 ? (enabled) {
                     final index = _sections.indexWhere(
                       (s) => s.stableId == section.stableId,
@@ -3069,10 +2624,8 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
         Semantics(
           label: _labelFor(section, AppLocalizations.of(context)),
           child: Switch.adaptive(
-            value: section.enabled && !isEmpty,
-            onChanged: isEmpty
-                ? null
-                : (enabled) => _toggleSection(sectionIndex, enabled),
+            value: section.enabled,
+            onChanged: (enabled) => _toggleSection(sectionIndex, enabled),
           ),
         ),
         if (_hasRowPage(section))
@@ -3095,7 +2648,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
     if (_hasRowPage(section)) {
       return () => _openRowPage(section, isEmpty: isEmpty);
     }
-    return isEmpty ? null : () => _toggleSection(sectionIndex, !section.enabled);
+    return () => _toggleSection(sectionIndex, !section.enabled);
   }
 
   String _pluginSubtitle(HomeSectionConfig section) {
@@ -3263,7 +2816,7 @@ class _HomeSectionTileState extends State<_HomeSectionTile> {
             event.logicalKey == LogicalKeyboardKey.enter) {
           if (widget.onOpen case final open?) {
             open();
-          } else if (!widget.isEmpty) {
+          } else {
             widget.onToggle(!widget.enabled);
           }
           return KeyEventResult.handled;
@@ -3292,9 +2845,7 @@ class _HomeSectionTileState extends State<_HomeSectionTile> {
                 // a row but never turn it on.
                 onTap:
                     widget.onOpen ??
-                    (widget.isEmpty
-                        ? null
-                        : () => widget.onToggle(!widget.enabled)),
+                    () => widget.onToggle(!widget.enabled),
                 focusColor: Colors.transparent,
                 hoverColor: Colors.transparent,
                 contentPadding: _kHomeSectionTileContentPadding,
@@ -3303,7 +2854,7 @@ class _HomeSectionTileState extends State<_HomeSectionTile> {
                 leading: buildSettingsLeadingIconShell(
                   context,
                   icon: Icon(
-                    (widget.enabled && !widget.isEmpty)
+                    (widget.enabled)
                         ? Icons.check_box
                         : Icons.check_box_outline_blank,
                   ),
@@ -3392,120 +2943,6 @@ class _HomeSectionTileState extends State<_HomeSectionTile> {
                             : AppColorScheme.onSurface.withValues(alpha: 0.7),
                       ),
                   ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SectionGroupHeader extends StatefulWidget {
-  final FocusNode focusNode;
-  final String label;
-  final int count;
-  final bool open;
-  final bool autofocus;
-  final VoidCallback onToggle;
-
-  const _SectionGroupHeader({
-    required this.focusNode,
-    required this.label,
-    required this.count,
-    required this.open,
-    this.autofocus = false,
-    required this.onToggle,
-  });
-
-  @override
-  State<_SectionGroupHeader> createState() => _SectionGroupHeaderState();
-}
-
-class _SectionGroupHeaderState extends State<_SectionGroupHeader> {
-  late bool _focused = widget.focusNode.hasFocus;
-
-  @override
-  Widget build(BuildContext context) {
-    final foreground = _focused
-        ? AppColors.black.withValues(alpha: 0.87)
-        : AppColorScheme.onSurface;
-    final muted = _focused
-        ? AppColors.black.withValues(alpha: 0.54)
-        : AppColorScheme.onSurface.withValues(alpha: 0.7);
-
-    return Focus(
-      focusNode: widget.focusNode,
-      autofocus: widget.autofocus,
-      onFocusChange: (f) {
-        if (_focused != f && mounted) setState(() => _focused = f);
-        if (f) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (!mounted || !_focused) return;
-            Scrollable.ensureVisible(
-              context,
-              duration: const Duration(milliseconds: 120),
-              curve: Curves.easeOut,
-              alignment: 0.2,
-              alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-            );
-          });
-        }
-      },
-      onKeyEvent: (node, event) {
-        if (event is! KeyDownEvent) return KeyEventResult.ignored;
-        if (event.logicalKey == LogicalKeyboardKey.select ||
-            event.logicalKey == LogicalKeyboardKey.enter) {
-          widget.onToggle();
-          return KeyEventResult.handled;
-        }
-        return KeyEventResult.ignored;
-      },
-      child: Padding(
-        padding: _kHomeSectionTileOuterPadding,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 90),
-          curve: Curves.easeOut,
-          decoration: _homeSectionTileDecoration(context, focused: _focused),
-          child: Material(
-            type: MaterialType.transparency,
-            child: ListTile(
-              onTap: widget.onToggle,
-              focusColor: Colors.transparent,
-              hoverColor: Colors.transparent,
-              contentPadding: _kHomeSectionTileContentPadding,
-              leading: AnimatedRotation(
-                turns: widget.open ? 0.25 : 0,
-                duration: const Duration(milliseconds: 150),
-                child: Icon(Icons.chevron_right, color: muted),
-              ),
-              title: Text(
-                widget.label,
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  fontFamily: kCleanSettingsFontFamily,
-                  color: foreground,
-                ),
-              ),
-              trailing: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 2,
-                ),
-                decoration: BoxDecoration(
-                  color: muted.withValues(alpha: 0.12),
-                  borderRadius: AppRadius.circular(999),
-                ),
-                child: Text(
-                  '${widget.count}',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    fontFamily: kCleanSettingsFontFamily,
-                    color: muted,
-                  ),
                 ),
               ),
             ),
