@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:moonfin/auth/services/tasterr_session.dart';
+import 'package:moonfin/data/services/seerr/seerr_api_models.dart';
 import 'package:moonfin/data/services/seerr/tasterr_feed.dart';
 import 'package:moonfin/preference/preference_constants.dart';
 
@@ -63,7 +64,12 @@ void main() {
         if (req.url.path.endsWith('/availability')) {
           return http.Response(
             jsonEncode({
-              'movie:42': {'known': true, 'status': 'available'},
+              'movie:42': {
+                'known': true,
+                'status': 'available',
+                'regular_status': 'pending',
+                'four_k_status': 'available',
+              },
               'tv:42': {'known': true, 'status': 'pending'},
               'movie:13': {'known': true, 'blocklisted': true},
             }),
@@ -104,7 +110,10 @@ void main() {
       expect(items.last.mediaType, 'tv');
       expect(items.last.isNsfw, isTrue);
       expect(rows.containsKey(SeerrRowType.tasterrTv), isTrue);
-      await loadTasterrFeed(session, all, 'de-DE', 25);
+      final home = await loadTasterrFeed(session, all, 'de-DE', 25, combined: true);
+      final info = home[SeerrRowType.tasterrRecommended]!.items.first.mediaInfo!;
+      expect(info.status, SeerrMediaStatus.pending);
+      expect(info.status4k, SeerrMediaStatus.available);
       expect(reads.where((r) => r.method == 'GET'), hasLength(2));
       expect(reads.where((r) => r.method == 'POST'), hasLength(1));
     },

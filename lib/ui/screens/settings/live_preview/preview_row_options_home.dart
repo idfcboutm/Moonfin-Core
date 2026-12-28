@@ -242,6 +242,7 @@ class _HomeSnapshot {
   static final _byController = Expando<_HomeSnapshot>();
 
   static String _layoutOf(UserPreferences prefs) => [
+    prefs.activeProfileScopeSuffix(),
     prefs.get(UserPreferences.homeSectionsJson),
     prefs.get(UserPreferences.kidsModeEnabled),
     prefs.get(UserPreferences.enableMultiServerLibraries),
@@ -278,8 +279,13 @@ class _HomeSnapshot {
     final home = viewModel?.rows ?? const <HomeRow>[];
     final loading = viewModel == null || _loadingHome(viewModel);
     final sameLayout = taken?.layout == layout;
+    final sameDiscovery = taken != null && const IterableEquality<HomeRow>().equals(
+      taken.rows.where(HomeViewModel.isDiscoveryRow),
+      home.where(HomeViewModel.isDiscoveryRow),
+    );
     if (taken != null &&
         sameLayout &&
+        sameDiscovery &&
         (loading ||
             taken.unconfirmed == null ||
             identical(taken.unconfirmed, home))) {
@@ -381,6 +387,7 @@ class _PreviewRowOptionsHomeState extends State<PreviewRowOptionsHome> {
 
   final HomeViewModel? _home = _homeViewModel;
   bool _homeLoading = false;
+  List<HomeRow> _discovery = const [];
 
   @override
   void initState() {
@@ -393,7 +400,12 @@ class _PreviewRowOptionsHomeState extends State<PreviewRowOptionsHome> {
   /// only there to draw once that's done.
   void _onHome() {
     final loading = _loadingHome(_home!);
-    if (_homeLoading && !loading) setState(() {});
+    final discovery = _home.rows.where(HomeViewModel.isDiscoveryRow).toList();
+    if ((_homeLoading && !loading) ||
+        !const ListEquality<HomeRow>().equals(discovery, _discovery)) {
+      setState(() {});
+    }
+    _discovery = discovery;
     _homeLoading = loading;
   }
 
@@ -553,6 +565,12 @@ class _PreviewRowOptionsHomeState extends State<PreviewRowOptionsHome> {
     final prefs = GetIt.instance<UserPreferences>();
     final group = widget.group;
     final configs = prefs.activeHomeSectionConfigs;
+    final focused = _homeRowsPreviewRow(widget.focusedKey, configs);
+    if (focused != null && _home != null && !_homeLoading) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _home.loadPreviewSection(focused);
+      });
+    }
     final showEpisodes =
         widget.focusedKey == UserPreferences.collectionsRowShowEpisodes.key
         ? l10n.settingsPreviewShowEpisodesNote

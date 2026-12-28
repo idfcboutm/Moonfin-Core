@@ -5308,7 +5308,11 @@ void main() {
       tv();
       final prefs = GetIt.instance<UserPreferences>();
       await prefs.setHomeRows(_classicRows());
-      await homeRows([HomeSectionType.resume, HomeSectionType.latestMedia]);
+      await homeRows([
+        HomeSectionType.resume,
+        HomeSectionType.latestMovies,
+        HomeSectionType.latestSeries,
+      ]);
       home([
         HomeRow(
           id: 'resume',
@@ -5316,12 +5320,18 @@ void main() {
           rowType: HomeRowType.resume,
           items: [watched('Dune', const {})],
         ),
-        // Recently Added makes a row for each library from one section.
+        // Libraries of one kind share an override, other kinds stay independent.
         HomeRow(
           id: 'latest_movies',
           title: 'Recently Added in Movies',
           rowType: HomeRowType.latestMedia,
           items: [item('Arrival', 'Movie')],
+        ),
+        HomeRow(
+          id: 'latest_classics',
+          title: 'Recently Added in Classics',
+          rowType: HomeRowType.latestMedia,
+          items: [item('Metropolis', 'Movie')],
         ),
         HomeRow(
           id: 'latest_shows',
@@ -5330,13 +5340,13 @@ void main() {
           items: [item('Severance', 'Series')],
         ),
       ]);
-      final key = homeRowsPreviewKey(_row(HomeSectionType.latestMedia), 'type');
+      final key = homeRowsPreviewKey(_row(HomeSectionType.latestMovies), 'type');
       final controller = SettingsPreviewController()
         ..focus(SettingsPreviewEntry(title: 'Row Type', prefKey: key))
         ..tryValue(
           key,
           prefs.homeRowsSettings.withRow(
-            _row(HomeSectionType.latestMedia),
+            _row(HomeSectionType.latestMovies),
             const HomeRowEntry(type: HomeRowKind.carousel),
           ),
         );
@@ -5345,14 +5355,14 @@ void main() {
       serve(controller, (_) async => throw StateError('Home has every row'));
       await show(tester, controller);
 
-      // The first Recently Added row is in focus, both Recently Added rows
+      // The first Recently Added row is in focus, both movie libraries
       // draw as Carousel with a panel for their first card, and the row
       // above is out of view.
       expect(
         tester
             .widgetList<CarouselPanel>(find.byType(CarouselPanel))
             .map((panel) => panel.item.name),
-        ['Arrival', 'Severance'],
+        ['Arrival', 'Metropolis'],
       );
       expect(find.widgetWithText(MediaCard, 'Arrival'), findsNothing);
       expect(find.text('Dune'), findsNothing);

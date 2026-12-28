@@ -92,6 +92,7 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
 
   @override
   void notifyListeners() {
+    _visibleRows = null;
     if (!_disposed) super.notifyListeners();
   }
 
@@ -106,7 +107,9 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
       final count = sections.length;
       for (final slider in sliders.where((s) => s.isSupported)) {
         if (sections.any((s) => _isThisServer(s.serverId) &&
-            findSeerrSliderFor(s, [slider]) != null)) continue;
+            findSeerrSliderFor(s, [slider]) != null)) {
+          continue;
+        }
         sections.add(seerrSliderSection(slider, serverId: _serverId)
             .copyWith(order: sections.length));
       }
@@ -126,14 +129,16 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
     try {
       final feed = await loadTasterrFeed(session, types,
           tasterrLanguage(locale.languageCode, locale.countryCode),
-          settings.fetchLimit.limit);
+          settings.fetchLimit.limit, combined: true);
       if (!_current || generation != session.generation) return {};
       return {
         for (final entry in feed.entries)
-          if (_seerrRows.tasterrRow(entry.key,
-              tasterrTitle(entry.key, locale.languageCode, entry.value.source),
-              entry.value.items, settings.blockNsfw) case final row?)
-            entry.key: row,
+          entry.key: ?_seerrRows.tasterrRow(
+            entry.key,
+            tasterrTitle(entry.key, locale.languageCode, entry.value.source),
+            entry.value.items,
+            settings.blockNsfw,
+          ),
       };
     } catch (_) {
       return {};
@@ -164,14 +169,16 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
   final TvChannelsService _tvChannels = TvChannelsService();
 
   List<HomeRow> _rows = [];
+  List<HomeRow>? _visibleRows;
   @override
   List<HomeRow> get rows {
     if (!_current) return const [];
-    final base = _rows.where((row) =>
-        !(row.isLoading && _discoveryRow(row)) &&
-        !_isEmptySectionPlaceholder(row)).toList();
-    final party = _watchPartyRow;
-    return party == null ? base : [party, ...base];
+    return _visibleRows ??= [
+      ?_watchPartyRow,
+      ..._rows.where((row) =>
+        !(row.isLoading && isDiscoveryRow(row)) &&
+          !_isEmptySectionPlaceholder(row)),
+    ];
   }
 
   /// The Watch Parties row, first while rooms exist. It isn't one of the
@@ -314,7 +321,7 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
   void _saveRowCache() {
     if (!_current) return;
     unawaited(_cacheStore.write(_homeCacheKey(),
-        _rows.where((r) => !_discoveryRow(r)).toList()));
+        _rows.where((r) => !isDiscoveryRow(r)).toList()));
   }
 
   static bool _isFavoriteSectionType(HomeSectionType type) {
@@ -381,7 +388,7 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
   static bool _external(HomeSectionConfig cfg) =>
       _isSeerrSectionType(cfg.type) || isSeerrSliderSection(cfg);
 
-  static bool _discoveryRow(HomeRow row) =>
+  static bool isDiscoveryRow(HomeRow row) =>
       row.id.startsWith('seerr_') || row.id.startsWith('pluginDynamic:seerr:');
 
   static bool _isTmdbSectionType(HomeSectionType type) =>
@@ -440,6 +447,7 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
 
   @visibleForTesting
   void setRowsForTesting(List<HomeRow> rows) {
+    _visibleRows = null;
     _rows = rows;
   }
 
@@ -510,34 +518,14 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
         final cached = await _cacheStore.read(_homeCacheKey());
         if (cached != null && _rows.isEmpty) {
           if (stale()) return;
-          _rows = cached.where((r) => !_discoveryRow(r)).toList();
+          _rows = cached.where((r) => !isDiscoveryRow(r)).toList();
           hydratedFromCache = true;
           notifyListeners();
         }
       }
 
       if (stale()) return;
-      final activeConfigs = _prefs.activeHomeSectionConfigs;
-      final fallbackUsed = activeConfigs.isEmpty;
-      final configs = fallbackUsed
-          ? const [
-              HomeSectionConfig(
-                type: HomeSectionType.resume,
-                enabled: true,
-                order: 0,
-              ),
-              HomeSectionConfig(
-                type: HomeSectionType.nextUp,
-                enabled: true,
-                order: 1,
-              ),
-              HomeSectionConfig(
-                type: HomeSectionType.latestMedia,
-                enabled: true,
-                order: 2,
-              ),
-            ]
-          : activeConfigs;
+      final configs = _prefs.activeHomeSectionConfigs;
       _otherServerRows = await _findOtherServerRows(configs);
       if (stale()) return;
       _otherSavedServers = otherSavedServerAddresses(_serverId);
@@ -567,7 +555,7 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
           true;
 
       final offline = _isOffline;
-      if (showSeerrRows && !offline && !_prefs.get(UserPreferences.kidsModeEnabled)) {
+      if (!newSectionsOnly && showSeerrRows && !offline && !_prefs.get(UserPreferences.kidsModeEnabled)) {
         unawaited(_discoverSliders(revision));
       }
       final visibleConfigsRaw = configs
@@ -665,6 +653,8 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
 
       final List<HomeSectionConfig> sectionsToLoad;
       if (newSectionsOnly) {
+        final activeIds = effectiveConfigs.map((cfg) => cfg.stableId).toSet();
+        _deferredSections.removeWhere((_, cfg) => !activeIds.contains(cfg.stableId));
         sectionsToLoad = nonResumeEffectiveConfigs
             .where((c) => !_rows.any((r) => _rowBelongsToConfig(r, c)))
             .toList();
@@ -728,7 +718,7 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
           if (personal) {
             final feed = await (taste ??= _tasteRows(
                 sections.map((s) => s.seerrRowType).nonNulls, seerrPrefs));
-            sectionRows = [if (feed[source] case final row?) row];
+            sectionRows = [?feed[source]];
           } else if ((source == SeerrRowType.studios || source == SeerrRowType.networks ||
                   source == SeerrRowType.shortcuts) &&
               !await (reachable ??= checkSeerr())) {
@@ -879,9 +869,9 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
       if (stale()) return;
 
       _saveRowCache();
-      _topShelf.update(_rows.where((r) => !_discoveryRow(r)).toList());
+      _topShelf.update(_rows.where((r) => !isDiscoveryRow(r)).toList());
       _updateIosWidget();
-      _watchNext.update(_rows.where((r) => !_discoveryRow(r)).toList());
+      _watchNext.update(_rows.where((r) => !isDiscoveryRow(r)).toList());
       _tvChannels.update();
     } finally {
       _isLoading = false;
@@ -907,6 +897,17 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
   @override
   bool get hasDeferredSections => _deferredSections.isNotEmpty;
 
+  /// Settings can focus a discovery slot long before Home scrolls to it.
+  void loadPreviewSection(String stableId) {
+    if (!_current || _loadDeferredSection == null) return;
+    final entry = _deferredSections.entries.firstWhereOrNull(
+      (e) => e.value.stableId == stableId && _external(e.value),
+    );
+    if (entry == null) return;
+    _deferredSections.remove(entry.key);
+    unawaited(_loadDeferredSection!(entry.value));
+  }
+
   /// Loads the deferred sections behind [nearRows], the rows on or near the
   /// screen.
   @override
@@ -924,7 +925,7 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
       for (final step in [-1, 1]) {
         for (var j = i + step; j >= 0 && j < _rows.length; j += step) {
           final row = _rows[j];
-          if (due.length >= 3 || !_discoveryRow(row) || !row.isLoading) break;
+          if (due.length >= 3 || !isDiscoveryRow(row) || !row.isLoading) break;
           final cfg = _deferredSections.remove(row.id);
           if (cfg != null) due.add(cfg);
         }
@@ -1036,11 +1037,13 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
 
   /// Keep whole libraries (including mixed ones) and their paging ids intact.
   static HomeSectionType latestSection(HomeRow row) {
-    if (row.isLoading) return switch (row.id) {
-      'latest_movies' => HomeSectionType.latestMovies,
-      'latest_series' => HomeSectionType.latestSeries,
-      _ => HomeSectionType.latestMedia,
-    };
+    if (row.isLoading) {
+      return switch (row.id) {
+        'latest_movies' => HomeSectionType.latestMovies,
+        'latest_series' => HomeSectionType.latestSeries,
+        _ => HomeSectionType.latestMedia,
+      };
+    }
     return switch (row.items.firstOrNull?.type) {
       'Movie' => HomeSectionType.latestMovies,
       'Episode' || 'Series' || 'Season' => HomeSectionType.latestSeries,
@@ -1380,9 +1383,9 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
       _bgResumeRefreshInFlight = false;
     }
     _saveRowCache();
-    _topShelf.update(_rows);
+    _topShelf.update(_rows.where((r) => !isDiscoveryRow(r)).toList());
     _updateIosWidget(playbackOnly: true);
-    _watchNext.update(_rows);
+    _watchNext.update(_rows.where((r) => !isDiscoveryRow(r)).toList());
     _tvChannels.update();
   }
 
@@ -2934,7 +2937,7 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
     }
     notifyListeners();
     _saveRowCache();
-    _watchNext.update(_rows);
+    _watchNext.update(_rows.where((r) => !isDiscoveryRow(r)).toList());
     _tvChannels.update();
   }
 

@@ -31,6 +31,8 @@ Future<UserPreferences> _prefs() async {
 /// tests fail if the allow list quietly grows.
 bool _kidsModeKeeps(HomeSectionType type) =>
     type == HomeSectionType.latestMedia ||
+    type == HomeSectionType.latestMovies ||
+    type == HomeSectionType.latestSeries ||
     type == HomeSectionType.resume ||
     type == HomeSectionType.nextUp;
 
@@ -457,6 +459,8 @@ void main() {
         HomeSectionType.latestMedia,
         HomeSectionType.resume,
         HomeSectionType.nextUp,
+        HomeSectionType.latestMovies,
+        HomeSectionType.latestSeries,
       ]);
     });
 

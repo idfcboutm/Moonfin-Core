@@ -215,6 +215,22 @@ class HomeRowsSettings {
     );
   }
 
+  /// Older layouts had one override for all recently added libraries.
+  /// Only expand it at the migration boundary. Later, removing one of these
+  /// entries means the user explicitly chose to follow All rows again.
+  HomeRowsSettings splitLatest() {
+    final entry = entryFor(const HomeSectionConfig(type: HomeSectionType.latestMedia));
+    if (entry.isEmpty) return this;
+    var result = this;
+    for (final type in [HomeSectionType.latestMovies, HomeSectionType.latestSeries]) {
+      final section = HomeSectionConfig(type: type);
+      if (!rows.containsKey(section.stableId)) {
+        result = result.withRow(section, entry);
+      }
+    }
+    return result;
+  }
+
   /// The single style older apps read, worked out from All rows. Carousel
   /// without details is closest to Modern there.
   HomeRowsStyle get legacyStyle => switch (allType) {

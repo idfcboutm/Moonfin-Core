@@ -683,6 +683,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
   /// Probes for newly discovered plugin sections in the background and
   /// re-merges the result into the visible list.
   Future<void> _refreshPluginSections() async {
+    final scope = _prefs.activeProfileScopeSuffix();
     setState(() {
       _isLoading = true;
       _showOverlay = true;
@@ -699,7 +700,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
       final discoveredPlaylists = await playlistsFuture;
       final discoveredSeerrSliders = await seerrSlidersFuture;
       final discoveredServerSections = await serverSectionsFuture;
-      if (!mounted) return;
+      if (!mounted || scope != _prefs.activeProfileScopeSuffix()) return;
       var changed = false;
       setState(() {
         final mergedPluginSections = _mergeDiscoveredPluginSections();
@@ -796,7 +797,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
     final showCollectionsRows = _prefs.get(
       UserPreferences.displayCollectionsRows,
     );
-    if (!showCollectionsRows) return const <_DiscoveredCollectionRow>[];
+    if (!showCollectionsRows) return null;
 
     try {
       const pageSize = 250;
@@ -974,7 +975,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
   /// place instead of reading as every genre having been deleted.
   Future<List<_DiscoveredGenreRow>?> _fetchGenresForHomeSections() async {
     final showGenresRows = _prefs.get(UserPreferences.displayGenresRows);
-    if (!showGenresRows) return const <_DiscoveredGenreRow>[];
+    if (!showGenresRows) return null;
 
     try {
       final client = GetIt.instance<MediaServerClient>();
@@ -1030,7 +1031,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
   /// Null when the playlists can't be read, so the rows stay in place.
   Future<List<_DiscoveredPlaylistRow>?> _fetchPlaylistsForHomeSections() async {
     final showPlaylistsRows = _prefs.get(UserPreferences.displayPlaylistsRows);
-    if (!showPlaylistsRows) return const <_DiscoveredPlaylistRow>[];
+    if (!showPlaylistsRows) return null;
 
     try {
       final client = GetIt.instance<MediaServerClient>();

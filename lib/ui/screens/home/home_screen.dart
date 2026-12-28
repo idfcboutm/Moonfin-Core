@@ -167,6 +167,29 @@ double classicHomeRowOverlayClipTop({
   return (clipEdge - rowViewportTop).clamp(0.0, rowExtent);
 }
 
+/// The library resolver has already validated type, access and provider id.
+/// Unresolved cards keep their typed Seerr route, including on mobile.
+String homeDetailDestination(AggregatedItem item) {
+  if (item.serverId != 'seerr') {
+    return Destinations.itemOrPhoto(
+      item.id,
+      serverId: item.serverId,
+      type: item.type,
+      channelId: item.channelId,
+    );
+  }
+  final libraryId = item.rawData['LibraryItemId'] as String?;
+  if (libraryId != null && libraryId.isNotEmpty) {
+    return Destinations.item(libraryId);
+  }
+  final tmdbId = item.tmdbId;
+  return Destinations.seerrMedia(
+    tmdbId != null && tmdbId.isNotEmpty ? tmdbId : item.id,
+    mediaType: item.type == 'Series' || item.type == 'tv' ? 'tv' : 'movie',
+    title: item.name,
+  );
+}
+
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
@@ -452,8 +475,7 @@ class _HomeShellState extends State<_HomeShell>
     final currentDateFormat = _userPrefs.get(UserPreferences.dateFormat);
     final currentKidsMode = _userPrefs.get(UserPreferences.kidsModeEnabled);
 
-    if (currentJson != _lastSectionsJson ||
-        currentMultiServer != _lastMultiServer ||
+    final contentChanged = currentMultiServer != _lastMultiServer ||
         currentMergeLibraries != _lastMergeLibraries ||
         currentMergeContinueWatchingNextUp != _lastMergeContinueWatchingNextUp ||
         currentBlocked != _lastBlockedParentalRatings ||
@@ -469,7 +491,8 @@ class _HomeShellState extends State<_HomeShell>
         currentRadarrHideDownloaded != _lastRadarrCalendarHideDownloaded ||
         currentSonarrHideDownloaded != _lastSonarrCalendarHideDownloaded ||
         currentDateFormat != _lastDateFormat ||
-        currentKidsMode != _lastKidsMode) {
+        currentKidsMode != _lastKidsMode;
+    if (contentChanged || currentJson != _lastSectionsJson) {
       _lastSectionsJson = currentJson;
       _lastMultiServer = currentMultiServer;
       _lastMergeLibraries = currentMergeLibraries;
@@ -489,7 +512,7 @@ class _HomeShellState extends State<_HomeShell>
       _lastDateFormat = currentDateFormat;
       _lastKidsMode = currentKidsMode;
 
-      _viewModel.refresh();
+      _viewModel.refresh(newSectionsOnly: !contentChanged);
     }
     _maybeRegisterThemeMusic();
     SettingsPanel.rebuildWhenVisible(context);
@@ -6869,7 +6892,9 @@ class HomeRowListState extends State<HomeRowList>
                     playedPercentage: hideWatchProgress ? null : item.playedPercentage,
                     watchedBehavior: watchedBehavior,
                     itemType: item.type,
-                    seerrMediaType: showMediaTypeBadges && widget.hostRoute != Destinations.home
+                    seerrMediaType: showMediaTypeBadges &&
+                            !(widget.hostRoute == Destinations.home &&
+                                HomeViewModel.isDiscoveryRow(row))
                         ? item.seerrMediaType : null,
                     seerrStatus: item.seerrStatus,
                     fitImage: hasWideProgramImage(item),
@@ -7513,27 +7538,7 @@ class HomeRowListState extends State<HomeRowList>
       );
       context.push(uri.toString());
     } else {
-      // The plugin names the copy this user can open. Seerr's own record can
-      // point at one that's gone or in a library they don't have.
-      final libraryId = item.rawData['LibraryItemId'] as String?;
-      if (libraryId != null) {
-        context.push(Destinations.item(libraryId));
-        return;
-      }
-      final mediaType = item.type == 'Series' || item.type == 'tv'
-          ? 'tv'
-          : 'movie';
-      // External rows key their items by IMDb id where they have one, which
-      // Seerr can only resolve by searching, and a search can land on the
-      // wrong title. The TMDB id these items also carry names exactly one.
-      final tmdbId = item.tmdbId;
-      context.push(
-        Destinations.seerrMedia(
-          tmdbId != null && tmdbId.isNotEmpty ? tmdbId : item.id,
-          mediaType: mediaType,
-          title: item.name,
-        ),
-      );
+      context.push(homeDetailDestination(item));
     }
   }
 
@@ -7559,12 +7564,7 @@ class HomeRowListState extends State<HomeRowList>
     context,
     item,
     (copy) => context.push(
-      Destinations.itemOrPhoto(
-        copy.id,
-        serverId: copy.serverId,
-        type: copy.type,
-        channelId: copy.channelId,
-      ),
+      homeDetailDestination(copy),
       extra: copy,
     ),
   );

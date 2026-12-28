@@ -1189,7 +1189,9 @@ class UserPreferences extends ChangeNotifier {
   /// Stores [settings] and the old settings worked out from them, which
   /// older apps and other clients still read.
   Future<void> setHomeRows(HomeRowsSettings settings) async {
+    final scope = _activeProfileScopeSuffix();
     await _store.set(getEffectivePreference(homeRows), settings.encode());
+    if (_activeProfileScopeSuffix() != scope) return;
     await _writeLegacyHomeRows(settings);
     notifyListeners();
   }
@@ -1197,10 +1199,12 @@ class UserPreferences extends ChangeNotifier {
   /// The old Home settings as [settings] would have set them. Written straight
   /// to the store, so the hooks in [set] don't turn them back into a change.
   Future<void> _writeLegacyHomeRows(HomeRowsSettings settings) async {
+    final scope = _activeProfileScopeSuffix();
     await _store.set(
       getEffectivePreference(homeRowsStyle),
       settings.legacyStyle,
     );
+    if (scope != _activeProfileScopeSuffix()) return;
     // Only Classic showed the overlay, so the switch keeps its value for
     // when an older app goes back to Classic.
     if (settings.allType == HomeRowKind.classic) {
@@ -1209,10 +1213,12 @@ class UserPreferences extends ChangeNotifier {
         settings.allDetails,
       );
     }
+    if (scope != _activeProfileScopeSuffix()) return;
     await _store.set(
       getEffectivePreference(modernCardsOnMyMediaRow),
       settings.legacyModernCardsOnMyMedia,
     );
+    if (scope != _activeProfileScopeSuffix()) return;
     final allImageType = settings.allImageType;
     if (allImageType != null && get(homeRowsUniversalOverride)) {
       // Older apps put the universal type on every row, so a row with a type
@@ -1228,6 +1234,7 @@ class UserPreferences extends ChangeNotifier {
       );
     }
     for (final section in HomeSectionType.values) {
+      if (scope != _activeProfileScopeSuffix()) return;
       if (section == HomeSectionType.none) continue;
       final row = HomeSectionConfig(type: section);
       if (allImageType == null && settings.entryFor(row).imageType == null) {
@@ -4519,6 +4526,11 @@ class UserPreferences extends ChangeNotifier {
     if (!_store.containsKey(styles.key)) {
       unawaited(_store.set(styles, homeRowsSettings.encode()));
     }
+    final rows = homeRowsSettings;
+    final split = rows.splitLatest();
+    if (!identical(rows, split)) {
+      unawaited(_store.set(getEffectivePreference(homeRows), split.encode()));
+    }
     unawaited(_store.set(key, layout));
     return layout;
   }
@@ -4536,8 +4548,9 @@ class UserPreferences extends ChangeNotifier {
       await _store.set(sections, HomeSectionConfig.toJsonString(
         HomeSectionConfig.migrate(old, restore: true),
       ));
-      if (HomeRowsSettings.decode(original) != null) {
-        await _store.set(styles, original);
+      final rows = HomeRowsSettings.decode(original);
+      if (rows != null) {
+        await _store.set(styles, rows.splitLatest().encode());
       }
       notifyListeners();
     });

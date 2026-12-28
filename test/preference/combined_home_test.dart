@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
+import 'package:moonfin/preference/home_rows.dart';
 import 'package:moonfin/preference/home_section_config.dart';
 import 'package:moonfin/preference/preference_constants.dart';
 import 'package:moonfin/preference/user_preferences.dart';
@@ -35,6 +36,11 @@ void main() {
       'pref_last_server_id': 'a',
       'pref_last_user_id': 'one',
       'home_sections_config_a_one': old,
+      'pref_home_rows_a_one': const HomeRowsSettings(
+        allType: HomeRowKind.modern,
+        allDetails: true,
+        rows: {'builtin:latestmedia': HomeRowEntry(type: HomeRowKind.classic)},
+      ).encode(),
       'seerr_rows_config_one': discover,
     });
     final store = PreferenceStore();
@@ -42,6 +48,9 @@ void main() {
     final prefs = UserPreferences(store);
     final rows = prefs.homeSectionsConfig.toList();
     expect(rows[0].enabled, isFalse);
+    expect(prefs.homeRowsSettings.kindFor(rows[2]), HomeRowKind.classic);
+    expect(prefs.homeRowsSettings.kindFor(rows[5]), HomeRowKind.classic);
+    await prefs.setHomeRows(prefs.homeRowsSettings.withRow(rows[2], const HomeRowEntry()));
     expect(rows[4].enabled, isFalse);
     rows.insert(0, rows.removeAt(4));
     await prefs.setHomeSectionsConfig(HomeSectionConfig.numbered(rows));
@@ -51,8 +60,10 @@ void main() {
     final restarted = UserPreferences(store);
     expect(restarted.homeSectionsConfig.first.type, HomeSectionType.tasterrWatched);
     expect(restarted.homeSectionsConfig.first.enabled, isFalse);
+    expect(restarted.homeRowsSettings.kindFor(rows[3]), HomeRowKind.modern);
     await restarted.restoreHome();
     expect(restarted.homeSectionsConfig.first.type, HomeSectionType.nextUp);
+    expect(restarted.homeRowsSettings.kindFor(rows[3]), HomeRowKind.classic);
     expect(restarted.homeSectionsConfig[1].enabled, isFalse);
     expect(store.getString('home_sections_config_a_one'), old);
     expect(store.getString('seerr_rows_config_one'), discover);

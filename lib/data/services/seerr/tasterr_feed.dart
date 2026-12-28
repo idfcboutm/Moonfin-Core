@@ -54,8 +54,9 @@ Future<Map<SeerrRowType, TasterrRail>> loadTasterrFeed(
   TasterrSession session,
   Iterable<SeerrRowType> enabled,
   String language,
-  int limit,
-) async {
+  int limit, {
+  bool combined = false,
+}) async {
   final generation = session.generation;
   final feeds = await Future.wait([
     for (final top
@@ -149,8 +150,10 @@ Future<Map<SeerrRowType, TasterrRail>> loadTasterrFeed(
           adult: raw['adult'] == true,
           mediaInfo: SeerrMediaInfo(
             tmdbId: id,
-            status: _status[badge['regular_status'] ?? badge['status']],
-            status4k: _status[badge['four_k_status']],
+            status: _status[combined
+                ? badge['regular_status'] ?? badge['status']
+                : badge['status']],
+            status4k: combined ? _status[badge['four_k_status']] : null,
           ),
         ),
       );

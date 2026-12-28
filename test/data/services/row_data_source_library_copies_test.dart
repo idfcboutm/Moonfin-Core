@@ -3,6 +3,8 @@ import 'package:mocktail/mocktail.dart';
 import 'package:moonfin/data/models/aggregated_item.dart';
 import 'package:moonfin/data/services/custom_external_lists_service.dart';
 import 'package:moonfin/data/services/row_data_source.dart';
+import 'package:moonfin/ui/navigation/destinations.dart';
+import 'package:moonfin/ui/screens/home/home_screen.dart';
 import 'package:server_core/server_core.dart';
 
 class _MockClient extends Mock implements MediaServerClient {}
@@ -140,6 +142,14 @@ void main() {
     ], discovery: true);
     expect(items.map((i) => i.serverId), ['seerr', 'srv', 'seerr']);
     expect(items[1].id, 'show');
+    expect(homeDetailDestination(items[0]), Destinations.seerrMedia(
+      '42', mediaType: 'movie', title: items[0].name,
+    ));
+    expect(homeDetailDestination(items[1]), Destinations.item('show', serverId: 'srv'));
+    final series = _outside('', tmdbId: '42', type: 'Series');
+    expect(homeDetailDestination(series), Destinations.seerrMedia(
+      '42', mediaType: 'tv', title: series.name,
+    ));
     expect(indexReads, 1);
   });
 

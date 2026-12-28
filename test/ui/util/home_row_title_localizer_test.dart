@@ -40,6 +40,12 @@ const _englishTitles = {
   SeerrRowType.seriesGenres: 'Series Genres',
   SeerrRowType.upcomingSeries: 'Upcoming Series',
   SeerrRowType.networks: 'Networks',
+  SeerrRowType.tasterrRecommended: 'Recommended for You',
+  SeerrRowType.tasterrWatched: 'Because You Watched …',
+  SeerrRowType.tasterrSimilar: 'More Like …',
+  SeerrRowType.tasterrUnexpected: "Picks You Wouldn't Usually Watch",
+  SeerrRowType.tasterrMovies: 'Top Rated Movies',
+  SeerrRowType.tasterrTv: 'Top Rated TV',
 };
 
 void main() {
@@ -51,6 +57,13 @@ void main() {
         reason: 'the ${entry.key.name} row changed wording in English',
       );
     }
+  });
+
+  test('German recommendation titles follow the current seed', () {
+    expect(tasterrTitle(SeerrRowType.tasterrWatched, 'de-DE', 'Dune'),
+        'Weil du „Dune“ gesehen hast');
+    expect(tasterrTitle(SeerrRowType.tasterrSimilar, 'de', 'Alien'),
+        'Ähnlich wie „Alien“');
   });
 
   test('the pinned wording covers every row type', () {

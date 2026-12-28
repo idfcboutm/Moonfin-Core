@@ -16,6 +16,21 @@ const _appearanceKeys = {
   'modernHomeRowsPadding',
   'classicHomeRowsPadding',
   'fullScreenRows',
+  'hideHomeWatchProgress',
+  'hideHomeUnwatchedCount',
+  'hideWatchedInRecentRows',
+  'displayFavoritesRows',
+  'displayCollectionsRows',
+  'displayGenresRows',
+  'displayStudiosRows',
+  'displayAudioRows',
+  'displayPlaylistsRows',
+  'displaySinceYouWatchedRows',
+  'displayRewatchRow',
+  'homeRowsMdblistEnabled',
+  'homeRowsMdblistShowRatingNames',
+  'homeRowsMdblistShowRatingBadges',
+  'homeRowsTmdbEpisodeRatingsEnabled',
   'showSeerrAvailabilityBadges',
   'seerrBadgeStyle',
   'mergeContinueWatchingNextUp',
@@ -75,6 +90,7 @@ extension AppearancePresets on PluginSyncService {
     if (_prefs.activeProfileScopeSuffix() == null || name.trim().isEmpty) {
       throw StateError('A profile and theme name are required');
     }
+    final sections = _prefs.homeSectionsConfig;
     final rows = _prefs.homeRowsSettings;
     return {
       ...base.toJson(),
@@ -97,7 +113,7 @@ extension AppearancePresets on PluginSyncService {
         'mediaBar': _prefs.get(UserPreferences.themeMediaBarLayout),
         'homeVersion': 2,
         'rows': {
-          for (final row in _prefs.homeSectionsConfig)
+          for (final row in sections)
             _rowKey(row.stableId): {
               'enabled': row.enabled,
               'order': row.order,
@@ -186,7 +202,7 @@ extension AppearancePresets on PluginSyncService {
       // Older presets covered all library types with a single Latest slot.
       final latest = sections.where((r) => r.type == prefs.HomeSectionType.latestMedia).firstOrNull;
       for (final row in missing) {
-        if (latest != null && (row.type == prefs.HomeSectionType.latestMovies ||
+        if (data['homeVersion'] == null && latest != null && (row.type == prefs.HomeSectionType.latestMovies ||
             row.type == prefs.HomeSectionType.latestSeries)) {
           styles[row.stableId] = styles[latest.stableId];
           sections.add(row.copyWith(enabled: latest.enabled));

@@ -413,6 +413,11 @@ class SeerrRowLoader {
   List<SeerrDiscoverItem> _itemsFromRequests(List<SeerrRequest> requests) {
     return requests.where((r) => r.media != null).map((r) {
       final media = r.media!;
+      final requestStatus = !combined ? null : switch (r.status) {
+        SeerrRequest.statusPending => SeerrMediaStatus.pending,
+        SeerrRequest.statusApproved => SeerrMediaStatus.processing,
+        _ => null,
+      };
       return SeerrDiscoverItem(
         id: media.tmdbId ?? media.id,
         requestId: r.id,
@@ -427,8 +432,8 @@ class SeerrRowLoader {
         mediaInfo: SeerrMediaInfo(
           id: media.id,
           tmdbId: media.tmdbId,
-          status: media.status,
-          status4k: media.status4k,
+          status: media.status ?? (r.is4k ? null : requestStatus),
+          status4k: media.status4k ?? (r.is4k ? requestStatus : null),
         ),
       );
     }).toList();

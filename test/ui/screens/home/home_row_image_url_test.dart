@@ -264,6 +264,14 @@ void main() {
       serverId: 'seerr',
     ),
     _case(
+      'a fresh card uses the small backdrop when the poster is malformed',
+      'Series',
+      {'PosterPath': '//invalid/image.jpg', 'BackdropPath': '/new.jpg'},
+      ImageType.poster,
+      'https://image.tmdb.org/t/p/w780/new.jpg',
+      serverId: 'seerr',
+    ),
+    _case(
       'a Seerr thumb row uses the backdrop as is',
       'Movie',
       {'PosterPath': '/poster.jpg', 'BackdropPath': 'https://full/bd.jpg'},

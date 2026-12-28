@@ -1662,8 +1662,9 @@ class PluginSyncService extends ChangeNotifier {
     MediaServerClient client,
     String profile,
   ) async {
+    final scope = _prefs.activeProfileScopeSuffix();
     final ep = await moonbaseEndpoint(client, _dio);
-    if (ep == null) return null;
+    if (ep == null || scope != _prefs.activeProfileScopeSuffix()) return null;
     final headers = ep.headers;
 
     try {
@@ -1671,6 +1672,7 @@ class PluginSyncService extends ChangeNotifier {
         '${ep.base}/Moonfin/Settings/Resolved/$profile',
         options: Options(headers: headers),
       );
+      if (scope != _prefs.activeProfileScopeSuffix()) return null;
       if (response.data is Map<String, dynamic>) {
         return response.data as Map<String, dynamic>;
       }
@@ -2824,7 +2826,11 @@ class PluginSyncService extends ChangeNotifier {
             : decodeHomeRowImageTypes(imageTypes),
       ));
     }
-    await _prefs.setHomeRows(rows);
+    final sections = data['homeSections'];
+    final legacy = sections is List &&
+        sections.any((s) => s is Map && s['type'] == 'latestmedia') &&
+        !sections.any((s) => s is Map && s['type'] == 'latest_movies');
+    await _prefs.setHomeRows(legacy ? rows.splitLatest() : rows);
   }
 
   void _applyBool(
