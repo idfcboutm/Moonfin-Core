@@ -121,11 +121,12 @@ class CategoryViews {
       individual[key]?.over(defaults) ?? defaults;
 
   CategoryViews update(String? key, CategoryLayout? layout) {
-    if (key == null)
+    if (key == null) {
       return CategoryViews(
         defaults: layout ?? const CategoryLayout(),
         individual: individual,
       );
+    }
     final next = Map.of(individual);
     if (layout == null || layout.toJson().isEmpty) {
       next.remove(key);

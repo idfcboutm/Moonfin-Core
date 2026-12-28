@@ -2102,6 +2102,9 @@ class PluginSyncService extends ChangeNotifier {
       // the send and receive directions can't drift apart. The settings that need
       // real logic follow below.
       for (final field in syncedFields) {
+        // _applyHomeRows merges old clients' layouts with local extensions.
+        // Writing the raw string here would discard those before that merge.
+        if (field.pref == UserPreferences.homeRows) continue;
         _applySyncedField(resolved, field);
       }
       // An admin clearing a list sends no key at all, and the device never

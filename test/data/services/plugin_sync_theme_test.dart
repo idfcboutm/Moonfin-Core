@@ -178,6 +178,29 @@ void main() {
     expect(prefs.get(UserPreferences.customThemeId), isEmpty);
   });
 
+  test('Orbit and profile sync restore categories, legacy profiles preserve them', () async {
+    final store = await SharedPreferences.getInstance();
+    await store.setString('pref_last_user_id', 'user1');
+    final original = prefs.homeRowsSettings;
+    final id = 'a' * 64;
+    final category = const CategoryViews(
+      defaults: CategoryLayout(limit: 4, size: 65),
+    ).update(id, const CategoryLayout(
+      kind: HomeRowKind.compact, hidden: {CategoryRail.watchlist},
+    ));
+    final edited = original.withCategories(category);
+    await prefs.setHomeRows(edited);
+    final preset = service.captureAppearance(ThemeRegistry.resolveById(ThemeRegistry.orbitId), 'Private');
+    await prefs.setHomeRows(original);
+    await service.applyAppearancePreset(ThemeSpec.fromJson(preset));
+    expect(prefs.homeRowsSettings.categories, category);
+    await prefs.setHomeRows(original);
+    await pull({'homeRowTypes': edited.encode()});
+    expect(prefs.homeRowsSettings.categories, category);
+    await pull({'homeRowTypes': original.withCategories(null).encode()});
+    expect(prefs.homeRowsSettings.categories, category);
+  });
+
   test('Orbit presets retain Compact overrides and their custom sizes', () async {
     final store = await SharedPreferences.getInstance();
     await store.setString('pref_last_user_id', 'user1');
