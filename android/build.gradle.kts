@@ -1,3 +1,6 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension
+
 allprojects {
     repositories {
         google()
@@ -25,6 +28,11 @@ subprojects {
     if (name == "file_picker") {
         plugins.withId("com.android.library") {
             pluginManager.apply("org.jetbrains.kotlin.android")
+            // On AGP 9 file_picker also skips its Kotlin target, while its
+            // Java sources still target 17. Keep both independent of Gradle's JDK.
+            extensions.configure<KotlinAndroidProjectExtension> {
+                compilerOptions.jvmTarget.set(JvmTarget.JVM_17)
+            }
         }
     }
 }
