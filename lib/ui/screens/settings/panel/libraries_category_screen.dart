@@ -22,6 +22,14 @@ class _LibrariesCategoryScreen extends StatelessWidget {
                     context.pushSettingsScreen(const LibraryVisibilityScreen()),
               ),
               _TvSettingsListTile(
+                leading: const Icon(Icons.menu),
+                title: Text(l10n.navigationLibraryVisibility),
+                subtitle: Text(l10n.navigationLibraryHint),
+                onTap: () => context.pushSettingsScreen(
+                  const _NavigationLibrariesScreen(),
+                ),
+              ),
+              _TvSettingsListTile(
                 leading: const Icon(Icons.swap_vert),
                 title: Text(l10n.libraryOrder),
                 subtitle: Text(l10n.libraryOrderSubtitle),

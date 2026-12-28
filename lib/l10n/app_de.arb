@@ -3417,7 +3417,10 @@
     "@showLibrariesFromAllServers": {
         "description": "Description for multi-server libraries"
     },
-    "libraryVisibility": "Bibliothekssichtbarkeit",
+  "navigationLibraryVisibility": "Sichtbarkeit in der Navigation",
+  "navigationLibraryHint": "Hier ausgeblendete Bibliotheken bleiben auf der Startseite und in den Suchergebnissen verfügbar.",
+  "editNavigationLibraries": "Bibliotheken bearbeiten",
+  "libraryVisibility": "Bibliothekssichtbarkeit",
     "@libraryVisibility": {
         "description": "Section title for library visibility"
     },

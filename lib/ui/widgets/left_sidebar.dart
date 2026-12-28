@@ -373,7 +373,12 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
       _libraries.any(isLiveTvLibrary);
 
   List<AggregatedLibrary> get _navLibraries =>
-      librariesForNav(_libraries, _showLiveTvButton, hideLiveTv: _kidsMode);
+      librariesForNav(
+        _libraries,
+        _showLiveTvButton,
+        hideLiveTv: _kidsMode,
+        hidden: _prefs.get(UserPreferences.hiddenNavigationLibraries),
+      );
 
   bool get _kidsMode => _prefs.get(UserPreferences.kidsModeEnabled);
 

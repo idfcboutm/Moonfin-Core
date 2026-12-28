@@ -305,6 +305,12 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
     icon: Icons.visibility,
     open: () => push(const LibraryVisibilityScreen()),
   );
+  final navigationLibraries = _SearchSection(
+    slug: 'navigation-libraries',
+    path: [l10n.appearance, l10n.libraries, l10n.navigationLibraryVisibility],
+    icon: Icons.menu,
+    open: () => push(const _NavigationLibrariesScreen()),
+  );
   final libraryOrder = _SearchSection(
     slug: 'library-order',
     path: [l10n.appearance, l10n.libraries, l10n.libraryOrder],
@@ -1408,8 +1414,13 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
     libraries.screen(keywords: ['media folders']),
     libraryVisibility.screen(keywords: [
       'hide library',
-      'show in navigation',
       'latest media',
+    ]),
+    navigationLibraries.screen(keywords: [
+      'show in navigation',
+      'hide library',
+      l10n.editNavigationLibraries,
+      l10n.navigationLibraryHint,
     ]),
     libraryOrder.screen(keywords: [
       'reorder libraries',

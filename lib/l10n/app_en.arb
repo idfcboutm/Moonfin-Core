@@ -6991,7 +6991,10 @@
     "@groupItemsIntoCollectionsDialogMessage": {
         "description": "Message of the alert dialog explaining server settings requirement"
     },
-    "libraryVisibility": "Library Visibility",
+  "navigationLibraryVisibility": "Visibility in navigation",
+  "navigationLibraryHint": "Libraries hidden here remain available on the home screen and in search results.",
+  "editNavigationLibraries": "Edit libraries",
+  "libraryVisibility": "Library Visibility",
     "@libraryVisibility": {
         "description": "Section title for library visibility"
     },

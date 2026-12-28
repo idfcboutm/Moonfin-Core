@@ -405,7 +405,12 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
       _libraries.any(isLiveTvLibrary);
 
   List<AggregatedLibrary> get _navLibraries =>
-      librariesForNav(_libraries, _showLiveTvButton, hideLiveTv: _kidsMode);
+      librariesForNav(
+        _libraries,
+        _showLiveTvButton,
+        hideLiveTv: _kidsMode,
+        hidden: _prefs.get(UserPreferences.hiddenNavigationLibraries),
+      );
 
   bool get _kidsMode => _prefs.get(UserPreferences.kidsModeEnabled);
 
@@ -1667,7 +1672,7 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
                     ),
                   ),
                 ]
-              else if (showLibraries && navLibraries.isNotEmpty) ...[
+              else if (showLibraries && (atlas || navLibraries.isNotEmpty)) ...[
                 _gap(),
                 _orderButton(
                   order: (order++).toDouble(),
@@ -1685,7 +1690,14 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
                           label: l10n.libraries,
                           baseColor: nextNavColor(),
                           atlasKey: 'libraries',
-                          atlasSpec: atlasLibrariesSpec(l10n, navLibraries),
+                          atlasSpec: atlasLibrariesSpec(
+                            l10n,
+                            navLibraries,
+                            onEdit: () {
+                              _closeAtlas(refocusTab: true);
+                              unawaited(openNavigationLibraries(context));
+                            },
+                          ),
                           onPressed: () =>
                               _openAtlas('libraries', focusPanel: true),
                         )

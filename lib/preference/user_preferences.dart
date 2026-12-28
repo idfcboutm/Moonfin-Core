@@ -581,6 +581,7 @@ class UserPreferences extends ChangeNotifier {
     'detailButtonOrderTv',
     'detailButtonsMaxVisible',
     'detailButtonsPerRowTv',
+    'hiddenNavigationLibraries',
     'detailMetadataOrderDesktop',
     'detailMetadataOrderMobile',
     'detailMetadataOrderTv',
@@ -3770,6 +3771,10 @@ class UserPreferences extends ChangeNotifier {
   static final detailButtonsPerRowTv = Preference(
     key: 'detailButtonsPerRowTv',
     defaultValue: 0,
+  );
+  static final hiddenNavigationLibraries = Preference(
+    key: 'hiddenNavigationLibraries',
+    defaultValue: '',
   );
   static final detailMetadataOrderTv = Preference(
     key: 'detailMetadataOrderTv',

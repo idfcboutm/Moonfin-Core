@@ -20,7 +20,9 @@ import 'nav_button_style.dart';
 import 'nav_focusable.dart';
 
 class AtlasLink {
-  const AtlasLink(this.label, this.route);
+  const AtlasLink(this.label, this.route, {this.onEdit});
+
+  final VoidCallback? onEdit;
 
   final String label;
   final String route;
@@ -186,8 +188,9 @@ AtlasPanelSpec atlasSeerrSpec(
 
 AtlasPanelSpec atlasLibrariesSpec(
   AppLocalizations l10n,
-  List<AggregatedLibrary> libraries,
-) {
+  List<AggregatedLibrary> libraries, {
+  VoidCallback? onEdit,
+}) {
   String routeOf(AggregatedLibrary lib) => libraryRoute(
     lib.id,
     lib.collectionType,
@@ -195,9 +198,13 @@ AtlasPanelSpec atlasLibrariesSpec(
     serverId: lib.serverId,
   );
   return AtlasPanelSpec(
-    key: 'libraries:${libraries.map((l) => l.id).join(',')}',
+    key: 'libraries:${libraries.map(routeOf).join(',')}',
     title: l10n.libraries,
-    links: [for (final lib in libraries) AtlasLink(lib.name, routeOf(lib))],
+    links: [
+      for (final lib in libraries) AtlasLink(lib.name, routeOf(lib)),
+      if (onEdit != null)
+        AtlasLink(l10n.editNavigationLibraries, '', onEdit: onEdit),
+    ],
     cardsFollowLinks: true,
     load: () async => AtlasPanelData(
       cards: [
@@ -663,7 +670,7 @@ class _AtlasPanelState extends State<AtlasPanel> {
     onFocus: () {
       if (_focusedLink != index) setState(() => _focusedLink = index);
     },
-    onPressed: () => widget.onOpen(link.route, topLevel: true),
+    onPressed: link.onEdit ?? () => widget.onOpen(link.route, topLevel: true),
     builder: (context, focused) => AnimatedContainer(
       duration: const Duration(milliseconds: 120),
       height: 40 * s,
@@ -674,6 +681,11 @@ class _AtlasPanelState extends State<AtlasPanel> {
       ),
       child: Row(
         children: [
+          if (link.onEdit != null) ...[
+            Icon(Icons.settings, size: 18 * s,
+                color: focused ? Colors.black : Colors.white),
+            SizedBox(width: 6 * s),
+          ],
           Expanded(
             child: Text(
               link.label,
@@ -688,7 +700,7 @@ class _AtlasPanelState extends State<AtlasPanel> {
               ),
             ),
           ),
-          if (focused)
+          if (focused && link.onEdit == null)
             Icon(
               Icons.chevron_right_rounded,
               size: 18 * s,
@@ -704,7 +716,7 @@ class _AtlasPanelState extends State<AtlasPanel> {
     return NavFocusable(
       focusNode: primary ? widget.firstFocus : null,
       semanticLabel: link.label,
-      onPressed: () => widget.onOpen(link.route, topLevel: true),
+      onPressed: link.onEdit ?? () => widget.onOpen(link.route, topLevel: true),
       builder: (context, focused) => Container(
         padding: EdgeInsets.fromLTRB(14, 0, primary ? 10 : 14, 0),
         decoration: BoxDecoration(
@@ -716,6 +728,9 @@ class _AtlasPanelState extends State<AtlasPanel> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (link.onEdit != null)
+              Icon(Icons.settings, size: 16,
+                  color: primary || focused ? Colors.black : Colors.white),
             Text(
               link.label,
               style: TextStyle(

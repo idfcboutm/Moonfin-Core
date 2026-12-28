@@ -121,6 +121,7 @@ class BottomNavController extends ChangeNotifier {
         _libraries,
         gates.offers(BottomNavTab.liveTv) && _hasLiveTvLibrary,
         hideLiveTv: kidsMode,
+        hidden: _prefs.get(UserPreferences.hiddenNavigationLibraries),
       );
 
   /// Offered is decided by settings alone, available also needs the data.
@@ -187,6 +188,7 @@ class BottomNavController extends ChangeNotifier {
         _prefs.get(UserPreferences.bottomNavbarTabs),
         _prefs.get(UserPreferences.kidsModeEnabled),
         _prefs.get(UserPreferences.showLibrariesInToolbar),
+    _prefs.get(UserPreferences.hiddenNavigationLibraries),
         _prefs.get(UserPreferences.showFavoritesButton),
         _prefs.get(UserPreferences.showGenresButton),
         _prefs.get(UserPreferences.showLiveTvButton),
