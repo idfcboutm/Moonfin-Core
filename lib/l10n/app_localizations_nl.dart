@@ -3935,6 +3935,17 @@ class AppLocalizationsNl extends AppLocalizations {
       'De afspeelbediening wordt altijd getoond. Alles daaronder kun je bewerken; elk apparaat slaat de eigen keuzes op.';
 
   @override
+  String get detailButtonOrderHint =>
+      'Use the arrows to reorder buttons. On a remote, use left and right. Hidden buttons keep their place.';
+
+  @override
+  String get detailButtonsPerRow => 'Buttons per row';
+
+  @override
+  String get detailButtonsPerRowHint =>
+      'Includes More. A narrow row may fit fewer buttons. Auto uses the current layout.';
+
+  @override
   String get detailButtons => 'Actieknoppen';
 
   @override

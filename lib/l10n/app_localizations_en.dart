@@ -3909,6 +3909,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'Playback controls are always shown. Everything below is up to you, and each kind of device keeps its own list.';
 
   @override
+  String get detailButtonOrderHint =>
+      'Use the arrows to reorder buttons. On a remote, use left and right. Hidden buttons keep their place.';
+
+  @override
+  String get detailButtonsPerRow => 'Buttons per row';
+
+  @override
+  String get detailButtonsPerRowHint =>
+      'Includes More. A narrow row may fit fewer buttons. Auto uses the current layout.';
+
+  @override
   String get detailButtons => 'Action Buttons';
 
   @override
@@ -3917,7 +3928,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get detailButtonsSectionDescription =>
-      'Play is always first and the locked buttons are always shown. Everything else is up to you, and each kind of device keeps its own list.';
+      'Play is always first. Enabled buttons appear only when the action is available for that title. Each device type has its own list.';
 
   @override
   String get actionButtonsOnScreen => 'Action Buttons on Screen';

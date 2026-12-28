@@ -3849,6 +3849,17 @@ class AppLocalizationsJa extends AppLocalizations {
       '再生コントロールは常に表示されます。それ以外の項目は自由に設定でき、デバイスの種類ごとに個別のリストが保存されます。';
 
   @override
+  String get detailButtonOrderHint =>
+      'Use the arrows to reorder buttons. On a remote, use left and right. Hidden buttons keep their place.';
+
+  @override
+  String get detailButtonsPerRow => 'Buttons per row';
+
+  @override
+  String get detailButtonsPerRowHint =>
+      'Includes More. A narrow row may fit fewer buttons. Auto uses the current layout.';
+
+  @override
   String get detailButtons => 'アクションボタン';
 
   @override

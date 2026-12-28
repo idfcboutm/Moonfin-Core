@@ -3848,6 +3848,17 @@ class AppLocalizationsKo extends AppLocalizations {
       '재생 컨트롤은 항상 표시됩니다. 아래 항목은 원하는 대로 설정할 수 있으며, 기기 종류별로 목록이 각각 저장됩니다.';
 
   @override
+  String get detailButtonOrderHint =>
+      'Use the arrows to reorder buttons. On a remote, use left and right. Hidden buttons keep their place.';
+
+  @override
+  String get detailButtonsPerRow => 'Buttons per row';
+
+  @override
+  String get detailButtonsPerRowHint =>
+      'Includes More. A narrow row may fit fewer buttons. Auto uses the current layout.';
+
+  @override
   String get detailButtons => '작업 버튼';
 
   @override

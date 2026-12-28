@@ -1,5 +1,8 @@
 part of '../settings_side_panel.dart';
 
+Future<void> openDetailButtonEditor(BuildContext context) =>
+    SettingsPanel.open(context, const _DetailButtonsScreen());
+
 /// Switches and ordering for the action buttons on the details screen.
 /// Only the buttons this kind of device can draw are listed, and the
 /// arrangement it writes to is the one for this kind of device.
@@ -52,6 +55,17 @@ class _DetailButtonsScreenState extends State<_DetailButtonsScreen> {
             ),
             child: ListView(
               children: [
+                if (PlatformDetection.isTV)
+                  IntPickerPreferenceTile(
+                    preference: UserPreferences.detailButtonsPerRowTv,
+                    icon: Icons.view_week_outlined,
+                    title: l10n.detailButtonsPerRow,
+                    description: l10n.detailButtonsPerRowHint,
+                    options: {
+                      0: l10n.actionButtonsOnScreenAuto,
+                      for (var i = 2; i <= 10; i++) i: '$i',
+                    },
+                  ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
                   child: Text(
@@ -61,10 +75,11 @@ class _DetailButtonsScreenState extends State<_DetailButtonsScreen> {
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                  child: Text(l10n.buttonOrderHint, style: hint),
+                  child: Text(l10n.detailButtonOrderHint, style: hint),
                 ),
                 ButtonLayoutList(
                   layout: detailButtonLayout,
+                  groupHiddenAtEnd: false,
                   entries: [
                     for (final button in DetailButton.values.where(
                       (button) =>
@@ -80,7 +95,6 @@ class _DetailButtonsScreenState extends State<_DetailButtonsScreen> {
                             ? l10n.buttonShownInSyncPlayGroup
                             : null,
                         icon: button.icon,
-                        canHide: button.canHide,
                       ),
                   ],
                 ),

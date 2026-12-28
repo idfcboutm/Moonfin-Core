@@ -4094,6 +4094,17 @@ class AppLocalizationsPl extends AppLocalizations {
       'Sterowanie odtwarzaniem jest zawsze widoczne. Pozostałe przyciski możesz dostosować, a ich układ jest zapisywany osobno dla każdego typu urządzenia.';
 
   @override
+  String get detailButtonOrderHint =>
+      'Use the arrows to reorder buttons. On a remote, use left and right. Hidden buttons keep their place.';
+
+  @override
+  String get detailButtonsPerRow => 'Buttons per row';
+
+  @override
+  String get detailButtonsPerRowHint =>
+      'Includes More. A narrow row may fit fewer buttons. Auto uses the current layout.';
+
+  @override
   String get detailButtons => 'Przyciski akcji';
 
   @override

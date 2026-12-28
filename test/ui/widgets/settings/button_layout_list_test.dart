@@ -51,8 +51,10 @@ void main() {
     ButtonLayout layout,
     List<String> ids, {
     Set<String> pinned = const {},
+    bool groupHiddenAtEnd = true,
   }) => ButtonLayoutList(
     layout: layout,
+    groupHiddenAtEnd: groupHiddenAtEnd,
     entries: [
       for (final id in ids)
         ButtonLayoutEntry(
@@ -184,6 +186,24 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(rowTitles(tester), ['beta', 'gamma', 'alpha']);
+  });
+
+  testWidgets('explicit moves can cross hidden rows in a stable list', (
+    tester,
+  ) async {
+    await prefs().set(layout.hiddenPreference, 'beta');
+    await pumpLists(tester, [
+      listOf(layout, ['alpha', 'beta', 'gamma'], groupHiddenAtEnd: false),
+    ]);
+    expect(rowTitles(tester), ['alpha', 'beta', 'gamma']);
+    await tester.tap(find.byIcon(Icons.keyboard_arrow_down).first);
+    await tester.pumpAndSettle();
+    expect(order(), 'beta,alpha,gamma');
+    expect(hidden(), 'beta');
+    await tester.tap(find.text('beta'));
+    await tester.pumpAndSettle();
+    expect(rowTitles(tester), ['beta', 'alpha', 'gamma']);
+    expect(hidden(), isEmpty);
   });
 
   testWidgets('a shown button cannot move down past a hidden one', (

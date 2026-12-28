@@ -580,6 +580,7 @@ class UserPreferences extends ChangeNotifier {
     'detailButtonOrderMobile',
     'detailButtonOrderTv',
     'detailButtonsMaxVisible',
+    'detailButtonsPerRowTv',
     'detailMetadataOrderDesktop',
     'detailMetadataOrderMobile',
     'detailMetadataOrderTv',
@@ -3763,6 +3764,11 @@ class UserPreferences extends ChangeNotifier {
   );
   static final detailButtonsMaxVisible = Preference(
     key: 'detailButtonsMaxVisible',
+    defaultValue: 0,
+  );
+  // Local to this TV profile. Zero preserves the existing theme/overflow rules.
+  static final detailButtonsPerRowTv = Preference(
+    key: 'detailButtonsPerRowTv',
     defaultValue: 0,
   );
   static final detailMetadataOrderTv = Preference(

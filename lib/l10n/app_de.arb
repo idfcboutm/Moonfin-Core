@@ -9323,6 +9323,9 @@
     "@personalRatingNumeric": {
         "description": "Personal rating style using a numeric score out of ten."
     },
+    "detailButtonOrderHint": "Verschiebe Symbole mit den Pfeilen oder mit Links und Rechts auf der Fernbedienung. Ausgeblendete Symbole behalten ihren Platz.",
+    "detailButtonsPerRow": "Symbole pro Reihe",
+    "detailButtonsPerRowHint": "„Mehr“ zählt mit. Bei wenig Platz passen weniger Symbole in die Reihe. „Auto“ übernimmt das bisherige Layout.",
     "detailButtons": "Aktionsschaltflächen",
     "@detailButtons": {
         "description": "Settings screen for choosing which buttons the details screen shows"
@@ -9331,7 +9334,7 @@
     "@detailButtonsDescription": {
         "description": "Subtitle for the details action buttons settings tile"
     },
-    "detailButtonsSectionDescription": "„Abspielen“ steht immer an erster Stelle, und gesperrte Schaltflächen werden immer angezeigt. Alles andere bestimmst du, und jeder Gerätetyp hat seine eigene Liste.",
+    "detailButtonsSectionDescription": "„Abspielen“ steht immer an erster Stelle. Aktive Symbole erscheinen nur, wenn die Funktion beim jeweiligen Titel verfügbar ist. Jeder Gerätetyp hat eine eigene Liste.",
     "@detailButtonsSectionDescription": {
         "description": "Explains that the play buttons can't be hidden and that the list is per device kind"
     },

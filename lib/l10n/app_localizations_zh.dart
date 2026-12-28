@@ -3819,6 +3819,17 @@ class AppLocalizationsZh extends AppLocalizations {
       '播放控制按钮始终显示。其余项目可自定义，不同设备类型拥有独立配置。';
 
   @override
+  String get detailButtonOrderHint =>
+      'Use the arrows to reorder buttons. On a remote, use left and right. Hidden buttons keep their place.';
+
+  @override
+  String get detailButtonsPerRow => 'Buttons per row';
+
+  @override
+  String get detailButtonsPerRowHint =>
+      'Includes More. A narrow row may fit fewer buttons. Auto uses the current layout.';
+
+  @override
   String get detailButtons => '操作按钮';
 
   @override

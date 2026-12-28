@@ -3962,6 +3962,17 @@ class AppLocalizationsSr extends AppLocalizations {
       'Контроле репродукције су увек приказане. Све остало бирате сами, а свака врста уређаја има сопствену листу.';
 
   @override
+  String get detailButtonOrderHint =>
+      'Use the arrows to reorder buttons. On a remote, use left and right. Hidden buttons keep their place.';
+
+  @override
+  String get detailButtonsPerRow => 'Buttons per row';
+
+  @override
+  String get detailButtonsPerRowHint =>
+      'Includes More. A narrow row may fit fewer buttons. Auto uses the current layout.';
+
+  @override
   String get detailButtons => 'Дугмад за радње';
 
   @override

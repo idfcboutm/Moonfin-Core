@@ -26,7 +26,7 @@ enum DetailButton {
   seerrRequest('seerrRequest'),
   seerrRequest4k('seerrRequest4k'),
   shuffle('shuffle'),
-  restart('restart', canHide: false),
+  restart('restart'),
   audio('audio'),
   subtitles('subtitles'),
   version('version'),
@@ -48,12 +48,9 @@ enum DetailButton {
   addToMyRecordings('addToMyRecordings'),
   admin('admin');
 
-  const DetailButton(this.id, {this.canHide = true});
+  const DetailButton(this.id);
 
   final String id;
-
-  /// A button the row always keeps. It still moves, it just has no switch.
-  final bool canHide;
 
   /// Whether the button means anything for a title that is not in the library.
   /// Everything else needs something to play, mark or download. The 4K slot is

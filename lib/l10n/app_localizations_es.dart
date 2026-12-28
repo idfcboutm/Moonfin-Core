@@ -3948,6 +3948,17 @@ class AppLocalizationsEs extends AppLocalizations {
       'Los controles de reproducción siempre se muestran. Tú decides el resto, y cada tipo de dispositivo guarda su propia lista.';
 
   @override
+  String get detailButtonOrderHint =>
+      'Use the arrows to reorder buttons. On a remote, use left and right. Hidden buttons keep their place.';
+
+  @override
+  String get detailButtonsPerRow => 'Buttons per row';
+
+  @override
+  String get detailButtonsPerRowHint =>
+      'Includes More. A narrow row may fit fewer buttons. Auto uses the current layout.';
+
+  @override
   String get detailButtons => 'Botones de acción';
 
   @override

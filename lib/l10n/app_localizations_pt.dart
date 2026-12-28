@@ -3936,6 +3936,17 @@ class AppLocalizationsPt extends AppLocalizations {
       'Os controles de reprodução são sempre exibidos. Todo o restante fica a seu critério, e cada tipo de dispositivo mantém sua própria lista.';
 
   @override
+  String get detailButtonOrderHint =>
+      'Use the arrows to reorder buttons. On a remote, use left and right. Hidden buttons keep their place.';
+
+  @override
+  String get detailButtonsPerRow => 'Buttons per row';
+
+  @override
+  String get detailButtonsPerRowHint =>
+      'Includes More. A narrow row may fit fewer buttons. Auto uses the current layout.';
+
+  @override
   String get detailButtons => 'Botões de Ação';
 
   @override

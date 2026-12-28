@@ -3961,6 +3961,17 @@ class AppLocalizationsLv extends AppLocalizations {
       'Atskaņošanas vadīklas vienmēr ir redzamas. Viss zemāk esošais ir jūsu ziņā, un katram ierīces tipam ir savs saraksts.';
 
   @override
+  String get detailButtonOrderHint =>
+      'Use the arrows to reorder buttons. On a remote, use left and right. Hidden buttons keep their place.';
+
+  @override
+  String get detailButtonsPerRow => 'Buttons per row';
+
+  @override
+  String get detailButtonsPerRowHint =>
+      'Includes More. A narrow row may fit fewer buttons. Auto uses the current layout.';
+
+  @override
   String get detailButtons => 'Darbību pogas';
 
   @override

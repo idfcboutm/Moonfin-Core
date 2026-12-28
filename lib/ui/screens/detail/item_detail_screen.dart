@@ -53,6 +53,7 @@ import '../../navigation/home_refresh_bus.dart';
 import '../../navigation/app_router.dart';
 import '../../navigation/playback_launcher.dart';
 import 'detail_buttons.dart';
+import '../settings/settings_side_panel.dart' show openDetailButtonEditor;
 import '../../../data/models/upcoming_episode_info.dart';
 import '../../../preference/detail_section_layout.dart';
 import 'detail_episode_images.dart';

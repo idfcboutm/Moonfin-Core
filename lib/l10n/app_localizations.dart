@@ -6865,6 +6865,24 @@ abstract class AppLocalizations {
   /// **'Playback controls are always shown. Everything below is up to you, and each kind of device keeps its own list.'**
   String get osdButtonsSectionDescription;
 
+  /// Reordering buttons in the detail page editor
+  ///
+  /// In en, this message translates to:
+  /// **'Use the arrows to reorder buttons. On a remote, use left and right. Hidden buttons keep their place.'**
+  String get detailButtonOrderHint;
+
+  /// Maximum number of buttons per row on a TV detail page
+  ///
+  /// In en, this message translates to:
+  /// **'Buttons per row'**
+  String get detailButtonsPerRow;
+
+  /// How the TV action button row limit works
+  ///
+  /// In en, this message translates to:
+  /// **'Includes More. A narrow row may fit fewer buttons. Auto uses the current layout.'**
+  String get detailButtonsPerRowHint;
+
   /// Settings screen for choosing which buttons the details screen shows
   ///
   /// In en, this message translates to:
@@ -6880,7 +6898,7 @@ abstract class AppLocalizations {
   /// Explains that the play buttons can't be hidden and that the list is per device kind
   ///
   /// In en, this message translates to:
-  /// **'Play is always first and the locked buttons are always shown. Everything else is up to you, and each kind of device keeps its own list.'**
+  /// **'Play is always first. Enabled buttons appear only when the action is available for that title. Each device type has its own list.'**
   String get detailButtonsSectionDescription;
 
   /// Setting title for choosing how many action buttons are visible before overflowing into More Actions

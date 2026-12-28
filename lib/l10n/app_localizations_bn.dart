@@ -3914,6 +3914,17 @@ class AppLocalizationsBn extends AppLocalizations {
       'প্লেব্যাক কন্ট্রোল সবসময় দেখানো হয়। নিচের সবকিছু আপনার পছন্দমতো সাজাতে পারবেন, এবং প্রতিটি ধরনের ডিভাইসের জন্য আলাদা তালিকা থাকে।';
 
   @override
+  String get detailButtonOrderHint =>
+      'Use the arrows to reorder buttons. On a remote, use left and right. Hidden buttons keep their place.';
+
+  @override
+  String get detailButtonsPerRow => 'Buttons per row';
+
+  @override
+  String get detailButtonsPerRowHint =>
+      'Includes More. A narrow row may fit fewer buttons. Auto uses the current layout.';
+
+  @override
   String get detailButtons => 'অ্যাকশন বাটন';
 
   @override

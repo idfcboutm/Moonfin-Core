@@ -5288,6 +5288,18 @@
     "@osdButtonsSectionDescription": {
         "description": "Explains that transport controls can't be hidden and that the list is per device kind"
     },
+    "detailButtonOrderHint": "Use the arrows to reorder buttons. On a remote, use left and right. Hidden buttons keep their place.",
+    "@detailButtonOrderHint": {
+        "description": "Reordering buttons in the detail page editor"
+    },
+    "detailButtonsPerRow": "Buttons per row",
+    "@detailButtonsPerRow": {
+        "description": "Maximum number of buttons per row on a TV detail page"
+    },
+    "detailButtonsPerRowHint": "Includes More. A narrow row may fit fewer buttons. Auto uses the current layout.",
+    "@detailButtonsPerRowHint": {
+        "description": "How the TV action button row limit works"
+    },
     "detailButtons": "Action Buttons",
     "@detailButtons": {
         "description": "Settings screen for choosing which buttons the details screen shows"
@@ -5296,7 +5308,7 @@
     "@detailButtonsDescription": {
         "description": "Subtitle for the details action buttons settings tile"
     },
-    "detailButtonsSectionDescription": "Play is always first and the locked buttons are always shown. Everything else is up to you, and each kind of device keeps its own list.",
+    "detailButtonsSectionDescription": "Play is always first. Enabled buttons appear only when the action is available for that title. Each device type has its own list.",
     "@detailButtonsSectionDescription": {
         "description": "Explains that the play buttons can't be hidden and that the list is per device kind"
     },

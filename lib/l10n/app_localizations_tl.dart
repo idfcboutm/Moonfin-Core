@@ -3951,6 +3951,17 @@ class AppLocalizationsTl extends AppLocalizations {
       'Palaging ipinapakita ang mga kontrol sa pag-play. Ikaw ang bahala sa lahat ng nasa ibaba, at may sariling listahan ang bawat uri ng device.';
 
   @override
+  String get detailButtonOrderHint =>
+      'Use the arrows to reorder buttons. On a remote, use left and right. Hidden buttons keep their place.';
+
+  @override
+  String get detailButtonsPerRow => 'Buttons per row';
+
+  @override
+  String get detailButtonsPerRowHint =>
+      'Includes More. A narrow row may fit fewer buttons. Auto uses the current layout.';
+
+  @override
   String get detailButtons => 'Mga Action Button';
 
   @override

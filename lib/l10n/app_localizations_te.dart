@@ -3942,6 +3942,17 @@ class AppLocalizationsTe extends AppLocalizations {
       'ప్లేబ్యాక్ కంట్రోల్స్ ఎల్లప్పుడూ కనిపిస్తాయి. కింద ఉన్నవన్నీ మీ ఇష్టం, ప్రతి రకమైన పరికరానికి దాని సొంత జాబితా ఉంటుంది.';
 
   @override
+  String get detailButtonOrderHint =>
+      'Use the arrows to reorder buttons. On a remote, use left and right. Hidden buttons keep their place.';
+
+  @override
+  String get detailButtonsPerRow => 'Buttons per row';
+
+  @override
+  String get detailButtonsPerRowHint =>
+      'Includes More. A narrow row may fit fewer buttons. Auto uses the current layout.';
+
+  @override
   String get detailButtons => 'యాక్షన్ బటన్లు';
 
   @override

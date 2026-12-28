@@ -43,10 +43,12 @@ class ButtonLayoutList extends StatefulWidget {
     super.key,
     required this.layout,
     required this.entries,
+    this.groupHiddenAtEnd = true,
   });
 
   final ButtonLayout layout;
   final List<ButtonLayoutEntry> entries;
+  final bool groupHiddenAtEnd;
 
   @override
   State<ButtonLayoutList> createState() => _ButtonLayoutListState();
@@ -76,15 +78,14 @@ class _ButtonLayoutListState extends State<ButtonLayoutList> {
 
   bool get _reorderable => widget.layout.isReorderable;
 
-  /// The rows as they appear, with the buttons still switched on above the
-  /// rest. Keeping the two apart means arranging only happens among the
-  /// buttons that actually reach the screen. A list that can't be arranged
-  /// stays put, so a row doesn't jump away from the remote that switched it.
-  List<ButtonLayoutEntry> _rows(Set<String> hidden) => _reorderable
-      ? widget.layout
-            .ordered(widget.entries, (entry) => entry.id, _prefs)
-            .sortedEnabledAboveDisabled((entry) => !hidden.contains(entry.id))
-      : widget.entries;
+  bool get _groupHidden => _reorderable && widget.groupHiddenAtEnd;
+
+  List<ButtonLayoutEntry> _rows(Set<String> hidden) {
+    if (!_reorderable) return widget.entries;
+    final ordered = widget.layout.ordered(widget.entries, (e) => e.id, _prefs);
+    if (!_groupHidden) return ordered;
+    return ordered.sortedEnabledAboveDisabled((e) => !hidden.contains(e.id));
+  }
 
   void _setShown(ButtonLayoutEntry entry, bool shown) {
     final ids = _hidden.toList();
@@ -93,11 +94,12 @@ class _ButtonLayoutListState extends State<ButtonLayoutList> {
     } else if (!ids.contains(entry.id)) {
       ids.add(entry.id);
     }
-    unawaited(
-      _prefs
-          .set(widget.layout.hiddenPreference, ids.join(','))
-          .then((_) => _keepUpWith(entry.id, movingUp: shown)),
-    );
+    final saved = _prefs.set(widget.layout.hiddenPreference, ids.join(','));
+    if (_groupHidden) {
+      unawaited(saved.then((_) => _keepUpWith(entry.id, movingUp: shown)));
+    } else {
+      unawaited(saved);
+    }
   }
 
   void _move(List<ButtonLayoutEntry> rows, int from, int to) {
@@ -150,10 +152,8 @@ class _ButtonLayoutListState extends State<ButtonLayoutList> {
   ) {
     final entry = rows[index];
     final isShown = !hidden.contains(entry.id);
-    // A button only moves within its own group, so the arrows stop at the line
-    // between what the row shows and what it leaves out.
-    final groupStart = isShown ? 0 : shownCount;
-    final groupEnd = isShown ? shownCount - 1 : rows.length - 1;
+    final groupStart = _groupHidden && !isShown ? shownCount : 0;
+    final groupEnd = _groupHidden && isShown ? shownCount - 1 : rows.length - 1;
 
     return _ButtonLayoutRow(
       key: ValueKey(entry.id),

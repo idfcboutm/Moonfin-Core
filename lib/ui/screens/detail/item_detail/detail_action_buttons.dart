@@ -1997,10 +1997,11 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
           icon: Icons.shuffle_rounded,
           onPressed: () => _shuffle(context, item),
         ),
-      if (item.type == 'Series' ||
-          (isBoxSet
-              ? !(boxSetAllWatched || boxSetAllUnwatched)
-              : (hasProgress && !isPhoto)))
+      if (shows(DetailButton.restart) &&
+          (item.type == 'Series' ||
+              (isBoxSet
+                  ? !(boxSetAllWatched || boxSetAllUnwatched)
+                  : (hasProgress && !isPhoto))))
         DetailButton.restart: _DetailActionButton(
           label: isBook ? l10n.startOver : l10n.restart,
           icon: Icons.restart_alt,
@@ -2439,6 +2440,11 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
       }).toList();
     }
 
+    final tvLimit =
+        PlatformDetection.isTV && !prefs.get(UserPreferences.kidsModeEnabled)
+        ? prefs.get(UserPreferences.detailButtonsPerRowTv)
+        : 0;
+    final rowLimit = tvLimit >= 2 && tvLimit <= 10 ? tvLimit : null;
     if (widget.nouveauStyle) {
       final orderedSecondary = <(Object, _DetailActionButton)>[
         for (final detailButton in _orderedButtons(prefs)) ...[
@@ -2552,7 +2558,10 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
       final rowContent = NouveauActionButtons(
         primaryAction: nouveauPrimaryAction,
         secondaryActions: secondaryActions,
-        maxVisibleButtons: prefs.get(UserPreferences.detailButtonsMaxVisible),
+        // Nouveau counts actions only, without the overflow button.
+        maxVisibleButtons: rowLimit == null
+            ? prefs.get(UserPreferences.detailButtonsMaxVisible)
+            : rowLimit - 1,
       );
 
       final downloads = seerrItemDownloads(viewModel);
@@ -2590,7 +2599,17 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
     final buttonRunSpacing = compact ? 10.0 : 12.0 * desktopScale;
     final stacked = _stackedLayout(context);
     final rowFit = _rowFit(context, stacked, hasPrimary: primaryAction != null);
-    final maxVisible = _calculateMaxVisibleButtons(context, rowFit);
+    // A user limit includes More. Keep any tighter bound imposed by the
+    // surrounding layout or the measured width of the row.
+    final maxVisible = rowLimit == null
+        ? _calculateMaxVisibleButtons(context, rowFit)
+        : math.max(
+            2,
+            math.min(
+              rowLimit,
+              math.min(rowFit ?? rowLimit, widget.maxVisibleButtonsOverride ?? rowLimit),
+            ),
+          );
     // Only a full line of circles spreads to end flush with Play. A shorter
     // one keeps the usual gap rather than drifting apart.
     double circleSpacing(int circles) =>
@@ -2606,7 +2625,8 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
     final bool isTvSeason = item.type == 'Season';
     final bool isModernMobile = widget.modernStyle && _isCompact(context);
     final storedLimit = prefs.get(UserPreferences.detailButtonsMaxVisible);
-    final prefLimit = widget.capsAll && storedLimit == -1 ? 0 : storedLimit;
+    final prefLimit =
+        rowLimit ?? (widget.capsAll && storedLimit == -1 ? 0 : storedLimit);
     final bool isTwoColumnLayout = usesTwoColumnLayout(
       itemType: item.type,
       isModernMobile: isModernMobile,
@@ -2871,6 +2891,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
         return keyed(button, wired, fNode);
       }).toList();
 
+      final columns = rowLimit == null ? null : maxVisible;
       final normalizedExtraButtons = extraButtons.asMap().entries.map((entry) {
         final index = entry.key;
         final button = entry.value;
@@ -2883,14 +2904,21 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
             widget.onFocusExtra?.call(true);
           },
           onArrowUp: () {
-            if (index == extraButtons.length - 1) {
+            if (columns != null && index >= columns) {
+              _extraFocusNode(index - columns).requestFocus();
+            } else if (columns == null
+                ? index == extraButtons.length - 1
+                : index >= primaryButtons.length) {
               (widget.actionRowRightFocusNode ?? _overflowMoreFocusNode)
                   .requestFocus();
             } else {
               _focusFirstRowButton(index, primaryButtons.length);
             }
           },
-          onArrowDown: widget.downTarget != null ? _focusDownTarget : null,
+          onArrowDown: columns != null &&
+                  (index ~/ columns + 1) * columns < extraButtons.length
+              ? () => _focusSecondRowButton(index + columns, extraButtons.length)
+              : (widget.downTarget != null ? _focusDownTarget : null),
           onArrowLeft: () {
             final step = isRtl ? 1 : -1;
             if (!_focusAdjacent(
@@ -2935,7 +2963,12 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
             : null,
         onArrowDown: _expanded && extraButtons.isNotEmpty
             ? () {
-                _extraFocusNode(extraButtons.length - 1).requestFocus();
+                _focusSecondRowButton(
+                  columns == null
+                      ? extraButtons.length - 1
+                      : primaryButtons.length,
+                  extraButtons.length,
+                );
               }
             : (widget.downTarget != null ? _focusDownTarget : null),
         onArrowLeft: () {
@@ -3087,7 +3120,8 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
                               );
                             },
                           )
-                        : Wrap(
+                        : _extraActionRows(
+                            columns: columns,
                             spacing: circleSpacing(extraButtons.length),
                             runSpacing: buttonRunSpacing,
                             crossAxisAlignment: WrapCrossAlignment.center,
@@ -3128,7 +3162,8 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
               ),
               if (_expanded) ...[
                 SizedBox(height: buttonRunSpacing),
-                Wrap(
+                _extraActionRows(
+                  columns: columns,
                   spacing: buttonSpacing,
                   runSpacing: buttonRunSpacing,
                   crossAxisAlignment: WrapCrossAlignment.start,
@@ -3202,6 +3237,35 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
     return '${m}m';
   }
 
+  Widget _extraActionRows({
+    required int? columns,
+    required double spacing,
+    required double runSpacing,
+    required WrapCrossAlignment crossAxisAlignment,
+    required WrapAlignment alignment,
+    required List<Widget> children,
+  }) {
+    Widget row(List<Widget> buttons) => Wrap(
+      spacing: spacing,
+      runSpacing: runSpacing,
+      crossAxisAlignment: crossAxisAlignment,
+      alignment: alignment,
+      children: buttons,
+    );
+    if (columns == null || children.length <= columns) return row(children);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: alignment == WrapAlignment.center
+          ? CrossAxisAlignment.center
+          : CrossAxisAlignment.start,
+      spacing: runSpacing,
+      children: [
+        for (var start = 0; start < children.length; start += columns)
+          row(children.sublist(start, math.min(start + columns, children.length))),
+      ],
+    );
+  }
+
   Set<DetailAdminAction> _adminActionsFor(AggregatedItem item) =>
       detailAdminActions(
         isAdministrator:
@@ -3225,13 +3289,14 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
     }
   }
 
-  void _showAdminDialog(BuildContext context, AggregatedItem item) {
+  Future<void> _showAdminDialog(BuildContext context, AggregatedItem item) async {
     final l10n = AppLocalizations.of(context);
     final actions = _adminActionsFor(item);
-    showDialog(
+    final editButtons = await showDialog<bool>(
       context: context,
       builder: (dialogCtx) {
         return AlertDialog(
+          scrollable: true,
           backgroundColor: const Color(0xFF1E1E24),
           title: Text(
             l10n.adminControls,
@@ -3243,6 +3308,45 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (PlatformDetection.isTV)
+                Focus(
+                  autofocus: true,
+                  onKeyEvent: (_, event) {
+                    if (!isActivateKey(event)) return KeyEventResult.ignored;
+                    Navigator.of(dialogCtx).pop(true);
+                    return KeyEventResult.handled;
+                  },
+                  child: Builder(
+                    builder: (buttonCtx) => InkWell(
+                      canRequestFocus: false,
+                      onTap: () => Navigator.of(dialogCtx).pop(true),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 12,
+                          horizontal: 16,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Focus.of(buttonCtx).hasFocus
+                              ? Colors.white12
+                              : Colors.transparent,
+                          borderRadius: AppRadius.circular(8),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.tune, color: Colors.white70),
+                            const SizedBox(width: 12),
+                            Flexible(
+                              child: Text(
+                                '${l10n.edit} · ${l10n.detailButtons}',
+                                style: const TextStyle(color: Colors.white),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               if (actions.contains(DetailAdminAction.identify))
                 Focus(
                   onKeyEvent: (_, event) {
@@ -3453,6 +3557,19 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
         );
       },
     );
+    if (editButtons != true || !context.mounted) return;
+    await openDetailButtonEditor(context);
+    if (!mounted) return;
+    setState(() {});
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final admin = _nodeByAction[DetailButton.admin];
+      if (admin?.context?.mounted == true) {
+        admin!.requestFocus();
+      } else {
+        _tvPlayFocusNode.requestFocus();
+      }
+    });
   }
 
   Future<void> _confirmDeleteItem(
@@ -6191,8 +6308,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
     final hidden = prefs.get(UserPreferences.kidsModeEnabled)
         ? const <String>{}
         : detailButtonLayout.hidden(prefs);
-    return (button) =>
-        button.isOffered && (!button.canHide || !hidden.contains(button.id));
+    return (button) => button.isOffered && !hidden.contains(button.id);
   }
 
   /// The audio, subtitle and version pickers with what each is set to, for a

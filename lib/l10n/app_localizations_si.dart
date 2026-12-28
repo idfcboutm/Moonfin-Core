@@ -3922,6 +3922,17 @@ class AppLocalizationsSi extends AppLocalizations {
       'පසුධාවන පාලන සැමවිටම පෙන්වයි. පහත අනෙකුත් සියල්ල ඔබේ කැමැත්ත පරිදි සැකසිය හැකි අතර, සෑම උපාංග වර්ගයකටම තමන්ගේම ලැයිස්තුවක් ඇත.';
 
   @override
+  String get detailButtonOrderHint =>
+      'Use the arrows to reorder buttons. On a remote, use left and right. Hidden buttons keep their place.';
+
+  @override
+  String get detailButtonsPerRow => 'Buttons per row';
+
+  @override
+  String get detailButtonsPerRowHint =>
+      'Includes More. A narrow row may fit fewer buttons. Auto uses the current layout.';
+
+  @override
   String get detailButtons => 'ක්රියා බොත්තම්';
 
   @override

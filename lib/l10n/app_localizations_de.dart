@@ -4010,6 +4010,17 @@ class AppLocalizationsDe extends AppLocalizations {
       'Die Wiedergabesteuerung wird immer angezeigt. Alles darunter bestimmst du, und jeder Gerätetyp hat seine eigene Liste.';
 
   @override
+  String get detailButtonOrderHint =>
+      'Verschiebe Symbole mit den Pfeilen oder mit Links und Rechts auf der Fernbedienung. Ausgeblendete Symbole behalten ihren Platz.';
+
+  @override
+  String get detailButtonsPerRow => 'Symbole pro Reihe';
+
+  @override
+  String get detailButtonsPerRowHint =>
+      '„Mehr“ zählt mit. Bei wenig Platz passen weniger Symbole in die Reihe. „Auto“ übernimmt das bisherige Layout.';
+
+  @override
   String get detailButtons => 'Aktionsschaltflächen';
 
   @override
@@ -4018,7 +4029,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get detailButtonsSectionDescription =>
-      '„Abspielen“ steht immer an erster Stelle, und gesperrte Schaltflächen werden immer angezeigt. Alles andere bestimmst du, und jeder Gerätetyp hat seine eigene Liste.';
+      '„Abspielen“ steht immer an erster Stelle. Aktive Symbole erscheinen nur, wenn die Funktion beim jeweiligen Titel verfügbar ist. Jeder Gerätetyp hat eine eigene Liste.';
 
   @override
   String get actionButtonsOnScreen => 'Aktionsschaltflächen auf dem Bildschirm';

@@ -3922,6 +3922,17 @@ class AppLocalizationsNb extends AppLocalizations {
       'Avspillingskontrollene vises alltid. Alt nedenfor bestemmer du selv, og hver enhetstype har sin egen liste.';
 
   @override
+  String get detailButtonOrderHint =>
+      'Use the arrows to reorder buttons. On a remote, use left and right. Hidden buttons keep their place.';
+
+  @override
+  String get detailButtonsPerRow => 'Buttons per row';
+
+  @override
+  String get detailButtonsPerRowHint =>
+      'Includes More. A narrow row may fit fewer buttons. Auto uses the current layout.';
+
+  @override
   String get detailButtons => 'Handlingsknapper';
 
   @override

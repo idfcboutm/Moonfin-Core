@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:moonfin/auth/models/user.dart';
 import 'package:moonfin/auth/repositories/user_repository.dart';
 import 'package:moonfin/data/models/aggregated_item.dart';
 import 'package:moonfin/data/repositories/offline_repository.dart';
@@ -58,6 +59,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final store = PreferenceStore();
     await store.init();
+    GetIt.instance.registerSingleton<PreferenceStore>(store);
     GetIt.instance.registerSingleton<UserPreferences>(UserPreferences(store));
 
     final sync = _Sync();
@@ -94,6 +96,7 @@ void main() {
     int? buttonLimit,
     bool hostNodes = false,
     double? rowWidth,
+    Future<void> Function()? checkEditor,
   }) async {
     // The Modern page hands in its own nodes for the row's right end and the
     // first button of the second line.
@@ -185,6 +188,10 @@ void main() {
     // Let the page hand its initial focus to Play first.
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump(const Duration(milliseconds: 100));
+    if (checkEditor != null) {
+      await checkEditor();
+      return;
+    }
     expect(find.byIcon(Icons.restart_alt), findsOneWidget);
     // A short row folds Watched into the second line behind More.
     expect(
@@ -228,6 +235,105 @@ void main() {
     await tester.pump();
     expect(FocusManager.instance.primaryFocus, same(watchedNode));
   }
+
+  testWidgets('TV admin edits the row limit and navigates extra rows', (
+    tester,
+  ) async {
+    final users = GetIt.instance<UserRepository>();
+    when(() => users.currentUser).thenReturn(
+      PrivateUser(
+        id: 'admin',
+        name: 'Admin',
+        serverId: 'server-1',
+        accessToken: '',
+        lastUsed: DateTime(2026),
+        isAdministrator: true,
+      ),
+    );
+    final prefs = GetIt.instance<UserPreferences>();
+    await run(
+      tester,
+      modernStyle: true,
+      checkEditor: () async {
+        await tester.tap(find.byIcon(Icons.settings));
+        await tester.pumpAndSettle();
+        expect(find.text('Edit · Action Buttons'), findsOneWidget);
+        await tester.sendKeyEvent(LogicalKeyboardKey.select);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Buttons per row'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('2').last);
+        await tester.pumpAndSettle();
+        expect(prefs.get(UserPreferences.detailButtonsPerRowTv), 2);
+        final restartLabel = find.text('Restart');
+        await tester.ensureVisible(restartLabel);
+        await tester.pumpAndSettle();
+        final restartRow = find.ancestor(
+          of: restartLabel,
+          matching: find.byType(ListTile),
+        );
+        Focus.of(tester.element(restartRow)).requestFocus();
+        await tester.pumpAndSettle();
+        final position = tester.getCenter(restartLabel);
+        final focus = FocusManager.instance.primaryFocus;
+        await tester.sendKeyEvent(LogicalKeyboardKey.select);
+        await tester.pumpAndSettle();
+        expect(
+          prefs.get(UserPreferences.hiddenDetailButtonsTv),
+          contains('restart'),
+        );
+        expect(tester.getCenter(restartLabel), position);
+        expect(FocusManager.instance.primaryFocus, same(focus));
+        await tester.sendKeyEvent(LogicalKeyboardKey.select);
+        await tester.pumpAndSettle();
+        expect(
+          prefs.get(UserPreferences.hiddenDetailButtonsTv),
+          isNot(contains('restart')),
+        );
+        expect(tester.getCenter(restartLabel), position);
+        expect(FocusManager.instance.primaryFocus, same(focus));
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.text('Buttons per row'), findsNothing);
+        await tester.tap(find.byIcon(Icons.expand_more));
+        await tester.pumpAndSettle();
+        final restart = find.byIcon(Icons.restart_alt);
+        final watched = find.byIcon(Icons.check_circle_outline);
+        final admin = find.byIcon(Icons.settings);
+        expect(tester.getCenter(restart).dy, tester.getCenter(watched).dy);
+        expect(
+          tester.getCenter(admin).dy,
+          greaterThan(tester.getCenter(watched).dy),
+        );
+        Focus.of(tester.element(restart)).requestFocus();
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pumpAndSettle();
+        expect(Focus.of(tester.element(restart)).hasFocus, isFalse);
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+        await tester.pumpAndSettle();
+        expect(Focus.of(tester.element(restart)).hasFocus, isTrue);
+      },
+    );
+  });
+
+  testWidgets('a hidden Restart stays off even with playback progress', (
+    tester,
+  ) async {
+    PlatformDetection.setInterfaceLayout(InterfaceLayout.tv);
+    await GetIt.instance<UserPreferences>().set(
+      UserPreferences.hiddenDetailButtonsTv,
+      'restart',
+    );
+    await run(
+      tester,
+      modernStyle: true,
+      checkEditor: () async {
+        expect(find.byIcon(Icons.restart_alt), findsNothing);
+        expect(find.byIcon(Icons.play_arrow), findsOneWidget);
+      },
+    );
+  });
 
   testWidgets('focus stays on Watched when Restart leaves the row', (
     tester,
