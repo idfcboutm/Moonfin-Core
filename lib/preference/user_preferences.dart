@@ -950,6 +950,8 @@ class UserPreferences extends ChangeNotifier {
     'mediaBarShowRatingLabels',
     'mediaBarShowRatingBadges',
     'home_sections_config',
+    'home_sections_v2',
+    'home_styles_before_v2',
     'pref_audio_display_latest',
     'pref_audio_display_last_played',
     'pref_audio_display_favorites',
@@ -1065,6 +1067,9 @@ class UserPreferences extends ChangeNotifier {
   T get<T>(Preference<T> pref) {
     if (_isScopedPreference(pref)) {
       final scoped = _scopedPreference(pref);
+      if (scoped != null && pref.key == homeSectionsJson.key) {
+        return _combinedLayout(scoped as Preference<String>) as T;
+      }
       if (scoped != null &&
           pref.key == themeMediaBarLayout.key &&
           !_store.containsKey(scoped.key)) {
@@ -1122,6 +1127,9 @@ class UserPreferences extends ChangeNotifier {
     if (_isScopedPreference(pref)) {
       final scoped = _scopedPreference(pref);
       if (scoped != null) {
+        if (pref.key == homeSectionsJson.key) {
+          _combinedLayout(scoped as Preference<String>);
+        }
         await _store.set(scoped, value);
       } else {
         await _store.set(pref, value);
@@ -4189,8 +4197,16 @@ class UserPreferences extends ChangeNotifier {
     defaultValue: '',
   );
 
-  static final homeSectionsJson = Preference(
+  static final legacySections = Preference(
     key: 'home_sections_config',
+    defaultValue: '',
+  );
+  static final _originalStyles = Preference(
+    key: 'home_styles_before_v2',
+    defaultValue: '',
+  );
+  static final homeSectionsJson = Preference(
+    key: 'home_sections_v2',
     defaultValue: '',
   );
 
@@ -4486,6 +4502,47 @@ class UserPreferences extends ChangeNotifier {
     values: RecentlyReleasedSeriesType.values,
   );
 
+  // Keep the original sections intact. The scoped v2 key is the migration
+  // marker. PreferenceStore updates its memory synchronously, including on
+  // the first frame after switching to an account not active at launch.
+  String _combinedLayout(Preference<String> key) {
+    if (_store.containsKey(key.key)) return _store.get(key);
+    final old = HomeSectionConfig.fromJsonString(get(legacySections), legacy: true).toList()
+      ..sort((a, b) => a.order.compareTo(b.order));
+    final discover = SeerrRowConfig.fromJsonString(
+      _store.getString('seerr_rows_config_$_scopedUserId') ?? '',
+    );
+    final layout = HomeSectionConfig.toJsonString(HomeSectionConfig.migrate(
+      old, discover: {for (final row in discover) row.type: row.enabled},
+    ));
+    final styles = getEffectivePreference(_originalStyles);
+    if (!_store.containsKey(styles.key)) {
+      unawaited(_store.set(styles, homeRowsSettings.encode()));
+    }
+    unawaited(_store.set(key, layout));
+    return layout;
+  }
+
+  bool get canRestoreHome => containsPreference(_originalStyles, scopedOnly: true);
+
+  Future<void> restoreHome() async {
+    if (!canRestoreHome) return;
+    final old = HomeSectionConfig.fromJsonString(get(legacySections), legacy: true).toList()
+      ..sort((a, b) => a.order.compareTo(b.order));
+    final sections = getEffectivePreference(homeSectionsJson);
+    final styles = getEffectivePreference(homeRows);
+    final original = get(_originalStyles);
+    await batchNotifications(() async {
+      await _store.set(sections, HomeSectionConfig.toJsonString(
+        HomeSectionConfig.migrate(old, restore: true),
+      ));
+      if (HomeRowsSettings.decode(original) != null) {
+        await _store.set(styles, original);
+      }
+      notifyListeners();
+    });
+  }
+
   String? _parsedHomeSectionsJson;
   List<HomeSectionConfig> _parsedHomeSections = const [];
 
@@ -4536,6 +4593,8 @@ class UserPreferences extends ChangeNotifier {
   /// they're set apart from this mode.
   static const _kidsModeAllowedSections = <HomeSectionType>{
     HomeSectionType.latestMedia,
+    HomeSectionType.latestMovies,
+    HomeSectionType.latestSeries,
     HomeSectionType.resume,
     HomeSectionType.nextUp,
   };

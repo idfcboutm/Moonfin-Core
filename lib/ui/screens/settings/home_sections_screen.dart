@@ -4,6 +4,8 @@ import 'dart:convert';
 
 import 'package:animated_reorderable_list/animated_reorderable_list.dart';
 import 'package:flutter/material.dart';
+
+import '../../util/home_row_title_localizer.dart';
 import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 import 'package:moonfin_design/moonfin_design.dart';
@@ -3519,6 +3521,14 @@ String homeSectionTypeLabel(HomeSectionType type, AppLocalizations l10n) =>
     switch (type) {
       HomeSectionType.mediaBar => l10n.mediaBar,
       HomeSectionType.latestMedia => l10n.latestMedia,
+      HomeSectionType.latestMovies => l10n.latestLibraryName(l10n.movies),
+      HomeSectionType.latestSeries => l10n.latestLibraryName(l10n.series),
+      HomeSectionType.tasterrRecommended ||
+      HomeSectionType.tasterrWatched ||
+      HomeSectionType.tasterrSimilar ||
+      HomeSectionType.tasterrUnexpected ||
+      HomeSectionType.tasterrMovies ||
+      HomeSectionType.tasterrTv => localizeSeerrRowTitle(type.seerrRowType!, l10n),
       HomeSectionType.recentlyReleased => l10n.recentlyReleased,
       HomeSectionType.libraryTilesSmall => l10n.myMedia,
       HomeSectionType.libraryButtons => l10n.myMediaSmall,

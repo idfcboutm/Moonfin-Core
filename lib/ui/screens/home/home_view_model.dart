@@ -607,11 +607,18 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
         }
       }
 
+      // Movies, series and the other libraries share one request per refresh.
+      Future<List<HomeRow>>? latest;
       Future<void> loadConfigItem(HomeSectionConfig cfg) async {
         List<HomeRow> sectionRows;
         var failed = false;
         try {
-          sectionRows = await _loadConfig(cfg, forceRefresh: forceRefresh);
+          sectionRows = switch (cfg.type) {
+            HomeSectionType.latestMedia || HomeSectionType.latestMovies ||
+            HomeSectionType.latestSeries => (await (latest ??= _latestRows()))
+                .where((r) => latestSection(r) == cfg.type).toList(),
+            _ => await _loadConfig(cfg, forceRefresh: forceRefresh),
+          };
         } catch (e) {
           failed = true;
           debugPrint('[Home] Failed to load section $cfg: $e');
@@ -875,6 +882,20 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
     return configs.firstWhereOrNull((c) => _rowBelongsToConfig(row, c));
   }
 
+  /// Keep whole libraries (including mixed ones) and their paging ids intact.
+  static HomeSectionType latestSection(HomeRow row) {
+    if (row.isLoading) return switch (row.id) {
+      'latest_movies' => HomeSectionType.latestMovies,
+      'latest_series' => HomeSectionType.latestSeries,
+      _ => HomeSectionType.latestMedia,
+    };
+    return switch (row.items.firstOrNull?.type) {
+      'Movie' => HomeSectionType.latestMovies,
+      'Episode' || 'Series' || 'Season' => HomeSectionType.latestSeries,
+      _ => HomeSectionType.latestMedia,
+    };
+  }
+
   static bool _rowBelongsToConfig(HomeRow row, HomeSectionConfig cfg) {
     if (cfg.isPluginDynamic) {
       return row.id == cfg.stableId;
@@ -909,7 +930,10 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
         return row.rowType == HomeRowType.resumeAudio;
       case HomeSectionType.nextUp:
         return row.rowType == HomeRowType.nextUp;
+      case HomeSectionType.latestMovies:
+      case HomeSectionType.latestSeries:
       case HomeSectionType.latestMedia:
+        if (latestSection(row) != cfg.type) return false;
         // Only claim rows that belong to the built-in latest-media section.
         // Plugin-dynamic rows (per-collection, per-playlist, etc.) have IDs
         // starting with 'pluginDynamic:' and must NOT be claimed here.
@@ -960,6 +984,13 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
         return row.rowType == HomeRowType.liveTvOnNow && row.id == 'onNow';
       case HomeSectionType.activeRecordings:
         return row.rowType == HomeRowType.activeRecordings;
+      case HomeSectionType.tasterrRecommended ||
+          HomeSectionType.tasterrWatched ||
+          HomeSectionType.tasterrSimilar ||
+          HomeSectionType.tasterrUnexpected ||
+          HomeSectionType.tasterrMovies ||
+          HomeSectionType.tasterrTv:
+        return row.id == SeerrRowLoader.rowIdFor(cfg.type.seerrRowType!);
       case HomeSectionType.seerrShortcuts:
         return row.id == 'seerr_shortcuts';
       case HomeSectionType.seerrRecentRequests:
@@ -1430,6 +1461,9 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
           HomeSectionType.tmdbAppleTv ||
           HomeSectionType.tmdbParamountPlus:
         return {type.serializedName};
+      case HomeSectionType.latestMovies:
+      case HomeSectionType.latestSeries:
+        return {type.serializedName};
       case HomeSectionType.latestMedia:
         return const {'latestMedia'};
       case HomeSectionType.recentlyReleased:
@@ -1476,6 +1510,13 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
         return const {'studios'};
       case HomeSectionType.activeRecordings:
         return const {'activeRecordings'};
+      case HomeSectionType.tasterrRecommended ||
+          HomeSectionType.tasterrWatched ||
+          HomeSectionType.tasterrSimilar ||
+          HomeSectionType.tasterrUnexpected ||
+          HomeSectionType.tasterrMovies ||
+          HomeSectionType.tasterrTv:
+        return {type.serializedName};
       case HomeSectionType.seerrShortcuts:
         return const {'seerrShortcuts'};
       case HomeSectionType.seerrRecentRequests:
@@ -1655,10 +1696,10 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
             ? await _multiServerRepo.getAggregatedNextUp()
             : await _dataSource.loadNextUp(_serverId);
         return [row.copyWith(items: _prefs.filterNextUp(row.items))];
+      case HomeSectionType.latestMovies:
+      case HomeSectionType.latestSeries:
       case HomeSectionType.latestMedia:
-        return _multiServerEnabled
-            ? await _multiServerRepo.getAggregatedLatestMediaRows()
-            : _loadLatestMediaRows();
+        return (await _latestRows()).where((r) => latestSection(r) == section).toList();
       case HomeSectionType.playlists:
         final playlistsSortBy = sortBy(UserPreferences.playlistsRowSortBy);
         final playlistsSortOrder = sortOrder(
@@ -1856,6 +1897,13 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
       case HomeSectionType.mediaBar:
         _mediaBarViewModel.load();
         return [];
+      case HomeSectionType.tasterrRecommended ||
+          HomeSectionType.tasterrWatched ||
+          HomeSectionType.tasterrSimilar ||
+          HomeSectionType.tasterrUnexpected ||
+          HomeSectionType.tasterrMovies ||
+          HomeSectionType.tasterrTv:
+        return const [];
       case HomeSectionType.seerrShortcuts ||
           HomeSectionType.seerrRecentRequests ||
           HomeSectionType.seerrWatchlist ||
@@ -1952,6 +2000,10 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
         return [];
     }
   }
+
+  Future<List<HomeRow>> _latestRows() => _multiServerEnabled
+      ? _multiServerRepo.getAggregatedLatestMediaRows()
+      : _loadLatestMediaRows();
 
   Future<List<HomeRow>> _loadLatestMediaRows() {
     return _loadRecentRows(
@@ -2182,6 +2234,16 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
           rowType: HomeRowType.nextUp,
           isLoading: true,
         );
+      case HomeSectionType.latestMovies:
+      case HomeSectionType.latestSeries:
+        return HomeRow(
+          id: section.serializedName,
+          title: l10n.latestLibraryName(
+            section == HomeSectionType.latestMovies ? l10n.movies : l10n.series,
+          ),
+          rowType: HomeRowType.latestMedia,
+          isLoading: true,
+        );
       case HomeSectionType.latestMedia:
         return HomeRow(
           id: 'latestMedia',
@@ -2318,6 +2380,13 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
           rowType: HomeRowType.pluginDynamic,
           isLoading: true,
         );
+      case HomeSectionType.tasterrRecommended ||
+          HomeSectionType.tasterrWatched ||
+          HomeSectionType.tasterrSimilar ||
+          HomeSectionType.tasterrUnexpected ||
+          HomeSectionType.tasterrMovies ||
+          HomeSectionType.tasterrTv:
+        return null;
       case HomeSectionType.seerrShortcuts:
         return _seerrRows.shortcutsRow(l10n);
       case HomeSectionType.seerrTrending:

@@ -131,7 +131,7 @@ class SettingsPreviewController extends ChangeNotifier {
     'pref_display_studios_rows': SettingsPreviewScene.home,
     'pref_studios_row_sort_by': SettingsPreviewScene.home,
     'pref_studios_row_sort_order': SettingsPreviewScene.home,
-    'home_sections_config': SettingsPreviewScene.home,
+    'home_sections_v2': SettingsPreviewScene.home,
     'pref_merge_continue_watching_next_up': SettingsPreviewScene.home,
     'pref_merge_recent_rows_by_type': SettingsPreviewScene.home,
     'pref_next_up_max_days': SettingsPreviewScene.home,

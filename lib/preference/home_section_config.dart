@@ -188,7 +188,7 @@ class HomeSectionConfig {
   bool get isBuiltin => kind == HomeSectionKind.builtin;
   bool get isPluginDynamic => kind == HomeSectionKind.pluginDynamic;
 
-  static List<HomeSectionConfig> defaults() => const [
+  static List<HomeSectionConfig> legacyDefaults() => const [
     HomeSectionConfig(
       type: HomeSectionType.libraryTilesSmall,
       enabled: true,
@@ -408,14 +408,102 @@ class HomeSectionConfig {
     ),
   ];
 
+  static const _leading = [
+    HomeSectionType.resume,
+    HomeSectionType.tasterrRecommended,
+    HomeSectionType.latestMovies,
+    HomeSectionType.seerrTrending,
+    HomeSectionType.tasterrWatched,
+    HomeSectionType.latestSeries,
+    HomeSectionType.seerrPopularMovies,
+    HomeSectionType.tasterrUnexpected,
+    HomeSectionType.seerrPopularSeries,
+    HomeSectionType.tasterrMovies,
+    HomeSectionType.seerrMovieGenres,
+    HomeSectionType.tasterrTv,
+    HomeSectionType.seerrSeriesGenres,
+    HomeSectionType.tasterrSimilar,
+    HomeSectionType.seerrStudios,
+    HomeSectionType.seerrNetworks,
+    HomeSectionType.seerrShortcuts,
+  ];
+
+  static List<HomeSectionConfig> numbered(Iterable<HomeSectionConfig> rows) =>
+      [for (final (i, row) in rows.indexed) row.copyWith(order: i)];
+
+  static List<HomeSectionConfig> defaults() => migrate(legacyDefaults());
+
+  /// Split the old Latest slot once. Existing library and plugin rows retain
+  /// their visibility. An untouched, all-off Seerr block was the old default.
+  static List<HomeSectionConfig> migrate(
+    List<HomeSectionConfig> previous, {
+    Map<SeerrRowType, bool> discover = const {},
+    bool restore = false,
+  }) {
+    final old = {for (final row in previous) row.stableId: row};
+    final hasSelections = previous.any(
+      (row) => row.type.seerrRowType != null && row.enabled,
+    );
+    final latest = previous.where((r) => r.type == HomeSectionType.latestMedia)
+        .firstOrNull?.enabled ?? true;
+    final rows = <String, HomeSectionConfig>{};
+    void add(HomeSectionConfig row) {
+      final original = old[row.stableId];
+      var enabled = original?.enabled ?? row.enabled;
+      final source = row.type.seerrRowType;
+      if (source != null) {
+        enabled = restore ? original?.enabled ?? false
+            : hasSelections && original != null ? original.enabled
+            : discover[source] ?? true;
+      } else if (row.type == HomeSectionType.latestMovies ||
+          row.type == HomeSectionType.latestSeries) {
+        enabled = latest;
+      }
+      rows.putIfAbsent(row.stableId, () => row.copyWith(enabled: enabled));
+    }
+
+    if (!restore) {
+      for (final type in _leading) {
+        add(HomeSectionConfig(type: type));
+      }
+    }
+    for (final row in previous) {
+      add(row);
+      if (restore && row.type == HomeSectionType.latestMedia) {
+        add(const HomeSectionConfig(type: HomeSectionType.latestMovies));
+        add(const HomeSectionConfig(type: HomeSectionType.latestSeries));
+      }
+    }
+    for (final type in SeerrRowType.values) {
+      add(HomeSectionConfig(type: type.homeSectionType));
+    }
+    return numbered(rows.values);
+  }
+
+  /// A legacy sync doesn't carry disabled positions or the new row types.
+  /// Preserve the slots known only to this client when updating the others.
+  static List<HomeSectionConfig> mergeLegacy(
+    List<HomeSectionConfig> local, List<HomeSectionConfig> incoming,
+  ) {
+    final byId = {for (final row in incoming) row.stableId: row};
+    return numbered([
+      for (final row in local)
+        if (byId.remove(row.stableId) case final updated?)
+          row.copyWith(enabled: updated.enabled)
+        else
+          row,
+      ...byId.values,
+    ]);
+  }
+
   static bool isSupportedJson(Map<String, dynamic> json) {
     if (json['kind'] != HomeSectionKind.pluginDynamic.serializedName) return true;
     final source = json['pluginSource'] as String?;
     return HomeSectionPluginSource.values.any((s) => s.serializedName == source);
   }
 
-  static List<HomeSectionConfig> fromJsonString(String jsonString) {
-    if (jsonString.isEmpty) return defaults();
+  static List<HomeSectionConfig> fromJsonString(String jsonString, {bool legacy = false}) {
+    if (jsonString.isEmpty) return legacy ? legacyDefaults() : defaults();
     try {
       final list = jsonDecode(jsonString) as List;
       final parsed = <HomeSectionConfig>[];
@@ -428,9 +516,9 @@ class HomeSectionConfig {
           parsed.add(cfg);
         }
       }
-      return _appendMissingBuiltins(parsed);
+      return _appendMissingBuiltins(parsed, legacy ? legacyDefaults() : defaults());
     } catch (_) {
-      return defaults();
+      return legacy ? legacyDefaults() : defaults();
     }
   }
 
@@ -439,7 +527,7 @@ class HomeSectionConfig {
   /// keep their default enabled state and go at the end to keep the user's
   /// existing order.
   static List<HomeSectionConfig> _appendMissingBuiltins(
-    List<HomeSectionConfig> parsed,
+    List<HomeSectionConfig> parsed, List<HomeSectionConfig> catalog,
   ) {
     final presentTypes = parsed
         .where((c) => c.isBuiltin)
@@ -447,7 +535,7 @@ class HomeSectionConfig {
         .toSet();
     final merged = List<HomeSectionConfig>.of(parsed);
     var order = parsed.fold<int>(-1, (m, c) => c.order > m ? c.order : m) + 1;
-    for (final def in defaults()) {
+    for (final def in catalog) {
       if (def.isBuiltin && !presentTypes.contains(def.type)) {
         merged.add(def.copyWith(order: order++));
       }

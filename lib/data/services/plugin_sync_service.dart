@@ -2085,6 +2085,9 @@ class PluginSyncService extends ChangeNotifier {
   Future<void> _applyServerSettingsUnbatched(
     Map<String, dynamic> resolved,
   ) async {
+    final scope = _prefs.activeProfileScopeSuffix();
+    final before = _prefs.homeSectionsConfig;
+    bool changedAccount() => scope != _prefs.activeProfileScopeSuffix();
     final serverId = (_store.getString('pref_last_server_id') ?? '').trim();
     if (serverId.isNotEmpty) {
       // When the server profile carries no API key, keep the locally stored
@@ -2120,6 +2123,7 @@ class PluginSyncService extends ChangeNotifier {
     _applyMediaBarContentType(resolved);
     _applyHomeRowImageTypes(resolved);
     await _applyHomeRows(resolved);
+    if (changedAccount()) return;
     _applyRatingSources(
       resolved,
       'mdblistRatingSources',
@@ -2150,10 +2154,15 @@ class PluginSyncService extends ChangeNotifier {
             HomeSectionConfig.fromJson(Map<String, dynamic>.from(e)),
       ];
       if (parsed.isNotEmpty) {
+        parsed.removeWhere((c) => c.isBuiltin && c.type == prefs.HomeSectionType.none);
+        final unified = parsed.any((c) => c.type.seerrRowType?.isTasterr == true);
         parsed.sort((a, b) => a.order.compareTo(b.order));
         final sections = <HomeSectionConfig>[];
         var order = 0;
+        final seen = <String>{};
         for (final c in parsed) {
+          if (!seen.add(c.stableId)) continue;
+          if (changedAccount()) return;
           sections.add(c.copyWith(order: order++));
           // External list and calendar rows are also gated by their own toggle, so
           // flip it to match the layout moonbase pushed or the row stays hidden.
@@ -2194,8 +2203,16 @@ class PluginSyncService extends ChangeNotifier {
         }
         _appendDisabledBuiltinSections(sections, order);
         await _raiseSinceYouWatchedRowCount(sections);
-        await _prefs.setHomeSectionsConfig(sections);
-        await _syncSeerrHomeRowsWithSections(sections);
+        if (changedAccount()) return;
+        // Never let an older client move hidden or unsupported slots.
+        await _prefs.setHomeSectionsConfig(unified || scope == null
+            ? sections
+            : HomeSectionConfig.mergeLegacy(before, [
+                for (final c in sections)
+                  if (c.type != prefs.HomeSectionType.latestMovies &&
+                      c.type != prefs.HomeSectionType.latestSeries &&
+                      c.type.seerrRowType == null) c,
+              ]));
         appliedHomeSections = true;
       }
     }
@@ -2268,8 +2285,14 @@ class PluginSyncService extends ChangeNotifier {
           for (final entry in pluginEntries) {
             sections.add(entry.copyWith(order: order++));
           }
-          await _prefs.setHomeSectionsConfig(sections);
-          await _syncSeerrHomeRowsWithSections(sections);
+          if (changedAccount()) return;
+          await _prefs.setHomeSectionsConfig(scope == null ? sections :
+              HomeSectionConfig.mergeLegacy(before, [
+                for (final c in sections)
+                  if (c.type != prefs.HomeSectionType.latestMovies &&
+                      c.type != prefs.HomeSectionType.latestSeries &&
+                      c.type.seerrRowType == null) c,
+              ]));
         }
       }
     }
@@ -2304,6 +2327,10 @@ class PluginSyncService extends ChangeNotifier {
   Future<void> _applyFallbackHomeRows({
     List<HomeSectionConfig> preserve = const [],
   }) async {
+    if (_prefs.activeProfileScopeSuffix() != null) {
+      // No server layout. Keep this account's layout, including its backup.
+      return;
+    }
     const fallbackEnabled = <prefs.HomeSectionType>[
       prefs.HomeSectionType.resume,
       prefs.HomeSectionType.nextUp,
@@ -2369,7 +2396,7 @@ class PluginSyncService extends ChangeNotifier {
     }
 
     await _prefs.setHomeSectionsConfig(sections);
-    await _syncSeerrHomeRowsWithSections(sections);
+
   }
 
   /// Appends a disabled entry for every built-in HomeSectionType not already in
@@ -2399,25 +2426,6 @@ class PluginSyncService extends ChangeNotifier {
       );
     }
     return order;
-  }
-
-  /// Seerr home rows keep their own copy of the enabled state that the settings
-  /// screens write alongside the section layout, so mirror it here too. Without
-  /// this the home view gates Seerr rows on stale values after a sync.
-  Future<void> _syncSeerrHomeRowsWithSections(
-    List<HomeSectionConfig> sections,
-  ) async {
-    final enabledByType = {
-      for (final section in sections) section.type: section.enabled,
-    };
-    final updated = _seerrPrefs.homeRowsConfig
-        .map(
-          (row) => row.copyWith(
-            enabled: enabledByType[row.type.homeSectionType] ?? false,
-          ),
-        )
-        .toList();
-    await _seerrPrefs.setHomeRowsConfig(updated);
   }
 
   /// Applies one table-driven field from an incoming profile.

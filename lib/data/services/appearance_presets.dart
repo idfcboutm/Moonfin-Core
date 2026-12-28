@@ -16,6 +16,12 @@ const _appearanceKeys = {
   'modernHomeRowsPadding',
   'classicHomeRowsPadding',
   'fullScreenRows',
+  'showSeerrAvailabilityBadges',
+  'seerrBadgeStyle',
+  'mergeContinueWatchingNextUp',
+  'mergeRecentRowsByType',
+  'seerrRowsSortBy',
+  'seerrRowsSortOrder',
   'libraryPosterSize',
   'playlistPosterSize',
   'libraryCardTitles',
@@ -89,6 +95,7 @@ extension AppearancePresets on PluginSyncService {
         'perRow': _prefs.get(UserPreferences.detailButtonsPerRowTv),
         'screens': _prefs.get(UserPreferences.themeScreenLayouts),
         'mediaBar': _prefs.get(UserPreferences.themeMediaBarLayout),
+        'homeVersion': 2,
         'rows': {
           for (final row in _prefs.homeSectionsConfig)
             _rowKey(row.stableId): {
@@ -157,17 +164,38 @@ extension AppearancePresets on PluginSyncService {
     final saved = data['rows'];
     if (saved is Map) {
       final styles = <String, dynamic>{HomeRowsSettings.allKey: data['all']};
-      final sections = _prefs.homeSectionsConfig.map((row) {
+      final missing = <HomeSectionConfig>[];
+      final sections = <HomeSectionConfig>[];
+      for (final row in _prefs.homeSectionsConfig) {
         final match = saved[_rowKey(row.stableId)];
-        if (match is! Map) return row;
+        if (match is! Map) {
+          missing.add(row);
+          styles[row.stableId] = _prefs.homeRowsSettings.rows[row.stableId]?.toJson();
+          continue;
+        }
         styles[row.stableId] = match['style'];
-        return row.copyWith(
-          enabled: match['enabled'] as bool?,
-          order: match['order'] as int?,
+        final updated = row.copyWith(
+          enabled: match['enabled'] is bool ? match['enabled'] as bool : null,
+          order: match['order'] is int ? match['order'] as int : null,
         );
-      }).toList()..sort((a, b) => a.order.compareTo(b.order));
+        sections.add(updated);
+        final toggle = _rowEnabledPreference(row.type);
+        if (toggle != null) values[toggle] = updated.enabled;
+      }
+      sections.sort((a, b) => a.order.compareTo(b.order));
+      // Older presets covered all library types with a single Latest slot.
+      final latest = sections.where((r) => r.type == prefs.HomeSectionType.latestMedia).firstOrNull;
+      for (final row in missing) {
+        if (latest != null && (row.type == prefs.HomeSectionType.latestMovies ||
+            row.type == prefs.HomeSectionType.latestSeries)) {
+          styles[row.stableId] = styles[latest.stableId];
+          sections.add(row.copyWith(enabled: latest.enabled));
+        } else {
+          sections.add(row);
+        }
+      }
       values[UserPreferences.homeSectionsJson] = HomeSectionConfig.toJsonString(
-        sections,
+        HomeSectionConfig.numbered(sections),
       );
       final rows = HomeRowsSettings.decode(jsonEncode(styles));
       if (rows != null) values[UserPreferences.homeRows] = rows.encode();

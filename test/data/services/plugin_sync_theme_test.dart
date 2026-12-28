@@ -15,6 +15,8 @@ import 'package:moonfin/data/services/theme_store_service.dart';
 import 'package:moonfin/preference/preference_constants.dart';
 import 'package:moonfin/preference/seerr_preferences.dart';
 import 'package:moonfin/preference/user_preferences.dart';
+import 'package:moonfin/preference/home_section_config.dart';
+import 'package:moonfin/preference/home_rows.dart';
 import 'package:moonfin/util/platform_detection.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 import 'package:server_core/server_core.dart';
@@ -174,6 +176,36 @@ void main() {
     await store.setString('pref_last_user_id', 'user1');
     expect(prefs.get(UserPreferences.navbarOpacity), 89);
     expect(prefs.get(UserPreferences.customThemeId), isEmpty);
+  });
+
+  test('combined order, disabled slots and styles survive preset and sync', () async {
+    final store = await SharedPreferences.getInstance();
+    await store.setString('pref_last_user_id', 'user1');
+    final layout = prefs.homeSectionsConfig.toList();
+    final hidden = layout.removeAt(1).copyWith(enabled: false);
+    layout.insert(4, hidden);
+    final rows = HomeSectionConfig.numbered(layout);
+    await prefs.setHomeSectionsConfig(rows);
+    await prefs.setHomeRows(prefs.homeRowsSettings.withRow(
+      hidden, const HomeRowEntry(type: HomeRowKind.classic),
+    ));
+    final base = ThemeRegistry.resolveById(ThemeRegistry.moonfinId);
+    final json = service.captureAppearance(base, 'Layout');
+    await prefs.setHomeSectionsConfig(HomeSectionConfig.defaults());
+    await service.applyAppearancePreset(ThemeSpec.fromJson(json));
+    expect(prefs.homeSectionsConfig[4].stableId, hidden.stableId);
+    expect(prefs.homeSectionsConfig[4].enabled, isFalse);
+    expect(prefs.homeRowsSettings.kindFor(hidden), HomeRowKind.classic);
+    await prefs.setHomeSectionsConfig(HomeSectionConfig.defaults());
+    await pull({'homeSections': rows.map((r) => r.toJson()).toList()});
+    expect(prefs.homeSectionsConfig[4].stableId, hidden.stableId);
+    expect(prefs.homeSectionsConfig[4].enabled, isFalse);
+    final preset = json[AppearancePresets.marker] as Map;
+    preset.remove('homeVersion');
+    preset['rows'] = <String, dynamic>{};
+    await service.applyAppearancePreset(ThemeSpec.fromJson(json));
+    expect(prefs.homeSectionsConfig[4].stableId, hidden.stableId);
+    expect(prefs.homeRowsSettings.kindFor(hidden), HomeRowKind.classic);
   });
 
   group('visualTheme', () {

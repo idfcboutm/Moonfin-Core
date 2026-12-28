@@ -144,10 +144,14 @@ const _sectionsByKey = <String, Set<HomeSectionType>>{
   'pref_next_up_max_days': {HomeSectionType.nextUp},
   'pref_merge_recent_rows_by_type': {
     HomeSectionType.latestMedia,
+    HomeSectionType.latestMovies,
+    HomeSectionType.latestSeries,
     HomeSectionType.recentlyReleased,
   },
   'pref_hide_watched_in_recent_rows': {
     HomeSectionType.latestMedia,
+    HomeSectionType.latestMovies,
+    HomeSectionType.latestSeries,
     HomeSectionType.recentlyReleased,
   },
   'recently_released_series_type': {HomeSectionType.recentlyReleased},
@@ -169,7 +173,7 @@ const _sectionsByKey = <String, Set<HomeSectionType>>{
 };
 
 const _homeRowsKeys = {
-  'home_sections_config',
+  'home_sections_v2',
   'pref_hide_home_watch_progress',
   'pref_hide_home_unwatched_count',
   'pref_watched_indicator_behavior',

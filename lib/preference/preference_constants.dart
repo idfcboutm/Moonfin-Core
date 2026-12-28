@@ -578,6 +578,8 @@ enum UserSelectBehavior {
 enum HomeSectionType {
   mediaBar('mediabar'),
   latestMedia('latestmedia'),
+  latestMovies('latest_movies'),
+  latestSeries('latest_series'),
   recentlyReleased('recentlyreleased'),
   libraryTilesSmall('smalllibrarytiles'),
   libraryButtons('librarybuttons'),
@@ -616,6 +618,12 @@ enum HomeSectionType {
   seerrStudios('seerr_studios'),
   seerrSeriesGenres('seerr_series_genres'),
   seerrNetworks('seerr_networks'),
+  tasterrRecommended('tasterr_recommended'),
+  tasterrWatched('tasterr_watched'),
+  tasterrSimilar('tasterr_similar'),
+  tasterrUnexpected('tasterr_unexpected'),
+  tasterrMovies('tasterr_movies'),
+  tasterrTv('tasterr_tv'),
   imdbTop250Movies('imdb_top_250_movies'),
   imdbTop250TvShows('imdb_top_250_tv_shows'),
   imdbMostPopularMovies('imdb_most_popular_movies'),
@@ -1168,7 +1176,12 @@ extension SeerrRowTypeHomeSection on SeerrRowType {
         SeerrRowType.seriesGenres => HomeSectionType.seerrSeriesGenres,
         SeerrRowType.upcomingSeries => HomeSectionType.seerrUpcomingSeries,
         SeerrRowType.networks => HomeSectionType.seerrNetworks,
-        _ => throw StateError('Discover-only row: $name'),
+        SeerrRowType.tasterrRecommended => HomeSectionType.tasterrRecommended,
+        SeerrRowType.tasterrWatched => HomeSectionType.tasterrWatched,
+        SeerrRowType.tasterrSimilar => HomeSectionType.tasterrSimilar,
+        SeerrRowType.tasterrUnexpected => HomeSectionType.tasterrUnexpected,
+        SeerrRowType.tasterrMovies => HomeSectionType.tasterrMovies,
+        SeerrRowType.tasterrTv => HomeSectionType.tasterrTv,
       };
 }
 
@@ -1187,6 +1200,12 @@ extension HomeSectionTypeSeerrRow on HomeSectionType {
         HomeSectionType.seerrSeriesGenres => SeerrRowType.seriesGenres,
         HomeSectionType.seerrUpcomingSeries => SeerrRowType.upcomingSeries,
         HomeSectionType.seerrNetworks => SeerrRowType.networks,
+        HomeSectionType.tasterrRecommended => SeerrRowType.tasterrRecommended,
+        HomeSectionType.tasterrWatched => SeerrRowType.tasterrWatched,
+        HomeSectionType.tasterrSimilar => SeerrRowType.tasterrSimilar,
+        HomeSectionType.tasterrUnexpected => SeerrRowType.tasterrUnexpected,
+        HomeSectionType.tasterrMovies => SeerrRowType.tasterrMovies,
+        HomeSectionType.tasterrTv => SeerrRowType.tasterrTv,
         _ => null,
       };
 }
