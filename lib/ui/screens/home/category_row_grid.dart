@@ -63,6 +63,7 @@ class _CategoryRowGridState extends State<CategoryRowGrid> {
 
   @override
   void dispose() {
+    widget.cursor.releaseGrid();
     _scroll.dispose();
     super.dispose();
   }

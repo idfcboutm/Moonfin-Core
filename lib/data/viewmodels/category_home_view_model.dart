@@ -22,6 +22,25 @@ class CategoryCursor {
   int _number = 1;
   Future<void>? _reading;
   bool failed = false;
+  int _kept = 0;
+  int _continuation = 1;
+
+  /// Keep the route and its scroll position intact during detail pushes.
+  /// Only shrink a deep result set after the user closes the row's grid.
+  void releaseGrid() {
+    if (_reading case final future?) {
+      unawaited(future.then((_) => releaseGrid()));
+      return;
+    }
+    if (items.length <= _kept) return;
+    items.removeRange(_kept, items.length);
+    keys
+      ..clear()
+      ..addAll(items.map(categoryItemKey));
+    _number = _continuation;
+    more = true;
+    failed = false;
+  }
 
   Future<void> read() =>
       _reading ??= _read().whenComplete(() => _reading = null);
@@ -37,6 +56,10 @@ class CategoryCursor {
         more = page.more;
         for (final item in page.items) {
           if (keys.add(categoryItemKey(item))) items.add(item);
+        }
+        if (items.length <= 120 || _kept == 0) {
+          _kept = items.length;
+          _continuation = _number;
         }
         if (items.length - start >= 8) break;
       }

@@ -199,6 +199,12 @@ void main() {
       }
       expect(popular.items.length, 600);
       expect(calls, 30);
+      popular.releaseGrid();
+      expect(popular.items.length, 120);
+      expect(popular.more, true);
+      await popular.read();
+      expect(popular.items.last.id, '140');
+      expect(popular.items.length, 140);
     },
   );
   test('one item, failed watchlist and disabled recommendations leave one useful row', () async {

@@ -581,16 +581,16 @@ class SeerrRowLoader {
             !GetIt.I.isRegistered<MediaServerClient>() ||
             GetIt.I<MediaServerClient>().serverType != ServerType.silo)
           AggregatedItem(
-          id: 'seerr_shortcut_${shortcut.name}',
-          serverId: 'seerr',
-          rawData: {
-            'Name': shortcut.label(l10n),
-            'Type': 'Folder',
-            'Overview': '',
-            'SeerrShortcut': shortcut.name,
-            'BackdropPath': backdrops[shortcut] ?? '',
-          },
-        ),
+            id: 'seerr_shortcut_${shortcut.name}',
+            serverId: 'seerr',
+            rawData: {
+              'Name': shortcut.label(l10n),
+              'Type': 'Folder',
+              'Overview': '',
+              'SeerrShortcut': shortcut.name,
+              'BackdropPath': backdrops[shortcut] ?? '',
+            },
+          ),
     ],
   );
 
