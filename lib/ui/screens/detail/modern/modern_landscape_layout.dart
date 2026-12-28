@@ -5,6 +5,7 @@ import 'package:get_it/get_it.dart';
 import '../../../../preference/preference_constants.dart';
 import '../../../../preference/user_preferences.dart';
 import '../../../../util/platform_detection.dart';
+import '../../../widgets/atlas_toolbar_inset.dart';
 import '../../../widgets/bottom_nav/bottom_navbar.dart';
 import '../detail_hold.dart';
 
@@ -72,6 +73,7 @@ class ModernLandscapeLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasUpNext = upNext != null;
+    final atlasTop = AtlasToolbarInset.contentTop(context);
     final scale = GetIt.instance<UserPreferences>().get(UserPreferences.desktopUiScale).scaleFactor;
     final heroWidth = heroWidthFor(context, hasUpNext: hasUpNext, isBoxSet: isBoxSet);
 
@@ -88,7 +90,7 @@ class ModernLandscapeLayout extends StatelessWidget {
               controller: scrollController,
               physics: PlatformDetection.isTV ? const NeverScrollableScrollPhysics() : const ScrollPhysics(),
               padding: EdgeInsets.only(
-                top: (hasUpNext ? topInset - 24 : topInset - 12) / scale,
+                top: atlasTop ?? (hasUpNext ? topInset - 24 : topInset - 12) / scale,
                 bottom: bottomContentInset(context),
               ),
               child: Column(
@@ -97,7 +99,7 @@ class ModernLandscapeLayout extends StatelessWidget {
                   Padding(
                     padding: EdgeInsets.fromLTRB(
                       leftPadding,
-                      10 / scale,
+                      atlasTop == null ? 10 / scale : 0,
                       _rightPadding,
                       0,
                     ),

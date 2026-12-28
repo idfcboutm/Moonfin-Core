@@ -260,11 +260,9 @@ class _HeaderSection extends StatelessWidget {
               : DetailPosterImage(item: item, imageApi: imageApi))
         : null;
 
-    final safeTop = MediaQuery.of(context).padding.top;
-
     if (isMobile) {
       return Padding(
-        padding: EdgeInsets.fromLTRB(16, safeTop + 60, 16, 12),
+        padding: EdgeInsets.fromLTRB(16, classicDetailContentTop(context, 60), 16, 12),
         child: Column(
           children: [
             if (posterWidget != null) ...[
@@ -279,7 +277,7 @@ class _HeaderSection extends StatelessWidget {
 
     if (showLyrics) {
       return Padding(
-        padding: EdgeInsets.fromLTRB(48, safeTop + 80, 48, 16),
+        padding: EdgeInsets.fromLTRB(48, classicDetailContentTop(context, 80), 48, 16),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -305,7 +303,7 @@ class _HeaderSection extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.fromLTRB(
         48,
-        safeTop + (isCollection ? 96 : 80),
+        classicDetailContentTop(context, isCollection ? 96 : 80),
         48,
         isCollection ? 0 : 16,
       ),

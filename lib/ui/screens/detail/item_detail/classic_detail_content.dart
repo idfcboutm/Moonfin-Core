@@ -545,8 +545,7 @@ class _DetailContentState extends State<_DetailContent> {
     BuildContext context,
     AggregatedItem item,
   ) {
-    final safeTop = MediaQuery.of(context).padding.top;
-    final topOffset = safeTop + 80.0;
+    final topOffset = classicDetailContentTop(context, 80);
 
     String? imageUrl;
     if (item.primaryImageTag != null && !item.id.startsWith('tmdb:')) {
@@ -712,7 +711,7 @@ class _DetailContentState extends State<_DetailContent> {
                         SliverPadding(
                           padding: EdgeInsets.fromLTRB(
                             48,
-                            MediaQuery.of(context).padding.top + 80.0,
+                            classicDetailContentTop(context, 80),
                             48,
                             48 * _desktopUiScale(),
                           ),
@@ -765,8 +764,10 @@ class _DetailContentState extends State<_DetailContent> {
                       padding: isReadableBook
                           ? EdgeInsets.fromLTRB(
                               _isCompact(context) ? 16 : 48,
-                              MediaQuery.of(context).padding.top +
-                                  (_isCompact(context) ? 60 : 80),
+                              classicDetailContentTop(
+                                context,
+                                _isCompact(context) ? 60 : 80,
+                              ),
                               _isCompact(context) ? 16 : 48,
                               0,
                             )

@@ -98,6 +98,7 @@ import '../../widgets/navigation_layout.dart';
 import '../../widgets/responsive_layout.dart';
 import '../../widgets/seasonal/seasonal_effects.dart';
 import '../../widgets/settings/settings_panel.dart';
+import '../../widgets/atlas_toolbar_inset.dart';
 import '../../widgets/top_toolbar.dart';
 import '../../navigation/home_refresh_bus.dart';
 import '../../widgets/bounded_network_image.dart';
@@ -716,6 +717,15 @@ class _HomeShellState extends State<_HomeShell>
 /// Home's rows, with the media bar, info band, card previews and movement
 /// Home gives them. Seerr Discover hosts it too, for its own rows.
 class HomeRowList extends StatefulWidget {
+  /// The search and request controls on Seerr sit above the rows. The
+  /// toolbar's safe area belongs here once, independently of the row style.
+  static double headerTop(BuildContext context, double navbarHeight) {
+    final gap =
+        !PlatformDetection.useMobileUi && navbarHeight == 0 ? 14.0 : 8.0;
+    return MediaQuery.paddingOf(context).top +
+        (AtlasToolbarInset.contentTop(context) ?? navbarHeight + gap);
+  }
+
   final HomeRowSource viewModel;
 
   /// Null leaves the media bar out.
@@ -1147,11 +1157,12 @@ class HomeRowListState extends State<HomeRowList>
     final safeTop = _safeTop;
     final navbarIsTop =
         widget.prefs.get(UserPreferences.navbarPosition) == NavbarPosition.top;
-    final navbarHeight = navbarIsTop
-        ? (PlatformDetection.isTV
-            ? 45.0
-            : (PlatformDetection.useMobileUi ? 60.0 : 80.0))
-        : 0.0;
+    final navbarHeight = AtlasToolbarInset.heightOf(context) ??
+        (navbarIsTop
+            ? (PlatformDetection.isTV
+                  ? 45.0
+                  : (PlatformDetection.useMobileUi ? 60.0 : 80.0))
+            : 0.0);
     final desktopScale = _desktopUiScaleFactor();
     final topPeekSpacing = PlatformDetection.isTV ? (32.0 * desktopScale) : 8.0;
     return (safeTop + navbarHeight + topPeekSpacing).clamp(0.0, viewportHeight * 0.85);
@@ -1501,8 +1512,7 @@ class HomeRowListState extends State<HomeRowList>
             ? (fullScreenRows ? (safeTop + navbarHeight + 8.0).clamp(56.0, double.infinity) : safeTop + navbarHeight + 8)
             : _classicRowsTop;
 
-    final infoTopBasePadding = (!PlatformDetection.useMobileUi && navbarHeight == 0) ? 14.0 : 8.0;
-    final infoTopPadding = safeTop + navbarHeight + infoTopBasePadding;
+    final infoTopPadding = _infoTopPadding();
     final desktopScale = _desktopUiScaleFactor();
     final infoAreaHeight = InfoArea.fixedHeight(isMobile: PlatformDetection.useMobileUi, desktopScale: desktopScale);
     final infoBottomPadding = includeMediaBar ? 20.0 : 8.0;
@@ -4671,9 +4681,10 @@ class HomeRowListState extends State<HomeRowList>
 
       final navbarIsTop =
           prefs.get(UserPreferences.navbarPosition) == NavbarPosition.top;
-      final navbarHeight = PlatformDetection.isTV
-          ? 95.0
-          : (navbarIsTop ? (PlatformDetection.useMobileUi ? 60.0 : 80.0) : 0.0);
+      final navbarHeight = AtlasToolbarInset.heightOf(context) ??
+          (PlatformDetection.isTV
+              ? 95.0
+              : (navbarIsTop ? (PlatformDetection.useMobileUi ? 60.0 : 80.0) : 0.0));
 
       double topOffset;
       if (isRowsV2) {
@@ -5155,7 +5166,8 @@ class HomeRowListState extends State<HomeRowList>
         physics: const NeverScrollableScrollPhysics(),
         padding: EdgeInsets.only(
           left: endsAtSidebar ? 56.0 : 0,
-          top: safeTop + (navbarIsTop ? 70.0 : 24.0),
+          top: safeTop +
+              (AtlasToolbarInset.contentTop(context) ?? (navbarIsTop ? 70.0 : 24.0)),
           bottom: 48.0,
         ),
         children: [
@@ -5201,17 +5213,18 @@ class HomeRowListState extends State<HomeRowList>
     final list = _buildRows(context);
     final topBar = widget.topBar;
     if (topBar == null) return list;
+    final headerTop = HomeRowList.headerTop(context, _rowsNavbarHeight());
     return Stack(
       children: [
         // Rows that scroll past the top go out of sight under the host's bar.
         Positioned.fill(
           child: ClipRect(
-            clipper: _OverlayTopClipper(_infoTopPadding()),
+            clipper: _OverlayTopClipper(headerTop + widget.topBarExtent),
             child: list,
           ),
         ),
         Positioned(
-          top: _infoTopPadding() - widget.topBarExtent,
+          top: headerTop,
           left: 0,
           right: 0,
           height: widget.topBarExtent,
@@ -5223,6 +5236,8 @@ class HomeRowListState extends State<HomeRowList>
 
   /// The room the navbar takes above the info band and the first row.
   double _rowsNavbarHeight() {
+    final atlas = AtlasToolbarInset.heightOf(context);
+    if (atlas != null) return atlas;
     final fullScreenRows =
         !PlatformDetection.useMobileUi &&
         widget.prefs.get(UserPreferences.fullScreenRows);
@@ -5238,17 +5253,14 @@ class HomeRowListState extends State<HomeRowList>
               : (fullScreenRows ? 0.0 : 80.0));
   }
 
-  double _infoTopPadding() {
-    final navbarHeight = _rowsNavbarHeight();
-    final infoTopBasePadding =
-        (!PlatformDetection.useMobileUi && navbarHeight == 0) ? 14.0 : 8.0;
-    return _safeTop + navbarHeight + infoTopBasePadding;
-  }
+  double _infoTopPadding() =>
+      HomeRowList.headerTop(context, _rowsNavbarHeight()) + widget.topBarExtent;
 
   /// Where Classic rows start with no band above them. A host's top bar hangs
   /// below the navbar, so there they start under it. Phones start them right
   /// there, without the extra room TV and desktop keep.
   double get _classicRowsTop {
+    if (AtlasToolbarInset.heightOf(context) != null) return _infoTopPadding();
     if (widget.topBar == null) return _safeTop + 56;
     if (PlatformDetection.useMobileUi) return _infoTopPadding();
     return math.max(_safeTop + 56, _infoTopPadding());

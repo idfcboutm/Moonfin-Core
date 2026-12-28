@@ -17,6 +17,7 @@ import 'package:get_it/get_it.dart';
 import '../../../preference/preference_constants.dart';
 import '../../../preference/user_preferences.dart';
 import '../../../util/platform_detection.dart';
+import '../../widgets/atlas_toolbar_inset.dart';
 import '../../widgets/top_toolbar.dart';
 import 'nouveau/shared/nouveau_spacing.dart';
 
@@ -140,6 +141,12 @@ class DetailBackdropFit extends StatelessWidget {
     );
   }
 }
+
+/// Classic headers provide their own safe area, including both halves of
+/// the split person view. The background stays outside this inset.
+double classicDetailContentTop(BuildContext context, double fallback) =>
+    MediaQuery.paddingOf(context).top +
+    (AtlasToolbarInset.contentTop(context) ?? fallback);
 
 /// The Classic poster, which is the only detail style that has one.
 Size classicDetailPosterSize(BuildContext context, {UserPreferences? prefs}) {

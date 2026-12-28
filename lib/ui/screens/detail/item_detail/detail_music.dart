@@ -10,7 +10,6 @@ class _ArtistHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isMobile = _isCompact(context);
-    final safeTop = MediaQuery.of(context).padding.top;
     String? imageUrl;
     if (item.primaryImageTag != null) {
       imageUrl = imageApi.getPrimaryImageUrl(
@@ -69,7 +68,7 @@ class _ArtistHeader extends StatelessWidget {
     );
 
     return Padding(
-      padding: EdgeInsets.only(top: safeTop + (isMobile ? 60 : 80)),
+      padding: EdgeInsets.only(top: classicDetailContentTop(context, isMobile ? 60 : 80)),
       child: isMobile
           ? Column(children: [avatar, const SizedBox(height: 16), info])
           : Row(
@@ -101,7 +100,6 @@ class _AlbumHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isMobile = _isCompact(context);
-    final safeTop = MediaQuery.of(context).padding.top;
     final desktopScale = _desktopUiScale();
     final albumSize = isMobile ? 150.0 : 200.0 * desktopScale;
 
@@ -176,7 +174,7 @@ class _AlbumHeader extends StatelessWidget {
     );
 
     return Padding(
-      padding: EdgeInsets.only(top: safeTop + (isMobile ? 60 : 80)),
+      padding: EdgeInsets.only(top: classicDetailContentTop(context, isMobile ? 60 : 80)),
       child: isMobile
           ? Column(children: [albumArt, const SizedBox(height: 16), info])
           : Row(

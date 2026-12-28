@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../preference/preference_constants.dart';
 import '../../../../preference/user_preferences.dart';
 import '../../../../util/platform_detection.dart';
+import '../../../widgets/atlas_toolbar_inset.dart';
 import '../../../widgets/bottom_nav/bottom_navbar.dart';
 import '../detail_hold.dart';
 
@@ -37,6 +38,7 @@ class SpotlightLandscapeLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
+    final atlasTop = AtlasToolbarInset.contentTop(context);
     final scale = prefs.get(UserPreferences.desktopUiScale).scaleFactor;
     final heroWidth = heroWidthFor(size);
     final hasLeftSidebar =
@@ -56,7 +58,7 @@ class SpotlightLandscapeLayout extends StatelessWidget {
                   ? const NeverScrollableScrollPhysics()
                   : const ScrollPhysics(),
               padding: EdgeInsets.only(
-                top: (topInset - 12) / scale,
+                top: atlasTop ?? (topInset - 12) / scale,
                 bottom: bottomContentInset(context),
               ),
               child: Column(
@@ -65,7 +67,7 @@ class SpotlightLandscapeLayout extends StatelessWidget {
                   Padding(
                     padding: EdgeInsets.fromLTRB(
                       leftPadding,
-                      10 / scale,
+                      atlasTop == null ? 10 / scale : 0,
                       40,
                       0,
                     ),

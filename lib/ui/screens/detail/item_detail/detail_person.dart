@@ -15,7 +15,6 @@ class PersonHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isMobile = _isCompact(context);
-    final safeTop = MediaQuery.of(context).padding.top;
     String? imageUrl;
     if (item.primaryImageTag != null && !item.id.startsWith('tmdb:')) {
       imageUrl = imageApi.getPrimaryImageUrl(
@@ -82,7 +81,7 @@ class PersonHeader extends StatelessWidget {
     );
 
     return Padding(
-      padding: EdgeInsets.only(top: safeTop + (isMobile ? 60 : 80)),
+      padding: EdgeInsets.only(top: classicDetailContentTop(context, isMobile ? 60 : 80)),
       child: isMobile
           ? Column(children: [avatar, const SizedBox(height: 16), info])
           : Row(

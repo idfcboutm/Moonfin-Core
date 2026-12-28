@@ -7,6 +7,7 @@ import '../../preference/user_preferences.dart';
 import '../../preview/preview_mode.dart';
 import '../../util/platform_detection.dart';
 import '../../util/overlay_color_palette.dart';
+import 'atlas_toolbar_inset.dart';
 import 'bottom_nav/bottom_navbar.dart';
 import 'download_progress_bar.dart';
 import 'left_sidebar.dart';
@@ -150,6 +151,7 @@ class _NavigationLayoutState extends State<NavigationLayout>
   final ValueNotifier<double> _toolbarScrollOffset = ValueNotifier<double>(0.0);
   late NavbarPosition _position;
   late BottomNavbarStyle _bottomStyle;
+  late TopNavbarStyle _topStyle = _prefs.get(UserPreferences.topNavbarStyle);
   bool _keyboardVisible = false;
 
   // Split shrinks while the user scrolls down and comes back on the way up.
@@ -272,9 +274,13 @@ class _NavigationLayoutState extends State<NavigationLayout>
     _refreshPosition();
     // The bar's height, and with it the content inset, depends on the style.
     final style = _prefs.get(UserPreferences.bottomNavbarStyle);
-    if (style == _bottomStyle) return;
-    _expandBottomBar();
-    setState(() => _bottomStyle = style);
+    final topStyle = _prefs.get(UserPreferences.topNavbarStyle);
+    if (style == _bottomStyle && topStyle == _topStyle) return;
+    if (style != _bottomStyle) _expandBottomBar();
+    setState(() {
+      _bottomStyle = style;
+      _topStyle = topStyle;
+    });
   }
 
   @override
@@ -435,10 +441,20 @@ class _NavigationLayoutState extends State<NavigationLayout>
             child: content,
           )
         : content;
+    // Keep the resting inset stable when the toolbar scrolls or fades out.
+    // Pinned pages already receive the music bar's space outside their body.
+    final atlasBody = AtlasToolbarInset(
+      height: _topStyle != TopNavbarStyle.atlas
+          ? null
+          : widget.pinTopToolbar
+          ? TopToolbar.baseHeightFor(context)
+          : maxTranslate,
+      child: body,
+    );
     final musicExtra = TopToolbar.musicBarExtraHeight();
     final insetBody = (widget.pinTopToolbar && musicExtra > 0)
-        ? Padding(padding: EdgeInsets.only(top: musicExtra), child: body)
-        : body;
+        ? Padding(padding: EdgeInsets.only(top: musicExtra), child: atlasBody)
+        : atlasBody;
     return Column(
       children: [
         Expanded(
