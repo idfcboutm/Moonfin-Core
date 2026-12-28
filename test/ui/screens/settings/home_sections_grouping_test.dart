@@ -93,7 +93,8 @@ void main() {
           type == HomeSectionType.sonarrCalendar) {
         return calendarsAvailable;
       }
-      final chart = imdbChartSections.contains(type) ||
+      final chart =
+          imdbChartSections.contains(type) ||
           UserPreferences.isTmdbSectionType(type) ||
           externalCharts.containsKey(type) ||
           type == HomeSectionType.mdblistWatchingNow;
@@ -184,7 +185,9 @@ void main() {
     expect(find.textContaining('Follow All rows (Classic)'), findsWidgets);
   });
 
-  testWidgets('disabled rows remain in the list and can be dragged', (tester) async {
+  testWidgets('disabled rows remain in the list and can be dragged', (
+    tester,
+  ) async {
     await pump(tester, InterfaceLayout.phone);
     expect(find.text('Disabled'), findsNothing);
     for (final name in _collections) {
@@ -252,9 +255,8 @@ void main() {
     calendarsAvailable = true;
     when(() => sync.seerrAvailable).thenReturn(true);
     final seerrPrefs = _MockSeerrPreferences();
-    when(() => seerrPrefs.brand(any())).thenAnswer(
-      (i) => i.positionalArguments.first as String,
-    );
+    when(() => seerrPrefs.brand(any()))
+        .thenAnswer((i) => i.positionalArguments.first as String);
     GetIt.instance.registerSingleton<SeerrPreferences>(seerrPrefs);
     await pump(tester, InterfaceLayout.phone);
 
@@ -266,7 +268,9 @@ void main() {
     expect(find.text('Studios'), findsNWidgets(2));
   });
 
-  testWidgets('toggling preserves both the position and the handles', (tester) async {
+  testWidgets('toggling preserves both the position and the handles', (
+    tester,
+  ) async {
     await pump(tester, InterfaceLayout.phone);
     final original = top(tester, 'Pixar');
     final handles = find.byIcon(Icons.drag_handle).evaluate().length;
@@ -297,13 +301,20 @@ void main() {
   });
 
   for (final layout in [InterfaceLayout.phone, InterfaceLayout.desktop]) {
-    testWidgets('dragging on ${layout.name} changes the stored order', (tester) async {
+    testWidgets('dragging on ${layout.name} changes the stored order', (
+      tester,
+    ) async {
       await pump(tester, layout);
       final before = enabledOrder();
       final phone = layout == InterfaceLayout.phone;
-      await dragDown(tester, phone ? find.text('Continue Watching')
-          : find.byIcon(Icons.drag_handle).first, 310,
-          hold: phone ? longPress : Duration.zero);
+      await dragDown(
+        tester,
+        phone
+            ? find.text('Continue Watching')
+            : find.byIcon(Icons.drag_handle).first,
+        310,
+        hold: phone ? longPress : Duration.zero,
+      );
       expect(enabledOrder(), isNot(before));
       expect(enabledOrder().toSet(), before.toSet());
       await tester.tap(find.byIcon(Icons.restore));
@@ -351,21 +362,28 @@ void main() {
         matching: find.textContaining('Follow All rows'),
       ),
     );
-    expect(line.style?.color, AppColors.black.withValues(alpha: 0.54));
+    expect(line.style?.color, AppColors.black.withValues(alpha: 0.78));
   });
 
-  testWidgets('remote moves a hidden row across sources and keeps its focus', (tester) async {
+  testWidgets('remote moves a hidden row across sources and keeps its focus', (
+    tester,
+  ) async {
     when(() => sync.seerrAvailable).thenReturn(true);
     final seerr = _MockSeerrPreferences();
-    when(() => seerr.brand(any())).thenAnswer((i) => i.positionalArguments.first as String);
+    when(() => seerr.brand(any()))
+        .thenAnswer((i) => i.positionalArguments.first as String);
     GetIt.instance.registerSingleton<SeerrPreferences>(seerr);
     await pump(tester, InterfaceLayout.tv);
     await tester.tap(find.text('Arrange Rows'));
     await tester.pumpAndSettle();
     const id = 'builtin:tasterr_recommended';
-    final node = tester.widget<Focus>(find.byWidgetPredicate(
-      (w) => w is Focus && w.focusNode?.debugLabel == 'section_$id',
-    )).focusNode!;
+    final node = tester
+        .widget<Focus>(
+          find.byWidgetPredicate(
+            (w) => w is Focus && w.focusNode?.debugLabel == 'section_$id',
+          ),
+        )
+        .focusNode!;
     node.requestFocus();
     await tester.pumpAndSettle();
     for (final (key, slot, enabled) in [

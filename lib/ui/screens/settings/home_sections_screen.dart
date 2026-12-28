@@ -1408,8 +1408,9 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
   }
 
   void _moveSection(int fromIndex, int toIndex) {
-    if (fromIndex == toIndex || toIndex < 0 || toIndex >= _sections.length)
+    if (fromIndex == toIndex || toIndex < 0 || toIndex >= _sections.length) {
       return;
+    }
     final id = _sections[fromIndex].stableId;
     setState(() {
       final moved = _sections.removeAt(fromIndex);
@@ -1578,7 +1579,9 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
       Scaffold(
         appBar: buildSettingsAppBar(
           context,
-          Text(manageHomeRowsLabel(l10n)),
+          Text(
+            _arranging ? l10n.settingsArrangeActive : manageHomeRowsLabel(l10n),
+          ),
           actions: [
             if (_prefs.canRestoreHome)
               IconButton(
@@ -1718,7 +1721,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
                             title: Text(
                               _labelFor(section, l10n),
                               style: const TextStyle(
-                                fontSize: 14,
+                                fontSize: 16,
                                 fontWeight: FontWeight.w600,
                                 fontFamily: kCleanSettingsFontFamily,
                               ),
@@ -1726,7 +1729,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
                             subtitle: Text(
                               _subtitleFor(section, l10n) ?? '',
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: 14,
                                 fontFamily: kCleanSettingsFontFamily,
                                 color: AppColorScheme.onSurface.withValues(
                                   alpha: 0.7,
@@ -1764,7 +1767,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
                             title: Text(
                               _labelFor(nextUpSection, l10n),
                               style: const TextStyle(
-                                fontSize: 14,
+                                fontSize: 16,
                                 fontWeight: FontWeight.w600,
                                 fontFamily: kCleanSettingsFontFamily,
                               ),
@@ -1772,7 +1775,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
                             subtitle: Text(
                               _subtitleFor(nextUpSection, l10n) ?? '',
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: 14,
                                 fontFamily: kCleanSettingsFontFamily,
                                 color: AppColorScheme.onSurface.withValues(
                                   alpha: 0.7,
@@ -1866,7 +1869,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
                             title: Text(
                               _labelFor(section, l10n),
                               style: const TextStyle(
-                                fontSize: 14,
+                                fontSize: 16,
                                 fontWeight: FontWeight.w600,
                                 fontFamily: kCleanSettingsFontFamily,
                               ),
@@ -1874,7 +1877,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
                             subtitle: Text(
                               _subtitleFor(section, l10n) ?? '',
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: 14,
                                 fontFamily: kCleanSettingsFontFamily,
                                 color: AppColorScheme.onSurface.withValues(
                                   alpha: 0.7,
@@ -1912,7 +1915,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
                             title: Text(
                               _labelFor(sonarrSection, l10n),
                               style: const TextStyle(
-                                fontSize: 14,
+                                fontSize: 16,
                                 fontWeight: FontWeight.w600,
                                 fontFamily: kCleanSettingsFontFamily,
                               ),
@@ -1920,7 +1923,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
                             subtitle: Text(
                               _subtitleFor(sonarrSection, l10n) ?? '',
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: 14,
                                 fontFamily: kCleanSettingsFontFamily,
                                 color: AppColorScheme.onSurface.withValues(
                                   alpha: 0.7,
@@ -1982,7 +1985,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
                   Text(
                     _labelFor(section, l10n),
                     style: const TextStyle(
-                      fontSize: 14,
+                      fontSize: 16,
                       fontWeight: FontWeight.w600,
                       fontFamily: kCleanSettingsFontFamily,
                     ),
@@ -2005,7 +2008,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
                       child: Text(
                         l10n.empty,
                         style: TextStyle(
-                          fontSize: 10,
+                          fontSize: 12,
                           color: Colors.red,
                           fontWeight: FontWeight.bold,
                           fontFamily: kCleanSettingsFontFamily,
@@ -2019,7 +2022,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
                 final subtitle? => Text(
                   subtitle,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 14,
                     fontFamily: kCleanSettingsFontFamily,
                     color: AppColorScheme.onSurface.withValues(alpha: 0.7),
                   ),
@@ -2381,7 +2384,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
                 ),
                 focused: focused,
                 iconColor: focused
-                    ? AppColors.black.withValues(alpha: 0.54)
+                    ? settingsFocusInk.withValues(alpha: .78)
                     : AppColorScheme.onSurface.withValues(alpha: 0.78),
               ),
               title: Row(
@@ -2389,11 +2392,11 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
                   Text(
                     label,
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: 16,
                       fontWeight: FontWeight.w600,
                       fontFamily: kCleanSettingsFontFamily,
                       color: focused
-                          ? AppColors.black.withValues(alpha: 0.87)
+                          ? settingsFocusInk
                           : AppColorScheme.onSurface,
                     ),
                   ),
@@ -2415,7 +2418,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
                       child: Text(
                         l10n.empty,
                         style: TextStyle(
-                          fontSize: 10,
+                          fontSize: 12,
                           color: Colors.red,
                           fontWeight: FontWeight.bold,
                           fontFamily: kCleanSettingsFontFamily,
@@ -2429,10 +2432,10 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
                 final subtitle? => Text(
                   subtitle,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 14,
                     fontFamily: kCleanSettingsFontFamily,
                     color: focused
-                        ? AppColors.black.withValues(alpha: 0.54)
+                        ? settingsFocusInk.withValues(alpha: .78)
                         : AppColorScheme.onSurface.withValues(alpha: 0.7),
                   ),
                 ),
@@ -2450,7 +2453,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
                         Icons.arrow_left,
                         size: 18,
                         color: focused
-                            ? AppColors.black.withValues(alpha: 0.54)
+                            ? settingsFocusInk.withValues(alpha: .78)
                             : AppColorScheme.onSurface.withValues(alpha: 0.7),
                       ),
                     if (!isLast)
@@ -2458,7 +2461,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
                         Icons.arrow_right,
                         size: 18,
                         color: focused
-                            ? AppColors.black.withValues(alpha: 0.54)
+                            ? settingsFocusInk.withValues(alpha: .78)
                             : AppColorScheme.onSurface.withValues(alpha: 0.7),
                       ),
                   ],
@@ -2466,7 +2469,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
                     Icon(
                       Icons.chevron_right,
                       color: focused
-                          ? AppColors.black.withValues(alpha: 0.54)
+                          ? settingsFocusInk.withValues(alpha: .78)
                           : AppColorScheme.onSurface.withValues(alpha: 0.7),
                     ),
                 ],
@@ -2491,12 +2494,18 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
   bool _opensPage(HomeSectionConfig section) =>
       !_arranging && _hasRowPage(section);
 
+  SettingsPreviewEntry _arrangeEntry(AppLocalizations l10n) =>
+      SettingsPreviewEntry(
+        prefKey: UserPreferences.homeSectionsJson.key,
+        icon: Icons.swap_vert,
+        title: _arranging ? l10n.settingsArrangeActive : l10n.arrangeRows,
+        description: _arranging
+            ? l10n.settingsArrangeHelp
+            : l10n.arrangeRowsSubtitle,
+      );
+
   Widget _buildArrangeToggle(AppLocalizations l10n) => SettingsPreviewReporter(
-    describe: () => SettingsPreviewEntry(
-      prefKey: UserPreferences.homeSectionsJson.key,
-      title: l10n.arrangeRows,
-      description: l10n.arrangeRowsSubtitle,
-    ),
+    describe: () => _arrangeEntry(l10n),
     child: TvFocusHighlight(
       builder: (context, focused) => SwitchListTile.adaptive(
         secondary: buildSettingsLeadingIconShell(
@@ -2504,13 +2513,22 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
           icon: const Icon(Icons.swap_vert),
           focused: focused,
           iconColor: focused && settingsTileInvertsOnFocus
-              ? AppColors.black.withValues(alpha: 0.54)
+              ? settingsFocusInk.withValues(alpha: .78)
               : AppColorScheme.onSurface.withValues(alpha: 0.78),
         ),
-        title: Text(l10n.arrangeRows),
-        subtitle: Text(l10n.arrangeRowsSubtitle),
+        title: Text(_arranging ? l10n.settingsArrangeActive : l10n.arrangeRows),
+        subtitle: Text(
+          _arranging ? l10n.settingsArrangeHelp : l10n.arrangeRowsSubtitle,
+        ),
         value: _arranging,
-        onChanged: (value) => setState(() => _arranging = value),
+        onChanged: (value) {
+          setState(() => _arranging = value);
+          final preview = SettingsPreviewScope.maybeOf(context);
+          preview?.focus(
+            _focusedRowEntry(l10n) ?? _arrangeEntry(l10n),
+            path: preview.focusedPath,
+          );
+        },
       ),
     ),
   );
@@ -2551,6 +2569,9 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
   ) => SettingsPreviewEntry(
     title: _labelFor(section, l10n),
     prefKey: homeRowsPreviewKey(section),
+    description: PlatformDetection.isTV
+        ? (_arranging ? l10n.settingsArrangeHelp : l10n.settingsRowHelp)
+        : _subtitleFor(section, l10n),
   );
 
   /// The entry of the row whose tile has focus, if it has a page. A merged
@@ -2866,7 +2887,7 @@ class _HomeSectionTileState extends State<_HomeSectionTile> {
                   ),
                   focused: _focused,
                   iconColor: _focused
-                      ? AppColors.black.withValues(alpha: 0.54)
+                      ? settingsFocusInk.withValues(alpha: .78)
                       : AppColorScheme.onSurface.withValues(alpha: 0.78),
                 ),
                 title: Row(
@@ -2874,11 +2895,11 @@ class _HomeSectionTileState extends State<_HomeSectionTile> {
                     Text(
                       widget.label,
                       style: TextStyle(
-                        fontSize: 14,
+                        fontSize: 16,
                         fontWeight: FontWeight.w600,
                         fontFamily: kCleanSettingsFontFamily,
                         color: _focused
-                            ? AppColors.black.withValues(alpha: 0.87)
+                            ? settingsFocusInk
                             : AppColorScheme.onSurface,
                       ),
                     ),
@@ -2900,7 +2921,7 @@ class _HomeSectionTileState extends State<_HomeSectionTile> {
                         child: Text(
                           l10n.empty,
                           style: TextStyle(
-                            fontSize: 10,
+                            fontSize: 12,
                             color: Colors.red,
                             fontWeight: FontWeight.bold,
                             fontFamily: kCleanSettingsFontFamily,
@@ -2914,10 +2935,10 @@ class _HomeSectionTileState extends State<_HomeSectionTile> {
                     ? Text(
                         widget.subtitle!,
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 14,
                           fontFamily: kCleanSettingsFontFamily,
                           color: _focused
-                              ? AppColors.black.withValues(alpha: 0.54)
+                              ? settingsFocusInk.withValues(alpha: .78)
                               : AppColorScheme.onSurface.withValues(alpha: 0.7),
                         ),
                       )
@@ -2930,7 +2951,7 @@ class _HomeSectionTileState extends State<_HomeSectionTile> {
                         Icons.arrow_left,
                         size: 18,
                         color: _focused
-                            ? AppColors.black.withValues(alpha: 0.54)
+                            ? settingsFocusInk.withValues(alpha: .78)
                             : AppColorScheme.onSurface.withValues(alpha: 0.7),
                       ),
                     if (!widget.isLast)
@@ -2938,14 +2959,14 @@ class _HomeSectionTileState extends State<_HomeSectionTile> {
                         Icons.arrow_right,
                         size: 18,
                         color: _focused
-                            ? AppColors.black.withValues(alpha: 0.54)
+                            ? settingsFocusInk.withValues(alpha: .78)
                             : AppColorScheme.onSurface.withValues(alpha: 0.7),
                       ),
                     if (widget.onOpen != null)
                       Icon(
                         Icons.chevron_right,
                         color: _focused
-                            ? AppColors.black.withValues(alpha: 0.54)
+                            ? settingsFocusInk.withValues(alpha: .78)
                             : AppColorScheme.onSurface.withValues(alpha: 0.7),
                       ),
                   ],

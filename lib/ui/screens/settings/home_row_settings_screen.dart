@@ -67,7 +67,10 @@ String homeRowTypeLine(
   AppLocalizations l10n,
 ) {
   if (homeRowMergedNextUp(section)) return l10n.homeRowMergedNextUpNote;
-  final kind = rows.kindFor(section, compactTheme: ThemeRegistry.active.compactHomeRows);
+  final kind = rows.kindFor(
+    section,
+    compactTheme: ThemeRegistry.active.compactHomeRows,
+  );
   final size = rows.entryFor(section).sizeFor(section.type, kind);
   return [
     if (rows.followsAll(section))
@@ -77,7 +80,9 @@ String homeRowTypeLine(
       if (_offersImageType(section, kind))
         _imageTypeLabel(rows.imageTypeFor(section), l10n),
       if (_offersDetails(section, kind))
-        rows.detailsFor(section) ? l10n.homeRowDetailsOn : l10n.homeRowDetailsOff,
+        rows.detailsFor(section)
+            ? l10n.homeRowDetailsOn
+            : l10n.homeRowDetailsOff,
     ],
     if (kind == HomeRowKind.compact ||
         (homeRowsWideArtworkSections.contains(section.type) && size != 100))
@@ -212,16 +217,16 @@ class _PickerTileState<T> extends State<_PickerTile<T>> {
             icon: Icon(widget.icon),
             focused: focused,
             iconColor: focused && settingsTileInvertsOnFocus
-                ? AppColors.black.withValues(alpha: 0.54)
+                ? settingsFocusInk.withValues(alpha: .78)
                 : AppColorScheme.onSurface.withValues(alpha: 0.78),
           ),
           title: Text(
             widget.title,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
           ),
           subtitle: Text(
             widget.description,
-            style: const TextStyle(fontSize: 11),
+            style: const TextStyle(fontSize: 13),
           ),
           trailing: buildSettingsSelectionBubble(
             context,
@@ -277,14 +282,14 @@ class _SwitchTile extends StatelessWidget {
             icon: Icon(icon),
             focused: focused,
             iconColor: focused && settingsTileInvertsOnFocus
-                ? AppColors.black.withValues(alpha: 0.54)
+                ? settingsFocusInk.withValues(alpha: .78)
                 : AppColorScheme.onSurface.withValues(alpha: 0.78),
           ),
           title: Text(
             title,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
           ),
-          subtitle: Text(description, style: const TextStyle(fontSize: 12)),
+          subtitle: Text(description, style: const TextStyle(fontSize: 13)),
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 16,
             vertical: 4,
@@ -418,7 +423,9 @@ class _HomeRowSettingsScreenState extends State<HomeRowSettingsScreen> {
             final compactTheme = ThemeRegistry.active.compactHomeRows;
             final kind = rows.kindFor(section, compactTheme: compactTheme);
             final compact = kind == HomeRowKind.compact;
-            final defaultSize = compact ? HomeRowEntry.compactDefault(section.type) : 100;
+            final defaultSize = compact
+                ? HomeRowEntry.compactDefault(section.type)
+                : 100;
             final choices = <HomeRowKind?>[
               null,
               for (final k in HomeRowKind.global)
@@ -490,7 +497,7 @@ class _HomeRowSettingsScreenState extends State<HomeRowSettingsScreen> {
                     child: Text(
                       l10n.homeRowMergedNextUpNote,
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 13,
                         color: AppColorScheme.onSurface.withValues(alpha: 0.7),
                       ),
                     ),
@@ -508,14 +515,24 @@ class _HomeRowSettingsScreenState extends State<HomeRowSettingsScreen> {
                         children: [
                           // Leave this slot in place when the size picker appears
                           // so that selecting Compact keeps TV focus on its radio.
-                          if (compact || homeRowsWideArtworkSections.contains(section.type))
+                          if (compact ||
+                              homeRowsWideArtworkSections.contains(
+                                section.type,
+                              ))
                             adaptiveListSection(
                               children: [
                                 _PickerTile<int>(
-                                  previewKey: homeRowsPreviewKey(section, 'tileSize'),
+                                  previewKey: homeRowsPreviewKey(
+                                    section,
+                                    'tileSize',
+                                  ),
                                   title: l10n.cardSize,
-                                  description: !homeRowsWideArtworkSections.contains(section.type) ||
-                                          section.type == HomeSectionType.studios
+                                  description:
+                                      !homeRowsWideArtworkSections.contains(
+                                            section.type,
+                                          ) ||
+                                          section.type ==
+                                              HomeSectionType.studios
                                       ? widget.title
                                       : '${widget.title} · 16:9',
                                   icon: Icons.photo_size_select_large,
@@ -568,7 +585,7 @@ class _HomeRowSettingsScreenState extends State<HomeRowSettingsScreen> {
                                     ? l10n.homeRowMusicNote
                                     : l10n.homeRowMyMediaNote,
                                 style: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: 13,
                                   color: AppColorScheme.onSurface.withValues(
                                     alpha: 0.7,
                                   ),
@@ -602,7 +619,8 @@ class _HomeRowSettingsScreenState extends State<HomeRowSettingsScreen> {
                                         details: own.details,
                                         imageType: type,
                                         tileSizePercent: own.tileSizePercent,
-                                        compactSizePercent: own.compactSizePercent,
+                                        compactSizePercent:
+                                            own.compactSizePercent,
                                       ),
                                     ),
                                   ),
@@ -628,7 +646,8 @@ class _HomeRowSettingsScreenState extends State<HomeRowSettingsScreen> {
                                           details: value,
                                           imageType: own.imageType,
                                           tileSizePercent: own.tileSizePercent,
-                                          compactSizePercent: own.compactSizePercent,
+                                          compactSizePercent:
+                                              own.compactSizePercent,
                                         ),
                                       ),
                                     ),
