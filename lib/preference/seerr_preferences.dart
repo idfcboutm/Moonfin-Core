@@ -189,7 +189,7 @@ class SeerrPreferences {
   List<SeerrRowConfig> get homeRowsConfig {
     final raw = _store.getString(_userKey('home_rows_config'));
     if (raw != null && raw.isNotEmpty) {
-      return SeerrRowConfig.fromJsonString(raw);
+      return SeerrRowConfig.fromJsonString(raw).where((r) => !r.type.isTasterr).toList();
     }
     // Fall back to the old home_sections_config state when this has never been
     // saved, so upgrades keep the rows the user already chose.
@@ -202,10 +202,10 @@ class SeerrPreferences {
   List<SeerrRowConfig> _homeRowsConfigFromSections() {
     final sectionsJson = _store.getString('home_sections_config');
     if (sectionsJson == null || sectionsJson.isEmpty) {
-      return SeerrRowConfig.defaults();
+      return SeerrRowConfig.defaults().where((r) => !r.type.isTasterr).toList();
     }
     final sections = HomeSectionConfig.fromJsonString(sectionsJson);
-    return SeerrRowConfig.defaults().map((row) {
+    return SeerrRowConfig.defaults().where((r) => !r.type.isTasterr).map((row) {
       final idx = sections.indexWhere((s) => s.type == row.type.homeSectionType);
       return idx >= 0 ? row.copyWith(enabled: sections[idx].enabled) : row;
     }).toList();

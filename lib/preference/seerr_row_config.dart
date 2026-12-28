@@ -23,16 +23,12 @@ class SeerrRowConfig {
   }
 
   Map<String, dynamic> toJson() => {
-        'type': type.serializedName,
-        'enabled': enabled,
-        'order': order,
-      };
+    'type': type.serializedName,
+    'enabled': enabled,
+    'order': order,
+  };
 
-  SeerrRowConfig copyWith({
-    SeerrRowType? type,
-    bool? enabled,
-    int? order,
-  }) =>
+  SeerrRowConfig copyWith({SeerrRowType? type, bool? enabled, int? order}) =>
       SeerrRowConfig(
         type: type ?? this.type,
         enabled: enabled ?? this.enabled,
@@ -40,20 +36,63 @@ class SeerrRowConfig {
       );
 
   static List<SeerrRowConfig> defaults() => [
-        SeerrRowConfig(type: SeerrRowType.shortcuts, order: 0),
-        SeerrRowConfig(type: SeerrRowType.recentRequests, order: 1),
-        SeerrRowConfig(type: SeerrRowType.yourWatchlist, order: 2),
-        SeerrRowConfig(type: SeerrRowType.recentlyAdded, order: 3),
-        SeerrRowConfig(type: SeerrRowType.trending, order: 4),
-        SeerrRowConfig(type: SeerrRowType.popularMovies, order: 5),
-        SeerrRowConfig(type: SeerrRowType.movieGenres, order: 6),
-        SeerrRowConfig(type: SeerrRowType.upcomingMovies, order: 7),
-        SeerrRowConfig(type: SeerrRowType.studios, order: 8),
-        SeerrRowConfig(type: SeerrRowType.popularSeries, order: 9),
-        SeerrRowConfig(type: SeerrRowType.seriesGenres, order: 10),
-        SeerrRowConfig(type: SeerrRowType.upcomingSeries, order: 11),
-        SeerrRowConfig(type: SeerrRowType.networks, order: 12),
-      ];
+    for (final (index, type) in const [
+      SeerrRowType.shortcuts,
+      SeerrRowType.tasterrRecommended,
+      SeerrRowType.trending,
+      SeerrRowType.tasterrWatched,
+      SeerrRowType.popularMovies,
+      SeerrRowType.popularSeries,
+      SeerrRowType.tasterrUnexpected,
+      SeerrRowType.tasterrMovies,
+      SeerrRowType.tasterrTv,
+      SeerrRowType.movieGenres,
+      SeerrRowType.seriesGenres,
+      SeerrRowType.tasterrSimilar,
+      SeerrRowType.recentRequests,
+      SeerrRowType.yourWatchlist,
+      SeerrRowType.recentlyAdded,
+      SeerrRowType.upcomingMovies,
+      SeerrRowType.studios,
+      SeerrRowType.upcomingSeries,
+      SeerrRowType.networks,
+    ].indexed)
+      SeerrRowConfig(type: type, order: index),
+  ];
+
+  // Older plugins only retain enabled Seerr rows. Keep disabled slots
+  // and client-only rows intact when applying such a payload.
+  static List<SeerrRowConfig> mergeSync(
+    List<SeerrRowConfig> local,
+    Map<String, dynamic> data,
+  ) {
+    final raw = data['rowOrder'];
+    if (raw is! List) return local;
+    final names = {for (final t in SeerrRowType.values) t.serializedName: t};
+    final active = <SeerrRowType>{for (final name in raw) ?names[name]};
+    final layout = data['moonfinLayout'];
+    if (layout is List &&
+        layout.isNotEmpty &&
+        layout.every(
+          (item) => item is Map && names.containsKey(item['type']),
+        )) {
+      final rows = fromJsonString(jsonEncode(layout));
+      if (rows.map((r) => r.type).toSet().length == rows.length) local = rows;
+    } else if (active.isEmpty) {
+      return local;
+    }
+    final sorted = List.of(local)..sort((a, b) => a.order.compareTo(b.order));
+    final queue = active.where((t) => !t.isTasterr).iterator;
+    return [
+      for (final row in sorted)
+        if (row.type.isTasterr)
+          row
+        else if (active.contains(row.type) && queue.moveNext())
+          SeerrRowConfig(type: queue.current, order: row.order)
+        else
+          row.copyWith(enabled: false),
+    ];
+  }
 
   static List<SeerrRowConfig> fromJsonString(String jsonString) {
     if (jsonString.isEmpty) return defaults();

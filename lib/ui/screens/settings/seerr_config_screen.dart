@@ -519,7 +519,7 @@ class _SeerrConfigScreenState extends State<SeerrConfigScreen> {
               return _SeerrReorderableTile(
                 key: ValueKey(row.type),
                 focusNode: _focusNodes[rowIndex],
-                label: localizeSeerrRowTitle(row.type, l10n),
+                label: seerrSettingsTitle(row.type, l10n),
                 enabled: row.enabled,
                 enabledLabel: l10n.enabled,
                 hiddenLabel: l10n.hidden,
@@ -574,7 +574,7 @@ class _SeerrConfigScreenState extends State<SeerrConfigScreen> {
               return _SeerrReorderableTile(
                 key: ValueKey(row.type),
                 focusNode: _focusNodes[rowIndex],
-                label: localizeSeerrRowTitle(row.type, l10n),
+                label: seerrSettingsTitle(row.type, l10n),
                 enabled: row.enabled,
                 enabledLabel: l10n.enabled,
                 hiddenLabel: l10n.hidden,

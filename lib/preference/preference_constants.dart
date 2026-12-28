@@ -1133,7 +1133,15 @@ enum SeerrRowType {
   popularSeries('popular_series'),
   seriesGenres('series_genres'),
   upcomingSeries('upcoming_series'),
-  networks('networks');
+  networks('networks'),
+  tasterrRecommended('tasterr_recommended'),
+  tasterrWatched('tasterr_watched'),
+  tasterrSimilar('tasterr_similar'),
+  tasterrUnexpected('tasterr_unexpected'),
+  tasterrMovies('tasterr_movies'),
+  tasterrTv('tasterr_tv');
+
+  bool get isTasterr => serializedName.startsWith('tasterr_');
 
   const SeerrRowType(this.serializedName);
   final String serializedName;
@@ -1160,6 +1168,7 @@ extension SeerrRowTypeHomeSection on SeerrRowType {
         SeerrRowType.seriesGenres => HomeSectionType.seerrSeriesGenres,
         SeerrRowType.upcomingSeries => HomeSectionType.seerrUpcomingSeries,
         SeerrRowType.networks => HomeSectionType.seerrNetworks,
+        _ => throw StateError('Discover-only row: $name'),
       };
 }
 

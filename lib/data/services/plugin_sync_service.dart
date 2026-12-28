@@ -2279,28 +2279,9 @@ class PluginSyncService extends ChangeNotifier {
 
     if (resolved['seerrRows'] is Map<String, dynamic>) {
       final rowsData = resolved['seerrRows'] as Map<String, dynamic>;
-      if (rowsData['rowOrder'] is List) {
-        final serverOrder = (rowsData['rowOrder'] as List).cast<String>();
-        if (serverOrder.isNotEmpty) {
-          final configs = <SeerrRowConfig>[];
-          var order = 0;
-          for (final name in serverOrder) {
-            final type = prefs.SeerrRowType.fromSerialized(name);
-            configs.add(
-              SeerrRowConfig(type: type, enabled: true, order: order++),
-            );
-          }
-          final enabledTypes = configs.map((c) => c.type).toSet();
-          for (final type in prefs.SeerrRowType.values) {
-            if (!enabledTypes.contains(type)) {
-              configs.add(
-                SeerrRowConfig(type: type, enabled: false, order: order++),
-              );
-            }
-          }
-          await _seerrPrefs.setRowsConfig(configs);
-        }
-      }
+      await _seerrPrefs.setRowsConfig(
+        SeerrRowConfig.mergeSync(_seerrPrefs.rowsConfig, rowsData),
+      );
     }
 
     // A profile written by an app that only knows the preview switch can
@@ -3058,7 +3039,9 @@ class PluginSyncService extends ChangeNotifier {
       'homeSections':
           _prefs.homeSectionsConfig.map((c) => c.toJson()).toList(),
       'seerrRows': {
+        'moonfinLayout': _seerrPrefs.rowsConfig.map((row) => row.toJson()).toList(),
         'rowOrder': _seerrPrefs.activeRows
+            .where((type) => !type.isTasterr)
             .map((t) => t.serializedName)
             .toList(),
       },};

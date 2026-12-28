@@ -21,6 +21,28 @@ String localizeSeerrRowTitle(SeerrRowType type, AppLocalizations l10n) =>
       SeerrRowType.seriesGenres => l10n.seriesGenres,
       SeerrRowType.upcomingSeries => l10n.upcomingSeries,
       SeerrRowType.networks => l10n.networks,
+      _ => tasterrTitle(type, l10n.localeName),
+    };
+
+String tasterrTitle(SeerrRowType type, String locale, [String? source]) {
+  final de = locale.startsWith('de');
+  return switch (type) {
+    SeerrRowType.tasterrRecommended => de ? 'Für dich empfohlen' : 'Recommended for You',
+    SeerrRowType.tasterrWatched => de
+        ? 'Weil du „${source ?? '…'}“ gesehen hast'
+        : 'Because You Watched ${source ?? '…'}',
+    SeerrRowType.tasterrSimilar => de ? 'Ähnlich wie „${source ?? '…'}“' : 'More Like ${source ?? '…'}',
+    SeerrRowType.tasterrUnexpected => de ? 'Entdecke etwas Neues' : "Picks You Wouldn't Usually Watch",
+    SeerrRowType.tasterrMovies => de ? 'Bestbewertete Filme' : 'Top Rated Movies',
+    SeerrRowType.tasterrTv => de ? 'Bestbewertete Serien' : 'Top Rated TV',
+    _ => throw ArgumentError.value(type),
+  };
+}
+
+String seerrSettingsTitle(SeerrRowType type, AppLocalizations l10n) =>
+    switch (type.isTasterr) {
+      true => 'Tasterr · ${localizeSeerrRowTitle(type, l10n)}',
+      false => localizeSeerrRowTitle(type, l10n),
     };
 
 /// The seasonal row is titled after the holiday Moonbase picked, which it names
