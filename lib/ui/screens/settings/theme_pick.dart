@@ -25,8 +25,34 @@ Future<void> pickTheme(BuildContext context, String themeId) async {
   // proposed theme.
   final controller = AppThemeScope.of(context);
   final inUse = controller.pickedTheme;
-  await controller.applyThemeById(prefs, themeId);
   final spec = ThemeRegistry.availableThemes[themeId];
+  if (spec != null &&
+      AppearancePresets.isSavedPreset(spec) &&
+      ThemeRegistry.customThemes.any((t) => t.id == themeId)) {
+    final scope = prefs.activeProfileScopeSuffix();
+    if (scope == null) return;
+    final apply = await showFocusRestoringDialog<bool>(
+      context: context,
+      builder: (_) => _ThemeChoiceDialog(
+        title: spec.displayName,
+        message: AppearancePresets.hasProfileSettings(spec)
+            ? l10n.presetApplyPrompt
+            : l10n.presetLegacyPrompt,
+        cancelLabel: l10n.cancel,
+        confirmLabel: l10n.apply,
+      ),
+    );
+    if (apply == true &&
+        context.mounted &&
+        scope == prefs.activeProfileScopeSuffix()) {
+      await GetIt.instance<PluginSyncService>().applyAppearancePreset(spec);
+      if (context.mounted && scope == prefs.activeProfileScopeSuffix()) {
+        controller.refreshFromPreferences(prefs);
+      }
+    }
+    return;
+  }
+  await controller.applyThemeById(prefs, themeId);
   if (spec == null || !context.mounted) return;
 
   final sync = GetIt.instance<PluginSyncService>();
