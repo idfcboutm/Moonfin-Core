@@ -1,3 +1,4 @@
+import 'package:custom_tv_text_field/custom_tv_text_field.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -35,6 +36,7 @@ import 'package:moonfin/ui/screens/livetv/live_tv_guide_screen.dart';
 import 'package:moonfin/ui/screens/search/search_screen.dart';
 import 'package:moonfin/ui/screens/seerr/seerr_discover_screen.dart';
 import 'package:moonfin/ui/screens/settings/settings_side_panel.dart';
+import 'package:moonfin/ui/widgets/sliding_pill_tabs.dart';
 import 'package:moonfin/ui/theme/app_theme.dart';
 import 'package:moonfin/ui/widgets/settings/settings_preview_scope.dart';
 import 'package:moonfin/util/platform_detection.dart';
@@ -175,6 +177,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp.router(
+            locale: profile == 'tv' ? const Locale('de') : null,
             theme: AppTheme.buildTheme(ThemeRegistry.active),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
@@ -215,6 +218,58 @@ void main() {
           expect(find.textContaining(title), findsWidgets, reason: scene);
         }
         expect(tester.takeException(), isNull, reason: scene);
+        if (scene == 'settings' && profile == 'tv') {
+          final field = find.descendant(
+            of: find.byType(SettingsSidePanel),
+            matching: find.byType(CustomTVTextField),
+          ).first;
+          final controller = tester.widget<CustomTVTextField>(field).controller;
+          SlidingPillTabs categories() => tester.widget<SlidingPillTabs>(
+            find.byWidgetPredicate(
+              (w) => w is SlidingPillTabs && w.labels.contains('Über'),
+            ),
+          );
+          Future<void> press(LogicalKeyboardKey key) async {
+            await tester.sendKeyEvent(key);
+            await tester.pump();
+            await tester.pump(const Duration(milliseconds: 300));
+            await tester.pump();
+          }
+          final about = categories().labels.indexOf('Über');
+          for (var i = 0; i < about; i++) {
+            await press(LogicalKeyboardKey.arrowRight);
+          }
+          expect(categories().selectedIndex, about);
+          await press(LogicalKeyboardKey.arrowRight);
+          expect(categories().selectedIndex, -1);
+          controller.text = 'Sprache';
+          await tester.pump();
+          await press(LogicalKeyboardKey.arrowDown);
+          final result = find.byKey(const ValueKey('general.pref_language_override'));
+          final tile = find.descendant(of: result, matching: find.byType(ListTile));
+          final opener = tester.widget<ListTile>(tile).focusNode!;
+          expect(opener.hasFocus, isTrue);
+          await press(LogicalKeyboardKey.enter);
+          expect(controller.text, 'Sprache');
+          expect(categories().selectedIndex, -1);
+          expect(result, findsNothing);
+          await tester.binding.handlePopRoute();
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 300));
+          expect(controller.text, 'Sprache');
+          expect(result, findsOneWidget);
+          expect(opener.hasFocus, isTrue);
+          await tester.binding.handlePopRoute();
+          await tester.pump();
+          expect(controller.text, isEmpty);
+          expect(categories().selectedIndex, about);
+          await press(LogicalKeyboardKey.arrowRight);
+          controller.text = 'Sprache';
+          await tester.pump();
+          await press(LogicalKeyboardKey.arrowLeft);
+          expect(categories().selectedIndex, about);
+          expect(result, findsNothing);
+        }
         if (scene == 'seerr' && profile == 'mobile') {
           // The buttons share the back button's line, with no room left over
           // for a navbar that sits along the bottom.
@@ -266,13 +321,14 @@ void main() {
         }
 
         // A page waits for the pill to rest, unless Down asks for it first.
-        expect(await pageAfter(LogicalKeyboardKey.arrowRight), 'Account');
-        expect(await pageAfter(LogicalKeyboardKey.arrowRight), 'Account');
-        expect(await pageAfter(LogicalKeyboardKey.arrowDown), 'Appearance');
-        expect(await pageAfter(LogicalKeyboardKey.arrowUp), 'Appearance');
-        expect(await pageAfter(LogicalKeyboardKey.arrowRight), 'Appearance');
+        final l10n = AppLocalizations.of(tester.element(find.byType(SettingsSidePanel)));
+        expect(await pageAfter(LogicalKeyboardKey.arrowRight), l10n.account);
+        expect(await pageAfter(LogicalKeyboardKey.arrowRight), l10n.account);
+        expect(await pageAfter(LogicalKeyboardKey.arrowDown), l10n.appearance);
+        expect(await pageAfter(LogicalKeyboardKey.arrowUp), l10n.appearance);
+        expect(await pageAfter(LogicalKeyboardKey.arrowRight), l10n.appearance);
         await tester.pump(const Duration(milliseconds: 150));
-        expect(await pageAfter(LogicalKeyboardKey.arrowRight), 'Playback');
+        expect(await pageAfter(LogicalKeyboardKey.arrowRight), l10n.playback);
         expect(tester.takeException(), isNull);
       }
 

@@ -95,6 +95,7 @@ import '../../widgets/settings/preference_binding.dart';
 import '../../widgets/settings/clean_settings_typography.dart';
 import '../../widgets/settings/button_layout_list.dart';
 import '../../widgets/settings/preference_tiles.dart';
+import '../../theme/focus_foreground.dart';
 import '../../widgets/settings/settings_panel.dart';
 import '../../widgets/settings/settings_preview_scope.dart';
 import '../../widgets/shuffle_options_dialog.dart';
@@ -320,6 +321,9 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
   /// return to.
   FocusNode? _scenesReturnFocus;
   String _query = '';
+  // On TV Search owns the tab even before typing and while a result is open.
+  bool _searchTab = false;
+  bool _searchResultOpen = false;
 
   /// Kept while the panel rebuilds for a category, the search or where focus
   /// is, none of which the preview shows.
@@ -421,6 +425,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
     super.initState();
     SettingsPanel.backHandlers.add(_handleBack);
     _searchController.addListener(_onSearchChanged);
+    _searchFieldFocus.addListener(_onSearchFocus);
     _pillFocus.addListener(_onPillFocusChanged);
     if (PlatformDetection.useDesktopUi) {
       // Attached to the node so it runs before the text field consumes the
@@ -462,9 +467,18 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
       _leaveScenes();
       return true;
     }
+    if (_searchTab && !_searchResultOpen) {
+      _leaveSearch();
+      return true;
+    }
     final navigator = _listNavKey.currentState;
     if (navigator != null && navigator.canPop()) {
       navigator.pop();
+      return true;
+    }
+    if (_query.isNotEmpty) {
+      _searchController.clear();
+      if (!_phone) _pillFocus.requestFocus();
       return true;
     }
     if (!_phone && !_pillFocus.hasFocus) {
@@ -472,6 +486,27 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
       return true;
     }
     return false;
+  }
+
+  void _onSearchFocus() {
+    if (!_tv || !_searchFieldFocus.hasFocus || _searchTab) return;
+    setState(() => _searchTab = true);
+    _preview.focus(SettingsPreviewEntry(
+      title: AppLocalizations.of(context).settingsSearchHint,
+    ));
+  }
+
+  void _leaveSearch() {
+    if (_searchResultOpen) {
+      _listNavKey.currentState?.popUntil((route) => route.isFirst);
+    }
+    setState(() => _searchTab = false);
+    _searchController.clear();
+    if (!_phone) _pillFocus.requestFocus();
+  }
+
+  void _focusCurrentTab() {
+    (_searchTab ? _searchFieldFocus : _pillFocus).requestFocus();
   }
 
   void _onSearchChanged() {
@@ -484,7 +519,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
     // is up so it cannot pull key events away from the keyboard grid.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      if (CustomTVTextField.isKeyboardVisibleNotifier.value) return;
+      if (_query.isEmpty || CustomTVTextField.isKeyboardVisibleNotifier.value) return;
       final primary = FocusManager.instance.primaryFocus;
       if (primary == null || primary.context == null) {
         _searchFieldFocus.requestFocus();
@@ -509,11 +544,11 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
     }
     final key = event.logicalKey;
     if (key.isDownKey) {
-      _enterList();
+      if (!_searchTab || _query.isNotEmpty) _enterList();
       return KeyEventResult.handled;
     }
     if (_rtl ? key.isRightKey : key.isLeftKey) {
-      _pillFocus.requestFocus();
+      _leaveSearch();
       return KeyEventResult.handled;
     }
     return KeyEventResult.ignored;
@@ -556,7 +591,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
       return KeyEventResult.handled;
     }
     if (up) {
-      _pillFocus.requestFocus();
+      _focusCurrentTab();
     } else {
       _scenesReturnFocus = primary;
       _scenesFocus.requestFocus();
@@ -783,7 +818,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
       }
     }
 
-    final searching = _query.isNotEmpty && !kidsMode;
+    final searching = (_searchTab || _query.isNotEmpty) && !kidsMode;
     final list = _buildListColumn(context, l10n, showAdmin, searching);
     // The strip keeps a fixed height, so its labels stop growing at the scale
     // that still fits it. It measures its labels once, so a new scale gets a
@@ -793,8 +828,11 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
       child: SlidingPillTabs(
         key: ValueKey(MediaQuery.textScalerOf(context)),
         labels: [for (final category in _categories) category.title],
-        selectedIndex: _categoryIndex,
-        onChanged: _selectCategory,
+        selectedIndex: _searchTab ? -1 : _categoryIndex,
+        onChanged: (index) {
+          if (searching) _leaveSearch();
+          _selectCategory(index);
+        },
         focusNode: _pillFocus,
         overFlatColor: true,
         alignment: _phone ? Alignment.centerLeft : Alignment.center,
@@ -808,6 +846,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
       ),
     );
     final search = _SettingsSearchField(
+      active: _searchTab,
       controller: _searchController,
       focusNode: _searchFieldFocus,
       tvFieldKey: _searchTvFieldKey,
@@ -832,7 +871,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
     Widget body = Stack(
       children: [
         Visibility(
-          visible: !searching,
+          visible: !searching || _searchResultOpen,
           maintainState: true,
           child: Navigator(
             key: _listNavKey,
@@ -854,7 +893,13 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
           ),
         ),
         if (searching)
-          Positioned.fill(child: _buildSearchResults(context, l10n, showAdmin)),
+          Positioned.fill(
+            child: Visibility(
+              visible: !_searchResultOpen,
+              maintainState: true,
+              child: _buildSearchResults(context, l10n, showAdmin),
+            ),
+          ),
       ],
     );
     body = FocusScope(node: _listScope, child: body);
@@ -979,7 +1024,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
       onLeaveScenes: _leaveScenes,
       // Up climbs to the category pill and Down stays.
       onScenesVertical: (isUp) {
-        if (isUp) _pillFocus.requestFocus();
+        if (isUp) _focusCurrentTab();
         return true;
       },
     );
@@ -1141,6 +1186,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
     AppLocalizations l10n,
     bool showAdmin,
   ) {
+    if (_query.isEmpty) return Center(child: Text(l10n.settingsSearchHint));
     // Set by the result being opened, so its screen keeps its real place in
     // Settings rather than the category it was searched from.
     List<String>? openingPath;
@@ -1150,11 +1196,12 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
       showThemeEditor: _showThemeEditorEntry,
       push: (screen) {
         final navigatorContext = _listNavKey.currentContext;
-        _searchController.clear();
-        if (navigatorContext == null) return;
+        if (navigatorContext == null || _searchResultOpen) return;
+        final opener = FocusManager.instance.primaryFocus;
         final before = _searchedCategory;
         final title = openingPath?.firstOrNull;
         setState(() {
+          _searchResultOpen = true;
           _searchedCategory = _categories
               .where((c) => c.title == title)
               .firstOrNull;
@@ -1164,11 +1211,21 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
           navigatorContext
               .pushSettingsScreen(
                 screen,
-                returnFocus: _phone ? null : _pillFocus,
                 previewPath: openingPath,
               )
               .then((_) {
-                if (mounted) setState(() => _searchedCategory = before);
+                if (!mounted) return;
+                setState(() {
+                  _searchedCategory = before;
+                  _searchResultOpen = false;
+                });
+                // The result only becomes focusable once Visibility rebuilds.
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (!mounted || _phone || _query.isEmpty || _searchResultOpen) return;
+                  if (opener?.context != null && opener!.canRequestFocus) {
+                    opener.requestFocus();
+                  }
+                });
               }),
         );
       },

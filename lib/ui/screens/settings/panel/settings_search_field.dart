@@ -6,6 +6,7 @@ part of '../settings_side_panel.dart';
 /// pops a keyboard anywhere.
 class _SettingsSearchField extends StatelessWidget {
   const _SettingsSearchField({
+    required this.active,
     required this.controller,
     required this.focusNode,
     required this.tvFieldKey,
@@ -15,6 +16,7 @@ class _SettingsSearchField extends StatelessWidget {
 
   static const double _radius = 28;
 
+  final bool active;
   final TextEditingController controller;
   final FocusNode focusNode;
   final GlobalKey<CustomTVTextFieldState> tvFieldKey;
@@ -50,9 +52,13 @@ class _SettingsSearchField extends StatelessWidget {
         final focused = focusNode.hasFocus;
         final background = focused
             ? AppColorScheme.buttonFocused
+            : active
+            ? AppColorScheme.buttonActive
             : AppColorScheme.surfaceVariant;
         final foreground = focused
             ? AppColorScheme.onButtonFocused
+            : active
+            ? inkOnButtonActive()
             : AppColorScheme.onSurface;
         final hintColor = foreground.withValues(alpha: 0.55);
         final iconColor = focused
