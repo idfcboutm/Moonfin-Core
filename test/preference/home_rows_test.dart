@@ -9,6 +9,23 @@ void main() {
     allDetails: true,
   );
 
+  test('tile sizes survive image and style changes and old profiles default to full size', () {
+    const section = HomeSectionConfig(type: HomeSectionType.seerrNetworks);
+    final rows = modern
+        .withRow(section, const HomeRowEntry(tileSizePercent: 65))
+        .withAll(imageType: ImageType.banner);
+    expect(HomeRowsSettings.decode(rows.encode()), rows);
+    expect(rows.entryFor(section).tileSizePercent, 65);
+    expect(rows.followsAll(section), isTrue);
+    expect(rows.withRow(section, const HomeRowEntry()).rows, isEmpty);
+    for (final value in [null, 0, '65', 400]) {
+      final entry = HomeRowEntry.fromJson({'tileSizePercent': value});
+      expect(entry.tileSizePercent, 100);
+      expect(entry.isEmpty, isTrue);
+    }
+    expect(modern.encode(), isNot(contains('tileSizePercent')));
+  });
+
   test('a plugin row keeps a type of its own', () {
     final pixar = HomeSectionConfig.pluginDynamic(
       serverId: 'http://server',

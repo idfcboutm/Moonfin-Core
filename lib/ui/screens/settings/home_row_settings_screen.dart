@@ -66,15 +66,19 @@ String homeRowTypeLine(
 ) {
   if (homeRowMergedNextUp(section)) return l10n.homeRowMergedNextUpNote;
   final kind = rows.kindFor(section);
-  if (rows.followsAll(section)) {
-    return l10n.homeRowFollowAllRowsLine(homeRowKindLabel(kind, l10n));
-  }
+  final size = rows.entryFor(section).tileSizePercent;
   return [
-    homeRowKindLabel(kind, l10n),
-    if (_offersImageType(section, kind))
-      _imageTypeLabel(rows.imageTypeFor(section), l10n),
-    if (_offersDetails(section, kind))
-      rows.detailsFor(section) ? l10n.homeRowDetailsOn : l10n.homeRowDetailsOff,
+    if (rows.followsAll(section))
+      l10n.homeRowFollowAllRowsLine(homeRowKindLabel(kind, l10n))
+    else ...[
+      homeRowKindLabel(kind, l10n),
+      if (_offersImageType(section, kind))
+        _imageTypeLabel(rows.imageTypeFor(section), l10n),
+      if (_offersDetails(section, kind))
+        rows.detailsFor(section) ? l10n.homeRowDetailsOn : l10n.homeRowDetailsOff,
+    ],
+    if (homeRowsWideArtworkSections.contains(section.type) && size != 100)
+      '$size %',
   ].join(' · ');
 }
 
@@ -431,6 +435,7 @@ class _HomeRowSettingsScreenState extends State<HomeRowSettingsScreen> {
                   ? true
                   : (k == null ? null : own.details),
               imageType: own.imageType,
+              tileSizePercent: own.tileSizePercent,
             );
             final entry = SettingsPreviewEntry(
               prefKey: typeKey,
@@ -488,6 +493,33 @@ class _HomeRowSettingsScreenState extends State<HomeRowSettingsScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          if (homeRowsWideArtworkSections.contains(section.type))
+                            adaptiveListSection(
+                              children: [
+                                _PickerTile<int>(
+                                  previewKey: homeRowsPreviewKey(section, 'tileSize'),
+                                  title: l10n.cardSize,
+                                  description: section.type == HomeSectionType.studios
+                                      ? widget.title
+                                      : '${widget.title} · 16:9',
+                                  icon: Icons.photo_size_select_large,
+                                  values: HomeRowEntry.tileSizes,
+                                  current: own.tileSizePercent,
+                                  labelOf: (size) => size == 100
+                                      ? '${l10n.defaultLabel} (100 %)'
+                                      : '$size %',
+                                  settingsFor: (size) => rows.withRow(
+                                    section,
+                                    HomeRowEntry(
+                                      type: own.type,
+                                      details: own.details,
+                                      imageType: own.imageType,
+                                      tileSizePercent: size,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           SettingsSectionHeader(l10n.rowsType),
                           adaptiveListSection(
                             children: [
@@ -556,6 +588,7 @@ class _HomeRowSettingsScreenState extends State<HomeRowSettingsScreen> {
                                         type: own.type,
                                         details: own.details,
                                         imageType: type,
+                                        tileSizePercent: own.tileSizePercent,
                                       ),
                                     ),
                                   ),
@@ -580,6 +613,7 @@ class _HomeRowSettingsScreenState extends State<HomeRowSettingsScreen> {
                                           type: own.type,
                                           details: value,
                                           imageType: own.imageType,
+                                          tileSizePercent: own.tileSizePercent,
                                         ),
                                       ),
                                     ),

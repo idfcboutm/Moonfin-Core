@@ -12,18 +12,29 @@ enum HomeRowKind { carousel, modern, classic }
 /// One row's own choices. A null type follows All rows, and a null details
 /// or image type takes All rows' value.
 class HomeRowEntry {
-  const HomeRowEntry({this.type, this.details, this.imageType});
+  const HomeRowEntry({
+    this.type,
+    this.details,
+    this.imageType,
+    this.tileSizePercent = 100,
+  });
 
   final HomeRowKind? type;
   final bool? details;
   final ImageType? imageType;
 
-  bool get isEmpty => type == null && details == null && imageType == null;
+  /// Relative to the user's global card size, including TV and desktop scale.
+  static const tileSizes = [50, 65, 80, 100, 120];
+  final int tileSizePercent;
+
+  bool get isEmpty => type == null && details == null && imageType == null &&
+      tileSizePercent == 100;
 
   Map<String, Object> toJson() => {
     'type': type?.name ?? '',
     'details': ?details,
     'imageType': ?imageType?.name,
+    if (tileSizePercent != 100) 'tileSizePercent': tileSizePercent,
   };
 
   /// Unknown or missing values read as unset, since the admin page and other
@@ -33,7 +44,9 @@ class HomeRowEntry {
     final type = json['type'];
     final details = json['details'];
     final imageType = json['imageType'];
+    final size = json['tileSizePercent'];
     return HomeRowEntry(
+      tileSizePercent: size is int && tileSizes.contains(size) ? size : 100,
       type: type is String ? HomeRowKind.values.asNameMap()[type] : null,
       details: details is bool ? details : null,
       imageType: imageType is String
@@ -47,10 +60,11 @@ class HomeRowEntry {
       other is HomeRowEntry &&
       other.type == type &&
       other.details == details &&
-      other.imageType == imageType;
+      other.imageType == imageType &&
+      other.tileSizePercent == tileSizePercent;
 
   @override
-  int get hashCode => Object.hash(type, details, imageType);
+  int get hashCode => Object.hash(type, details, imageType, tileSizePercent);
 }
 
 /// Rows that play music. They have no Carousel panel, so Carousel draws them
@@ -72,14 +86,19 @@ bool homeRowsSectionSkipsCarousel(HomeSectionType? section) =>
     homeRowsMusicSections.contains(section) ||
     homeRowsMyMediaSections.contains(section);
 
-/// Rows drawn from wide logo artwork, whose cards stay still in every type.
-/// Carousel draws them as Modern, and only Classic shows their details.
-const homeRowsWideArtworkSections = {
+/// These Home tiles keep their landscape aspect ratio at every size.
+const homeRowsSeerrTileSections = {
   HomeSectionType.seerrShortcuts,
   HomeSectionType.seerrMovieGenres,
   HomeSectionType.seerrSeriesGenres,
   HomeSectionType.seerrStudios,
   HomeSectionType.seerrNetworks,
+};
+
+/// Rows drawn from wide logo artwork, whose cards stay still in every type.
+/// Carousel draws them as Modern, and only Classic shows their details.
+const homeRowsWideArtworkSections = {
+  ...homeRowsSeerrTileSections,
   HomeSectionType.mdblistWatchingNow,
   HomeSectionType.studios,
 };
@@ -178,8 +197,11 @@ class HomeRowsSettings {
         for (final entry in rows.entries)
           if (entry.value.type != null)
             entry.key: entry.value
-          else if (entry.value.details != null)
-            entry.key: HomeRowEntry(details: entry.value.details),
+          else if (entry.value.details != null || entry.value.tileSizePercent != 100)
+            entry.key: HomeRowEntry(
+              details: entry.value.details,
+              tileSizePercent: entry.value.tileSizePercent,
+            ),
       };
     }
     return HomeRowsSettings(
@@ -199,6 +221,7 @@ class HomeRowsSettings {
         type: entry.type,
         details: detailsFor(section),
         imageType: entry.imageType,
+        tileSizePercent: entry.tileSizePercent,
       );
     }
     final newRows = Map.of(rows);
@@ -299,7 +322,12 @@ class HomeRowsSettings {
       final row = result.entryFor(section);
       result = result.withRow(
         section,
-        HomeRowEntry(type: row.type, details: row.details, imageType: entry.value),
+        HomeRowEntry(
+          type: row.type,
+          details: row.details,
+          imageType: entry.value,
+          tileSizePercent: row.tileSizePercent,
+        ),
       );
     }
     return result;

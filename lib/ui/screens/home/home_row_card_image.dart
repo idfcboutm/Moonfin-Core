@@ -228,8 +228,9 @@ HomeRowCardImage homeRowCardImage(
             ? (isModernMyMediaStatic ? ImageType.thumb : ImageType.poster)
             : homeRowImageTypeForRow(row, prefs, settings: settings));
   final isMyMediaRow = row.rowType == HomeRowType.libraryTiles;
+  final tileScale = platformScale * homeTileScale(row, prefs, settings: settings);
   if (row.id == 'mdblist_watching_now') {
-    final height = posterSize.landscapeHeight.toDouble() * platformScale;
+    final height = posterSize.landscapeHeight.toDouble() * tileScale;
     return (
       url: item.rawData['BackdropPath'] as String?,
       width: height * (16 / 9),
@@ -270,7 +271,7 @@ HomeRowCardImage homeRowCardImage(
       (ar > 1
           ? posterSize.landscapeHeight.toDouble()
           : posterSize.portraitHeight.toDouble()) *
-      platformScale;
+      tileScale;
   final url = resolveUrl(
     item,
     imageApi,

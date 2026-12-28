@@ -2990,7 +2990,8 @@ class HomeRowListState extends State<HomeRowList>
     PosterSize posterSize,
     UserPreferences prefs,
   ) {
-    final platformScale = homeRowPlatformScale(_desktopUiScaleFactor());
+    final platformScale = homeRowPlatformScale(_desktopUiScaleFactor()) *
+        homeTileScale(row, prefs);
     if (isHomeRowModern(row, prefs)) {
       return modernImageHeight(posterSize, platformScale);
     }
@@ -3447,7 +3448,8 @@ class HomeRowListState extends State<HomeRowList>
     final metadataScale = desktopScale;
     final isRowsV2 = isHomeRowModern(row, prefs);
     final fullScreenRows = expandedHomeRows(prefs);
-    final platformScale = homeRowPlatformScale(desktopScale);
+    final platformScale = homeRowPlatformScale(desktopScale) *
+        homeTileScale(row, prefs);
 
     double childHeight = 0.0;
     if (row.isLoading) {
@@ -6352,7 +6354,8 @@ class HomeRowListState extends State<HomeRowList>
             : homeRowImageTypeForRow(row, prefs));
     final desktopScale = _desktopUiScaleFactor();
     final metadataScale = desktopScale;
-    final platformScale = homeRowPlatformScale(desktopScale);
+    final platformScale = homeRowPlatformScale(desktopScale) *
+        homeTileScale(row, prefs);
     final v2ImageHeight =
         modernImageHeight(posterSize, platformScale);
     final v2MetadataHeightBudget = _v2MetadataBudgetFor(row, prefs);

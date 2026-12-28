@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:moonfin/data/models/aggregated_item.dart';
 import 'package:moonfin/data/models/home_row.dart';
+import 'package:moonfin/preference/home_rows.dart';
+import 'package:moonfin/preference/home_section_config.dart';
 import 'package:moonfin/preference/preference_constants.dart';
 import 'package:moonfin/preference/user_preferences.dart';
 import 'package:moonfin/ui/screens/home/home_row_card_image.dart';
@@ -179,6 +181,50 @@ void main() {
       expect(lookups.single.useSeriesThumbs, isTrue);
     });
 
+    test('all five Home tile rows scale without resizing Discover or other rows', () async {
+      final prefs = await createPreferences(HomeRowsStyle.v2);
+      final original = prefs.homeRowsSettings;
+      for (final type in homeRowsSeerrTileSections) {
+        final tiles = HomeRow(
+          id: type.serializedName,
+          title: 'Tiles',
+          rowType: HomeRowType.pluginDynamic,
+        );
+        final item = _item('42', 'Network');
+        await prefs.setHomeRows(original.withRow(
+          HomeSectionConfig(type: type),
+          const HomeRowEntry(tileSizePercent: 65),
+        ));
+        final card = image(tiles, item, prefs);
+        expect(card.width, closeTo(110 * 0.8 * 0.65 * 16 / 9, 0.001));
+        expect(card.aspectRatio, 16 / 9);
+        expect(lookups.last.height, closeTo(110 * 0.8 * 0.65, 0.001));
+        final discover = image(tiles.copyWith(followsAllRows: true), item, prefs);
+        expect(discover.width, closeTo(110 * 0.8 * 16 / 9, 0.001));
+      }
+    });
+
+    test('Jellyfin Studios and Seerr Studios resize independently', () async {
+      final prefs = await createPreferences(HomeRowsStyle.v2);
+      const jellyfin = HomeRow(
+        id: 'studios',
+        title: 'Studios',
+        rowType: HomeRowType.studios,
+      );
+      const seerr = HomeRow(
+        id: 'seerr_studios',
+        title: 'Studios',
+        rowType: HomeRowType.pluginDynamic,
+      );
+      final item = _item('s1', 'Studio');
+      await prefs.setHomeRows(prefs.homeRowsSettings.withRow(
+        const HomeSectionConfig(type: HomeSectionType.studios),
+        const HomeRowEntry(tileSizePercent: 50),
+      ));
+      final full = image(seerr, item, prefs);
+      expect(image(jellyfin, item, prefs).width, closeTo(full.width / 2, 0.001));
+    });
+
     test('a Seerr filter row keeps its wide Classic cards', () async {
       final prefs = await createPreferences(HomeRowsStyle.v2);
       const seerrStudios = HomeRow(
@@ -307,6 +353,12 @@ void main() {
     expect(card.url, 'https://img/w1.jpg');
     expect(card.aspectRatio, 16 / 9);
     expect(card.width, closeTo(110 * 0.8 * 16 / 9, 0.001));
+    await prefs.setHomeRows(prefs.homeRowsSettings.withRow(
+      const HomeSectionConfig(type: HomeSectionType.mdblistWatchingNow),
+      const HomeRowEntry(tileSizePercent: 80),
+    ));
+    final small = image(watching, _item('w1', 'Movie'), prefs);
+    expect(small.width, closeTo(card.width * 0.8, 0.001));
     expect(lookups, isEmpty);
   });
 

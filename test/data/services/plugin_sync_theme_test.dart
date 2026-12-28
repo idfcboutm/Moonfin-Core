@@ -178,6 +178,22 @@ void main() {
     expect(prefs.get(UserPreferences.customThemeId), isEmpty);
   });
 
+  test('network size survives appearance presets and the profile wire format', () async {
+    final store = await SharedPreferences.getInstance();
+    await store.setString('pref_last_user_id', 'user1');
+    const networks = HomeSectionConfig(type: HomeSectionType.seerrNetworks);
+    final original = prefs.homeRowsSettings;
+    final resized = original.withRow(networks, const HomeRowEntry(tileSizePercent: 50));
+    await prefs.setHomeRows(resized);
+    final preset = service.captureAppearance(ThemeRegistry.resolveById(ThemeRegistry.moonfinId), 'Tiles');
+    await prefs.setHomeRows(original);
+    await service.applyAppearancePreset(ThemeSpec.fromJson(preset));
+    expect(prefs.homeRowsSettings.entryFor(networks).tileSizePercent, 50);
+    await prefs.setHomeRows(original);
+    await pull({'homeRowTypes': resized.encode()});
+    expect(prefs.homeRowsSettings.entryFor(networks).tileSizePercent, 50);
+  });
+
   test('combined order, disabled slots and styles survive preset and sync', () async {
     final store = await SharedPreferences.getInstance();
     await store.setString('pref_last_user_id', 'user1');

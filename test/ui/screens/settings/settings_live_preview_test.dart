@@ -5303,6 +5303,42 @@ void main() {
       debugDefaultTargetPlatformOverride = null;
     });
 
+    testWidgets('TV previews a smaller network card before saving', (tester) async {
+      tv();
+      final prefs = GetIt.instance<UserPreferences>();
+      await prefs.setHomeRows(_modernRows);
+      await homeRows([HomeSectionType.seerrNetworks]);
+      home([
+        HomeRow(
+          id: 'seerr_networks',
+          title: 'Networks',
+          rowType: HomeRowType.pluginDynamic,
+          items: [item('Studio One', 'Network')],
+        ),
+      ]);
+      final section = _row(HomeSectionType.seerrNetworks);
+      final key = homeRowsPreviewKey(section, 'tileSize');
+      final controller = SettingsPreviewController()
+        ..focus(SettingsPreviewEntry(title: 'Card Size', prefKey: key));
+      addTearDown(controller.dispose);
+      serve(controller, (_) async => throw StateError('Home has every row'));
+      await show(tester, controller);
+      // A scrolling title may draw twice inside a single narrow card.
+      double networkWidth() => tester.widget<MediaCard>(find.byType(MediaCard)).width;
+      final width = networkWidth();
+      controller.tryValue(key, prefs.homeRowsSettings.withRow(
+        section, const HomeRowEntry(tileSizePercent: 50),
+      ));
+      await show(tester, controller);
+      expect(networkWidth(), closeTo(width / 2, 0.001));
+      expect(prefs.homeRowsSettings.entryFor(section).tileSizePercent, 100);
+      controller.clearTry(key);
+      await show(tester, controller);
+      expect(networkWidth(), width);
+      await tester.pumpWidget(const SizedBox());
+      debugDefaultTargetPlatformOverride = null;
+    });
+
     testWidgets('a Recently Added row type being tried brings that row '
         'into focus and draws it as Carousel', (tester) async {
       tv();

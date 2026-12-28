@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
@@ -222,6 +223,50 @@ void main() {
       find.textContaining('Music rows keep square covers'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('the TV remote changes the size and returns focus to the picker', (tester) async {
+    PlatformDetection.setInterfaceLayout(InterfaceLayout.tv);
+    const type = HomeSectionType.seerrStudios;
+    await pump(tester, type);
+    Future<void> press(LogicalKeyboardKey key) async {
+      await tester.sendKeyEvent(key);
+      await tester.pumpAndSettle();
+    }
+
+    await press(LogicalKeyboardKey.arrowUp);
+    await press(LogicalKeyboardKey.select);
+    expect(find.text('80 %'), findsOneWidget);
+    await press(LogicalKeyboardKey.arrowUp);
+    await press(LogicalKeyboardKey.select);
+    expect(prefs.homeRowsSettings.entryFor(_row(type)).tileSizePercent, 80);
+    final tile = tester.widget<ListTile>(find.widgetWithText(ListTile, 'Card Size'));
+    expect(tile.focusNode!.hasFocus, isTrue);
+  });
+
+  testWidgets('network tile size is independent of row type and resets to default', (tester) async {
+    const type = HomeSectionType.seerrNetworks;
+    final section = _row(type);
+    await pump(tester, type);
+    expect(find.text('Card Size'), findsOneWidget);
+    await tester.tap(find.text('Card Size'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('65 %').last);
+    await tester.pumpAndSettle();
+    expect(prefs.homeRowsSettings.entryFor(section).tileSizePercent, 65);
+    expect(prefs.homeRowsSettings.followsAll(section), isTrue);
+    expect(prefs.homeRowsSettings.entryFor(_row(HomeSectionType.seerrStudios)).tileSizePercent, 100);
+    await tester.tap(find.text('Classic'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Details'));
+    await tester.pumpAndSettle();
+    expect(prefs.homeRowsSettings.entryFor(section).tileSizePercent, 65);
+    await tester.tap(find.text('Card Size'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Default (100 %)').last);
+    await tester.pumpAndSettle();
+    expect(prefs.homeRowsSettings.entryFor(section).tileSizePercent, 100);
+    expect(prefs.homeRowsSettings.kindFor(section), HomeRowKind.classic);
   });
 
   testWidgets('a wide artwork row offers no Carousel, and only Classic has '

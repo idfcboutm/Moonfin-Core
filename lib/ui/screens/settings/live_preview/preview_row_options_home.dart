@@ -28,6 +28,8 @@ import '../../../widgets/home_row_spacing.dart';
 import '../../../widgets/info_area.dart';
 import '../../../widgets/media_card.dart';
 import '../../../widgets/modern_row.dart';
+import '../../../widgets/seerr/seerr_genre_label.dart';
+import '../../../widgets/seerr/seerr_shortcuts.dart';
 import '../../../widgets/settings/settings_preview_scope.dart';
 import '../../home/home_backdrop.dart';
 import '../../home/home_row_card_image.dart';
@@ -1204,7 +1206,8 @@ class _HomeFrame {
       final height = rowModern
           ? modernHeight
           : (ar > 1 ? posterSize.landscapeHeight : posterSize.portraitHeight) *
-                platformScale;
+                platformScale *
+                homeTileScale(row, prefs, settings: rowsSettings);
       return (url: null, width: height * ar, aspectRatio: ar);
     }
     return homeRowCardImage(
@@ -1238,12 +1241,13 @@ class _HomeFrame {
     if (isSquareRow(row)) return _squareSide;
     if (isModern(row)) return modernHeight;
     final type = isSeerrFilterRow(row) ? ImageType.thumb : _imageType(row);
+    final scale = platformScale * homeTileScale(row, prefs, settings: rowsSettings);
     var tallest = 0.0;
     for (final item in row.items) {
       final ar = aspectRatioForRowItem(item, row, type);
       final height =
           (ar > 1 ? posterSize.landscapeHeight : posterSize.portraitHeight) *
-          platformScale;
+          scale;
       if (height > tallest) tallest = height;
     }
     return tallest == 0 ? posterSize.portraitHeight * platformScale : tallest;
@@ -1655,7 +1659,15 @@ class _Row extends StatelessWidget {
         ? homeRowModernMetadataLine(item)
         : item.subtitle;
     final carousel = frame.isCarousel(row);
+    final shortcut = row.id == 'seerr_shortcuts'
+        ? SeerrShortcut.fromName(item.rawData['SeerrShortcut'] as String?)
+        : null;
     final card = MediaCard(
+      art: shortcut != null && shortcut.usesIcon ? SeerrShortcutArt(shortcut) : null,
+      imageOverlays: [
+        if (isSeerrFilterRow(row) && item.type == 'Genre')
+          Positioned.fill(child: SeerrGenreLabel(name: item.name)),
+      ],
       title: carousel ? null : item.name,
       subtitle: subtitle,
       imageUrl: image.url,

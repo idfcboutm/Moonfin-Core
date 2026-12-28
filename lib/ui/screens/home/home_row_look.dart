@@ -160,14 +160,23 @@ HomeSectionConfig? homeRowSection(HomeRow row, UserPreferences prefs) {
 List<HomeSectionConfig>? _cachedConfigs;
 final _cachedSections = <(String, HomeRowType), HomeSectionConfig?>{};
 
-/// Seerr shortcut, genre, studio and network rows, which draw wide filter
-/// cards.
-bool isSeerrFilterRow(HomeRow row) =>
-    row.id == 'seerr_shortcuts' ||
-    row.id == 'seerr_movie_genres' ||
-    row.id == 'seerr_series_genres' ||
-    row.id == 'seerr_studios' ||
-    row.id == 'seerr_networks';
+final _seerrTileIds = {
+  for (final section in homeRowsSeerrTileSections) section.serializedName,
+};
+
+bool isSeerrFilterRow(HomeRow row) => _seerrTileIds.contains(row.id);
+
+/// The same artwork scale drives drawing, scroll extents and prefetching.
+/// Discover uses the same row ids but always follows All rows.
+double homeTileScale(
+  HomeRow row,
+  UserPreferences prefs, {
+  HomeRowsSettings? settings,
+}) {
+  if (row.followsAllRows || !_isWideArtworkRow(row)) return 1;
+  final rows = settings ?? prefs.homeRowsSettings;
+  return rows.entryFor(homeRowSection(row, prefs)).tileSizePercent / 100;
+}
 
 /// Rows whose artwork is a wide logo rather than cover art.
 bool _isWideArtworkRow(HomeRow row) =>
