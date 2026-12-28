@@ -40,6 +40,7 @@ import '../../util/platform_detection.dart';
 import '../../util/signed_in_server_features.dart';
 
 part 'appearance_presets.dart';
+part 'appearance_preset_fields.dart';
 
 enum _PluginAvailabilityStatus { available, unavailable, unknown }
 

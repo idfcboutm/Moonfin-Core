@@ -31,6 +31,7 @@ class SavedThemesScreen extends StatefulWidget {
 }
 
 class _SavedThemesScreenState extends State<SavedThemesScreen> {
+  static const _tileText = TextStyle(fontFamily: kCleanSettingsFontFamily);
   final _prefs = GetIt.instance<UserPreferences>();
   final _themeStore = ThemeStoreService(GetIt.instance<StoragePathService>());
 
@@ -67,10 +68,15 @@ class _SavedThemesScreenState extends State<SavedThemesScreen> {
     try {
       await task();
       if (mounted) _statusMessage = success;
+    } on PresetNameTaken {
+      if (mounted) {
+        _statusMessage = AppLocalizations.of(context).presetNameTaken;
+      }
     } catch (_) {
       if (mounted) _statusMessage = AppLocalizations.of(context).presetError;
     } finally {
       if (mounted) {
+        AppThemeScope.of(context).refreshFromPreferences(_prefs);
         setState(() {
           _busy = false;
           _savedThemes = _registeredThemes();
@@ -83,20 +89,25 @@ class _SavedThemesScreenState extends State<SavedThemesScreen> {
     if (_sync.pluginAvailable) await _sync.refreshAppearancePresets(_client);
   });
 
-  Future<void> _save() async {
+  Future<void> _save({ThemeSpec? rename}) async {
     final l = AppLocalizations.of(context);
     final scope = _prefs.activeProfileScopeSuffix();
-    _name.clear();
+    _name.text = rename?.displayName ?? '';
+    _name.selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: _name.text.length,
+    );
     final name = await showFocusRestoringDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(l.saveAppearance),
+        scrollable: true,
+        title: Text(rename == null ? l.saveAppearance : l.rename),
         content: SizedBox(
           width: 420,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(l.presetScope),
+              Text(rename == null ? l.presetScope : l.presetRenameHint),
               const SizedBox(height: 12),
               SeerrTextField(controller: _name, hint: l.presetName),
             ],
@@ -110,7 +121,9 @@ class _SavedThemesScreenState extends State<SavedThemesScreen> {
           ValueListenableBuilder(
             valueListenable: _name,
             builder: (_, value, _) => FilledButton(
-              onPressed: value.text.trim().isEmpty
+              onPressed:
+                  value.text.trim().isEmpty ||
+                      value.text.trim() == rename?.displayName
                   ? null
                   : () => Navigator.pop(ctx, value.text.trim()),
               child: Text(l.save),
@@ -122,12 +135,15 @@ class _SavedThemesScreenState extends State<SavedThemesScreen> {
     if (name == null ||
         !mounted ||
         !_admin ||
+        !_sync.pluginAvailable ||
         scope != _prefs.activeProfileScopeSuffix()) {
       return;
     }
     final base = AppThemeScope.of(context).pickedTheme;
     await _run(
-      () => _sync.saveAppearancePreset(_client, base, name),
+      () => rename == null
+          ? _sync.saveAppearancePreset(_client, base, name)
+          : _sync.renameAppearancePreset(_client, rename, name),
       success: l.presetSaved,
     );
   }
@@ -140,9 +156,7 @@ class _SavedThemesScreenState extends State<SavedThemesScreen> {
     super.dispose();
   }
 
-  /// The server's themes and the ones saved from the Theme Store, both
-  /// already registered. Server themes come back on every sync, so only store
-  /// themes can be deleted.
+  /// A server theme takes precedence over a store copy of the same ID.
   static List<_SavedTheme> _registeredThemes() {
     return [
       for (final spec in ThemeRegistry.customThemes)
@@ -240,62 +254,129 @@ class _SavedThemesScreenState extends State<SavedThemesScreen> {
     }
   }
 
-  Future<void> _showThemeActionsDialog(_SavedTheme themeSpecFile) async {
-    final l10n = AppLocalizations.of(context);
-    final selectedCustomId = _prefs.get(UserPreferences.customThemeId);
-    final spec = themeSpecFile.spec;
-    final preset = spec.sourceJson?[AppearancePresets.marker] is Map;
-    final isCurrent = selectedCustomId == spec.id;
-    final scope = _prefs.activeProfileScopeSuffix();
-
-    await showFocusRestoringDialog<void>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog.adaptive(
-          backgroundColor: AppColorScheme.surface.withValues(alpha: 0.9),
-          title: Text(themeSpecFile.spec.displayName),
-          actions: [
-            if (!isCurrent || preset)
-              adaptiveDialogAction(
-                onPressed: () {
-                  Navigator.of(dialogContext).pop();
-                  if (scope != _prefs.activeProfileScopeSuffix()) return;
-                  if (!preset) {
-                    unawaited(pickTheme(context, spec.id));
-                    return;
-                  }
-                  final controller = AppThemeScope.of(context);
-                  unawaited(
-                    _run(() async {
-                      await _sync.applyAppearancePreset(spec);
-                      if (mounted &&
-                          scope == _prefs.activeProfileScopeSuffix()) {
-                        controller.refreshFromPreferences(_prefs);
-                      }
-                    }, success: l10n.presetApplied),
-                  );
-                },
-                child: Text(l10n.apply),
-              ),
-            if (themeSpecFile.fromStore)
-              TextButton(
-                onPressed: () {
-                  Navigator.of(dialogContext).pop();
-                  unawaited(_confirmDelete(themeSpecFile));
-                },
-                child: Text(
-                  l10n.delete,
-                  style: TextStyle(color: AppColorScheme.statusRequested),
-                ),
-              ),
-            adaptiveDialogAction(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: Text(l10n.cancel),
+  Future<bool> _confirmChange(ThemeSpec theme, {required bool delete}) async {
+    final l = AppLocalizations.of(context);
+    return await showFocusRestoringDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text(theme.displayName),
+            content: Text(
+              delete ? l.presetDeletePrompt : l.presetOverwritePrompt,
             ),
+            actions: [
+              TextButton(
+                autofocus: true,
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text(l.cancel),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: Text(delete ? l.delete : l.presetOverwrite),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+  }
+
+  Future<void> _showThemeActionsDialog(_SavedTheme entry) async {
+    if (_busy || _deletingThemeId != null) return;
+    final l = AppLocalizations.of(context);
+    final spec = entry.spec;
+    final preset = entry.isPreset;
+    final manage = preset && _admin && _sync.pluginAvailable;
+    final scope = _prefs.activeProfileScopeSuffix();
+    final selected = _prefs.get(UserPreferences.customThemeId) == spec.id;
+    final action = await showFocusRestoringDialog<_ThemeAction>(
+      context: context,
+      builder: (ctx) {
+        Widget option(
+          _ThemeAction? action,
+          IconData icon,
+          String label, {
+          String? hint,
+        }) => TvFocusHighlight(
+          quiet: true,
+          builder: (_, focused) => ListTile(
+            autofocus:
+                action == _ThemeAction.apply ||
+                (action == null && selected && !preset),
+            leading: Icon(icon),
+            title: Text(label, style: _tileText),
+            subtitle: hint == null ? null : Text(hint, style: _tileText),
+            onTap: () => Navigator.pop(ctx, action),
+          ),
+        );
+
+        return SimpleDialog(
+          constraints: const BoxConstraints(minWidth: 300, maxWidth: 520),
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 24,
+          ),
+          contentPadding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
+          title: Text(spec.displayName, style: _tileText),
+          children: [
+            if (!selected || preset)
+              option(_ThemeAction.apply, Icons.check, l.apply),
+            if (preset && _sync.hasDeviceSettings(spec))
+              option(
+                _ThemeAction.device,
+                Icons.devices,
+                l.presetApplyDevice,
+                hint: l.presetDeviceHint,
+              ),
+            if (manage) ...[
+              option(
+                _ThemeAction.overwrite,
+                Icons.save_outlined,
+                l.presetOverwrite,
+              ),
+              option(_ThemeAction.rename, Icons.edit_outlined, l.rename),
+            ],
+            if (manage || entry.fromStore)
+              option(_ThemeAction.delete, Icons.delete_outline, l.delete),
+            option(null, Icons.close, l.cancel),
           ],
         );
       },
     );
+    if (!mounted ||
+        action == null ||
+        scope != _prefs.activeProfileScopeSuffix()) {
+      return;
+    }
+    switch (action) {
+      case _ThemeAction.apply:
+      case _ThemeAction.device:
+        if (!preset) return pickTheme(context, spec.id);
+        final device = action == _ThemeAction.device;
+        await _run(
+          () => _sync.applyAppearancePreset(spec, includeDevice: device),
+          success: device ? l.presetDeviceApplied : l.presetApplied,
+        );
+      case _ThemeAction.rename:
+        if (manage) await _save(rename: spec);
+      case _ThemeAction.delete:
+      case _ThemeAction.overwrite:
+        final delete = action == _ThemeAction.delete;
+        if (entry.fromStore && delete) return _confirmDelete(entry);
+        if (!manage ||
+            !await _confirmChange(spec, delete: delete) ||
+            !mounted ||
+            !_admin ||
+            !_sync.pluginAvailable ||
+            scope != _prefs.activeProfileScopeSuffix()) {
+          return;
+        }
+        final base = AppThemeScope.of(context).pickedTheme;
+        await _run(
+          () => delete
+              ? _sync.deleteAppearancePreset(_client, spec)
+              : _sync.overwriteAppearancePreset(_client, spec, base),
+          success: delete ? l.presetDeleted : l.presetSaved,
+        );
+    }
   }
 
   @override
@@ -379,13 +460,14 @@ class _SavedThemesScreenState extends State<SavedThemesScreen> {
                             ? Icons.storefront_outlined
                             : Icons.download_done_outlined,
                       ),
-                      title: Text(entry.spec.displayName),
+                      title: Text(entry.spec.displayName, style: _tileText),
                       subtitle: Text(
-                        selectedCustomId == entry.spec.id
-                            ? l10n.savedThemesCurrentThemeId(entry.spec.id)
-                            : entry.spec.id,
+                        entry.subtitle(l10n, selectedCustomId),
+                        style: _tileText,
                       ),
-                      onTap: () => unawaited(_showThemeActionsDialog(entry)),
+                      onTap: _busy
+                          ? null
+                          : () => unawaited(_showThemeActionsDialog(entry)),
                       trailing: _deletingThemeId == entry.spec.id
                           ? const SizedBox(
                               width: 20,
@@ -399,6 +481,8 @@ class _SavedThemesScreenState extends State<SavedThemesScreen> {
                                   ? AppColors.black.withValues(alpha: 0.54)
                                   : null,
                             )
+                          : entry.isPreset
+                          ? const Icon(Icons.more_horiz)
                           : null,
                     ),
                   ),
@@ -411,17 +495,16 @@ class _SavedThemesScreenState extends State<SavedThemesScreen> {
                             ? Icons.storefront_outlined
                             : Icons.download_done_outlined,
                       ),
-                      title: Text(entry.spec.displayName),
+                      title: Text(entry.spec.displayName, style: _tileText),
                       subtitle: Text(
-                        selectedCustomId == entry.spec.id
-                            ? l10n.savedThemesCurrentThemeId(entry.spec.id)
-                            : entry.spec.id,
+                        entry.subtitle(l10n, selectedCustomId),
+                        style: _tileText,
                       ),
-                      onTap: () =>
-                          entry.spec.sourceJson?[AppearancePresets.marker]
-                              is Map
-                          ? unawaited(_showThemeActionsDialog(entry))
-                          : unawaited(pickTheme(context, entry.spec.id)),
+                      onTap: _busy
+                          ? null
+                          : () => entry.isPreset
+                                ? unawaited(_showThemeActionsDialog(entry))
+                                : unawaited(pickTheme(context, entry.spec.id)),
                       trailing: _deletingThemeId == entry.spec.id
                           ? const SizedBox(
                               width: 20,
@@ -434,6 +517,8 @@ class _SavedThemesScreenState extends State<SavedThemesScreen> {
                               icon: const Icon(Icons.delete_outline),
                               tooltip: l10n.savedThemesDeleteTooltip,
                             )
+                          : entry.isPreset
+                          ? const Icon(Icons.more_horiz)
                           : null,
                     ),
                   ),
@@ -448,9 +533,22 @@ class _SavedThemesScreenState extends State<SavedThemesScreen> {
   }
 }
 
+enum _ThemeAction { apply, device, overwrite, rename, delete }
+
 class _SavedTheme {
   final ThemeSpec spec;
   final bool fromStore;
+
+  bool get isPreset => !fromStore && AppearancePresets.isSavedPreset(spec);
+
+  String subtitle(AppLocalizations l, String selectedId) {
+    final label = !isPreset
+        ? spec.id
+        : AppearancePresets.hasProfileSettings(spec)
+        ? l.presetFullLabel
+        : l.presetLegacyLabel;
+    return selectedId == spec.id ? l.savedThemesCurrentThemeId(label) : label;
+  }
 
   const _SavedTheme({required this.spec, required this.fromStore});
 }

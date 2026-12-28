@@ -35,6 +35,8 @@ Map<String, dynamic> _theme(String id) =>
 class _Adapter implements HttpClientAdapter {
   Map<String, dynamic> resolvedProfile = {};
   Object? serverThemes = const [];
+  Future<void> Function()? beforeCatalog;
+  bool rejectThemeWrites = false;
   final Map<String, Object> catalog = {};
   final List<Uri> requests = [];
   Map<String, dynamic>? pushedProfile;
@@ -49,6 +51,9 @@ class _Adapter implements HttpClientAdapter {
     final uri = options.uri;
     requests.add(uri);
     final path = uri.path;
+    if (rejectThemeWrites && path.contains('/Moonfin/Admin/Themes')) {
+      return ResponseBody.fromString('', 403);
+    }
     Object? body;
     if (uri.host == 'raw.githubusercontent.com') {
       body = catalog[path.split('/main/').last];
@@ -64,10 +69,24 @@ class _Adapter implements HttpClientAdapter {
         );
       }
       body = {};
-    } else if (path.endsWith('/Moonfin/Admin/Themes') && options.method == 'POST') {
-      serverThemes = [options.data];
+    } else if (path.endsWith('/Moonfin/Admin/Themes') &&
+        options.method == 'POST') {
+      final payload = options.data as Map;
+      serverThemes = [
+        for (final t in serverThemes as List)
+          if (t['id'] != payload['id']) t,
+        payload,
+      ];
+      body = {'success': true};
+    } else if (path.contains('/Moonfin/Admin/Themes/') &&
+        options.method == 'DELETE') {
+      serverThemes = [
+        for (final t in serverThemes as List)
+          if (t['id'] != uri.pathSegments.last) t,
+      ];
       body = {'success': true};
     } else if (path.endsWith('/Moonfin/Themes')) {
+      await beforeCatalog?.call();
       body = serverThemes;
     }
 
@@ -268,6 +287,274 @@ void main() {
     await service.applyAppearancePreset(ThemeSpec.fromJson(json));
     expect(prefs.homeSectionsConfig[4].stableId, hidden.stableId);
     expect(prefs.homeRowsSettings.kindFor(hidden), HomeRowKind.classic);
+  });
+
+  group('complete theme presets', () {
+    late SharedPreferences store;
+    late ThemeSpec base;
+
+    setUp(() async {
+      GetIt.instance.registerSingleton<UserPreferences>(prefs);
+      store = await SharedPreferences.getInstance();
+      await store.setString('pref_last_user_id', 'user1');
+      base = ThemeRegistry.resolveById(ThemeRegistry.moonfinId);
+    });
+
+    test(
+      'restores Home, categories, Seerr, player controls, audio and subtitles',
+      () async {
+        final seerr = GetIt.instance<SeerrPreferences>();
+        final original = seerr.rowsConfig;
+        await seerr.setRowsConfig([
+          original.first.copyWith(enabled: false),
+          ...original.skip(1),
+        ]);
+        final views = const CategoryViews().update(
+          'a' * 64,
+          const CategoryLayout(size: 120, hidden: {CategoryRail.recent}),
+        );
+        await prefs.setHomeRows(prefs.homeRowsSettings.withCategories(views));
+        final settings = <Preference<dynamic>, Object>{
+          UserPreferences.homeBackdropEnabled: false,
+          UserPreferences.autoplayNextEpisode: false,
+          UserPreferences.skipForwardLength: 15000,
+          UserPreferences.controlsHideDelay: 8000,
+          UserPreferences.osdButtonOrderTv: 'audio,subtitles,chapters',
+          UserPreferences.defaultAudioLanguage: 'deu',
+          UserPreferences.subtitlesTextSize: 33.5,
+          UserPreferences.subtitlesHdrSeparate: true,
+          UserPreferences.secondarySubtitleSizeAdjustment: 2.5,
+          UserPreferences.mediaBarContentType: 'movies',
+        };
+        for (final entry in settings.entries) {
+          await prefs.set(entry.key, entry.value);
+        }
+        await service.saveAppearancePreset(client, base, 'Cinema');
+        for (final pref in settings.keys) {
+          await prefs.set(pref, pref.defaultValue);
+        }
+        await prefs.setHomeRows(prefs.homeRowsSettings.withCategories(null));
+        await seerr.setRowsConfig(original);
+        await service.applyAppearancePreset(ThemeRegistry.customThemes.single);
+        for (final entry in settings.entries) {
+          expect(prefs.get(entry.key), entry.value, reason: entry.key.key);
+        }
+        expect(prefs.homeRowsSettings.categories, views);
+        expect(seerr.rowsConfig.first.enabled, isFalse);
+      },
+    );
+
+    test('local row sources and device settings stay private and require the matching revision', () async {
+      final row = HomeSectionConfig.pluginDynamic(
+        serverId: 'srv1',
+        pluginSection: 'private-plugin-row',
+        pluginAdditionalData: 'https://private.example/list',
+      );
+      await prefs.setHomeSectionsConfig([row, ...prefs.homeSectionsConfig]);
+      await prefs.set(UserPreferences.tmdbApiKey, 'private-key');
+      await prefs.set(UserPreferences.hiddenNavigationLibraries, 'private-id');
+      await prefs.set(UserPreferences.audioDelayDecoded, 125);
+      await prefs.set(
+        UserPreferences.audioPassthroughMode,
+        AudioPassthroughMode.manual,
+      );
+      await service.saveAppearancePreset(client, base, 'Speaker');
+      final theme = ThemeRegistry.customThemes.single;
+      expect(jsonEncode(adapter.serverThemes), isNot(contains('private')));
+      expect(
+        jsonEncode(adapter.serverThemes),
+        isNot(contains(UserPreferences.audioDelayDecoded.key)),
+      );
+      expect(service.hasDeviceSettings(theme), isTrue);
+      await prefs.set(UserPreferences.tmdbApiKey, 'new');
+      await prefs.set(UserPreferences.hiddenNavigationLibraries, '');
+      await prefs.setHomeSectionsConfig(HomeSectionConfig.defaults());
+      await prefs.set(UserPreferences.audioDelayDecoded, 0);
+      await prefs.set(
+        UserPreferences.audioPassthroughMode,
+        AudioPassthroughMode.disabled,
+      );
+      await prefs.set(UserPreferences.ac3PassthroughEnabled, true);
+      await service.applyAppearancePreset(theme);
+      expect(prefs.get(UserPreferences.tmdbApiKey), 'new');
+      expect(
+        prefs.get(UserPreferences.hiddenNavigationLibraries),
+        'private-id',
+      );
+      expect(
+        prefs.homeSectionsConfig.any((r) => r.stableId == row.stableId),
+        isTrue,
+      );
+      expect(prefs.get(UserPreferences.audioDelayDecoded), 0);
+      expect(prefs.get(UserPreferences.ac3PassthroughEnabled), isTrue);
+      await service.applyAppearancePreset(theme, includeDevice: true);
+      expect(prefs.get(UserPreferences.audioDelayDecoded), 125);
+      expect(
+        prefs.get(UserPreferences.audioPassthroughMode),
+        AudioPassthroughMode.manual,
+      );
+      expect(
+        prefs.containsPreference(UserPreferences.ac3PassthroughEnabled),
+        isFalse,
+      );
+
+      await store.setString('pref_last_user_id', 'user2');
+      expect(service.hasDeviceSettings(theme), isFalse);
+      await prefs.set(UserPreferences.audioDelayDecoded, 42);
+      await service.applyAppearancePreset(theme, includeDevice: true);
+      expect(prefs.get(UserPreferences.audioDelayDecoded), 42);
+      expect(prefs.get(UserPreferences.hiddenNavigationLibraries), isEmpty);
+      expect(
+        prefs.homeSectionsConfig.any((r) => r.stableId == row.stableId),
+        isFalse,
+      );
+
+      await store.setString('pref_last_user_id', 'user1');
+      final changed = theme.toStoredJson();
+      changed[AppearancePresets.marker]['revision'] = 'another-device';
+      expect(service.hasDeviceSettings(ThemeSpec.fromJson(changed)), isFalse);
+    });
+
+    test('rename preserves the snapshot, overwrite keeps the ID and delete only removes its target', () async {
+      await prefs.set(UserPreferences.controlsHideDelay, 7000);
+      await service.saveAppearancePreset(client, base, 'Night');
+      final saved = ThemeRegistry.customThemes.single;
+      final data = saved.toStoredJson()[AppearancePresets.marker];
+      await prefs.set(UserPreferences.controlsHideDelay, 3000);
+      await service.renameAppearancePreset(client, saved, ' Cinema ');
+      final renamed = ThemeRegistry.customThemes.single;
+      expect(renamed.displayName, 'Cinema');
+      expect(renamed.id, saved.id);
+      expect(renamed.toStoredJson()[AppearancePresets.marker], data);
+      expect(service.hasDeviceSettings(renamed), isTrue);
+      await service.overwriteAppearancePreset(client, renamed, base);
+      final replaced = ThemeRegistry.customThemes.single;
+      expect(replaced.id, saved.id);
+      expect(replaced.displayName, 'Cinema');
+      expect(
+        replaced.toStoredJson()[AppearancePresets.marker]['revision'],
+        isNot(data['revision']),
+      );
+      await prefs.set(UserPreferences.controlsHideDelay, 2000);
+      await service.applyAppearancePreset(replaced);
+      expect(prefs.get(UserPreferences.controlsHideDelay), 3000);
+      await service.saveAppearancePreset(client, base, 'Day');
+      await expectLater(
+        service.saveAppearancePreset(client, base, ' day '),
+        throwsA(isA<PresetNameTaken>()),
+      );
+      await expectLater(
+        service.renameAppearancePreset(client, replaced, 'DAY'),
+        throwsA(isA<PresetNameTaken>()),
+      );
+      await expectLater(
+        service.deleteAppearancePreset(client, renamed),
+        throwsStateError,
+      );
+      await expectLater(
+        service.overwriteAppearancePreset(client, base, replaced),
+        throwsStateError,
+      );
+      expect(ThemeRegistry.customThemes, hasLength(2));
+      await service.deleteAppearancePreset(client, replaced);
+      expect(prefs.get(UserPreferences.customThemeId), isEmpty);
+      expect(service.hasDeviceSettings(replaced), isFalse);
+      expect(ThemeRegistry.customThemes.single.displayName, 'Day');
+    });
+
+    test(
+      'old appearance-only themes leave player and device settings untouched',
+      () async {
+        final json = _theme('mf-legacy')
+          ..[AppearancePresets.marker] = {
+            'appearance': {
+              'navbarOpacity': 43,
+              'autoplayNextEpisode': false,
+              'tmdbApiKey': 'injected',
+              'osdButtonOrderTv': [1],
+            },
+            'hiddenLibraries': 'library',
+            'device': {UserPreferences.audioDelayDecoded.key: 100},
+          };
+        await service.applyAppearancePreset(
+          ThemeSpec.fromJson(json),
+          includeDevice: true,
+        );
+        expect(prefs.get(UserPreferences.navbarOpacity), 43);
+        expect(prefs.get(UserPreferences.hiddenNavigationLibraries), 'library');
+        expect(prefs.get(UserPreferences.autoplayNextEpisode), isTrue);
+        expect(prefs.get(UserPreferences.tmdbApiKey), isEmpty);
+        expect(prefs.get(UserPreferences.audioDelayDecoded), 0);
+      },
+    );
+
+    test(
+      'rejected writes keep the active theme and its local settings',
+      () async {
+        await prefs.set(UserPreferences.audioDelayDecoded, 80);
+        await service.saveAppearancePreset(client, base, 'TV');
+        final theme = ThemeRegistry.customThemes.single;
+        await service.applyAppearancePreset(theme);
+        await prefs.set(UserPreferences.audioDelayDecoded, 0);
+        adapter.rejectThemeWrites = true;
+        await expectLater(
+          service.overwriteAppearancePreset(client, theme, base),
+          throwsA(isA<DioException>()),
+        );
+        await expectLater(
+          service.deleteAppearancePreset(client, theme),
+          throwsA(isA<DioException>()),
+        );
+        expect(prefs.get(UserPreferences.customThemeId), theme.id);
+        await service.applyAppearancePreset(
+          ThemeRegistry.customThemes.single,
+          includeDevice: true,
+        );
+        expect(prefs.get(UserPreferences.audioDelayDecoded), 80);
+      },
+    );
+
+    test(
+      'shared preset input cannot inject device, account or safety changes',
+      () async {
+        final json = service.captureAppearance(base, 'Shared');
+        final data = json[AppearancePresets.marker] as Map;
+        final injected = {
+          UserPreferences.audioDelayDecoded.key: 100,
+          UserPreferences.tmdbApiKey.key: 'invalid',
+          UserPreferences.kidsModeEnabled.key: true,
+          UserPreferences.hiddenNavigationLibraries.key: 'other',
+          'allowSelfSignedCerts': true,
+        };
+        (data['appearance'] as Map).addAll(injected);
+        data['extra'] = injected;
+        data['device'] = injected;
+        data['hiddenLibraries'] = 'other';
+        await service.applyAppearancePreset(
+          ThemeSpec.fromJson(json),
+          includeDevice: true,
+        );
+        expect(prefs.get(UserPreferences.audioDelayDecoded), 0);
+        expect(prefs.get(UserPreferences.tmdbApiKey), isEmpty);
+        expect(prefs.get(UserPreferences.kidsModeEnabled), isFalse);
+        expect(prefs.get(UserPreferences.hiddenNavigationLibraries), isEmpty);
+        expect(prefs.get(UserPreferences.allowSelfSignedCerts), isFalse);
+      },
+    );
+
+    test('a profile switch during catalog refresh cancels the write', () async {
+      adapter.beforeCatalog = () =>
+          store.setString('pref_last_user_id', 'user2');
+      await expectLater(
+        service.saveAppearancePreset(client, base, 'Test'),
+        throwsStateError,
+      );
+      expect(adapter.serverThemes, isEmpty);
+      expect(
+        adapter.requests.where((r) => r.path.contains('/Admin/')),
+        isEmpty,
+      );
+    });
   });
 
   group('visualTheme', () {
