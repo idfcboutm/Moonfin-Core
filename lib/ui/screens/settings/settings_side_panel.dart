@@ -957,6 +957,8 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
   ) {
     final width = MediaQuery.sizeOf(context).width;
     final scaledWidth = width / MediaQuery.textScalerOf(context).scale(1);
+    final wideSearch = _searchTab && width >= 1000;
+    final showTitle = scaledWidth >= 1100 && !wideSearch;
     final topBar = Focus(
       canRequestFocus: false,
       skipTraversal: true,
@@ -977,7 +979,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
               ),
               const SizedBox(width: 8),
             ],
-            if (scaledWidth >= 1100)
+            if (showTitle)
               Text(
                 l10n.settings,
                 style: TextStyle(
@@ -986,11 +988,15 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
                   color: AppColorScheme.onSurface,
                 ),
               ),
-            if (scaledWidth >= 1100) const SizedBox(width: 16),
+            if (showTitle) const SizedBox(width: 16),
             Expanded(child: Center(child: pill)),
             const SizedBox(width: 16),
             SizedBox(
-              width: width < 900 ? 164 : 202,
+              width: wideSearch
+                  ? 322
+                  : width < 900
+                  ? 164
+                  : 202,
               child: _tv
                   ? Focus(
                       canRequestFocus: false,

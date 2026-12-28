@@ -44,6 +44,7 @@ class _TvSettingsListTile extends StatefulWidget {
   /// preview can show it.
   final String? previewKey;
   final String? help;
+  final SettingsServiceStatus? status;
 
   const _TvSettingsListTile({
     super.key,
@@ -56,6 +57,7 @@ class _TvSettingsListTile extends StatefulWidget {
     this.onTap,
     this.previewKey,
     this.help,
+    this.status,
   });
 
   @override
@@ -97,6 +99,7 @@ class _TvSettingsListTileState extends State<_TvSettingsListTile> {
     return SettingsPreviewReporter(
       describe: () => SettingsPreviewEntry(
         prefKey: widget.previewKey,
+        status: widget.status,
         title: _plainText(widget.title) ?? '',
         description: widget.help ?? _plainText(widget.subtitle),
         icon: widget.leading is Icon ? (widget.leading! as Icon).icon : null,
@@ -162,10 +165,17 @@ class _TvSettingsListTileState extends State<_TvSettingsListTile> {
                         PlatformDetection.useMobileUi &&
                             _plainText(widget.subtitle) != null &&
                             widget.key == null
-                        ? settingsHelpText(
-                            context,
-                            _plainText(widget.title) ?? '',
-                            widget.help ?? _plainText(widget.subtitle)!,
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (widget.status != null) widget.subtitle!,
+                              settingsHelpText(
+                                context,
+                                _plainText(widget.title) ?? '',
+                                widget.help ?? _plainText(widget.subtitle)!,
+                              ),
+                            ],
                           )
                         : widget.subtitle!,
                   )

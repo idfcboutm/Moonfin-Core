@@ -369,8 +369,9 @@ class _SeerrConfigScreenState extends State<SeerrConfigScreen> {
           ValueListenableBuilder<TasterrStatus>(
             valueListenable: GetIt.instance<SessionRepository>().tasterr.status,
             builder: (_, status, _) {
-              if (status == TasterrStatus.inactive)
+              if (status == TasterrStatus.inactive) {
                 return const SizedBox.shrink();
+              }
               return ListTile(
                 leading: Icon(
                   status == TasterrStatus.connected

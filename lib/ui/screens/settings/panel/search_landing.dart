@@ -26,8 +26,9 @@ class _SearchLandingState extends State<_SearchLanding> {
   }
 
   void _locate([int page = 0]) {
-    if (!mounted || _cancelled || ModalRoute.of(context)?.isCurrent != true)
+    if (!mounted || _cancelled || ModalRoute.of(context)?.isCurrent != true) {
       return;
+    }
     final leaf = widget.result.id.contains('.');
     ScrollPosition? scroll;
     Element? match;
@@ -99,8 +100,11 @@ class _SearchLandingState extends State<_SearchLanding> {
     if (position != null && page > 0) position.jumpTo(0);
     if (!PlatformDetection.useMobileUi) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || _cancelled || ModalRoute.of(context)?.isCurrent != true)
+        if (!mounted ||
+            _cancelled ||
+            ModalRoute.of(context)?.isCurrent != true) {
           return;
+        }
         final scope = FocusScope.of(context);
         if (!scope.hasFocus ||
             FocusManager.instance.primaryFocus is FocusScopeNode) {

@@ -242,6 +242,24 @@ void main() {
     );
     expect(FocusManager.instance.primaryFocus?.debugLabel, 'buttonRow search');
     await backTo(order);
+
+    node.requestFocus();
+    await settle();
+    await keypress(LogicalKeyboardKey.arrowLeft);
+    expect(
+      FocusManager.instance.primaryFocus?.debugLabel,
+      'SettingsCategoryPill',
+    );
+    expect(field.controller.text, isEmpty);
+    await keypress(LogicalKeyboardKey.arrowDown);
+    final firstControl = FocusManager.instance.primaryFocus;
+    await t.sendKeyDownEvent(LogicalKeyboardKey.arrowDown);
+    await settle();
+    await t.sendKeyRepeatEvent(LogicalKeyboardKey.arrowDown);
+    await settle();
+    await t.sendKeyUpEvent(LogicalKeyboardKey.arrowDown);
+    expect(FocusManager.instance.primaryFocus, isNotNull);
+    expect(FocusManager.instance.primaryFocus, isNot(same(firstControl)));
     await t.pumpWidget(const SizedBox());
     await t.pump();
   });

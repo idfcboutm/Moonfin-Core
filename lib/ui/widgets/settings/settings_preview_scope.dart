@@ -10,6 +10,9 @@ import 'settings_section_header.dart';
 /// The mock screen the settings live preview draws.
 enum SettingsPreviewScene { home, details, player, search, calendar, library }
 
+/// Reads an existing service notifier. Focusing a tile never starts a probe.
+typedef SettingsServiceStatus = ({Listenable changes, String Function() label});
+
 /// What the focused settings tile tells the preview about itself.
 class SettingsPreviewEntry {
   final String? prefKey;
@@ -22,6 +25,7 @@ class SettingsPreviewEntry {
   final String? defaultLabel;
   final String Function()? currentLabel;
   final IconData? icon;
+  final SettingsServiceStatus? status;
 
   bool get hasPreview =>
       prefKey != 'pref_date_format' &&
@@ -35,6 +39,7 @@ class SettingsPreviewEntry {
     this.defaultLabel,
     this.currentLabel,
     this.icon,
+    this.status,
     this.options = const [],
     this.currentIndex,
   });

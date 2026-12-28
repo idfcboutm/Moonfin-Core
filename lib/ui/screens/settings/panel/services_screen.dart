@@ -63,6 +63,14 @@ class _ServicesScreenState extends State<_ServicesScreen> {
       l10n.seerr,
     );
     final seerrShown = seerrOnAnySignedInServer();
+    final plugins = GetIt.instance<PluginSyncService>();
+    String seerrStatus() => plugins.seerrAvailable
+        ? l10n.settingsStatusAvailable
+        : l10n.settingsStatusUnavailable;
+    final tasterr =
+        seerrShown && GetIt.instance.isRegistered<SessionRepository>()
+        ? GetIt.instance<SessionRepository>().tasterr.status
+        : null;
     final calendarShown = GetIt.instance<PluginSyncService>().calendarAvailable;
     final notificationsShown =
         GetIt.instance<PluginSyncService>().notificationsOffered;
@@ -86,19 +94,15 @@ class _ServicesScreenState extends State<_ServicesScreen> {
                       SeerrIcon(color: AppColorScheme.onSurface),
                 ),
                 title: Text(seerrLabel),
-                subtitle: Text(
-                  GetIt.instance<PluginSyncService>().seerrAvailable
-                      ? l10n.settingsStatusAvailable
-                      : l10n.settingsStatusUnavailable,
-                ),
+                subtitle: Text(seerrStatus()),
+                status: (changes: plugins, label: seerrStatus),
                 help: seerrBrand(l10n.settingsSeerrHelp),
                 onTap: () =>
                     context.pushSettingsScreen(const SeerrConfigScreen()),
               ),
-            if (seerrShown && GetIt.instance.isRegistered<SessionRepository>())
+            if (tasterr != null)
               ValueListenableBuilder<TasterrStatus>(
-                valueListenable:
-                    GetIt.instance<SessionRepository>().tasterr.status,
+                valueListenable: tasterr,
                 builder: (_, status, _) => status == TasterrStatus.inactive
                     ? const SizedBox.shrink()
                     : _TvSettingsListTile(
@@ -110,6 +114,10 @@ class _ServicesScreenState extends State<_ServicesScreen> {
                         title: const Text('Tasterr'),
                         subtitle: Text(tasterrStatusLabel(l10n, status)),
                         help: l10n.settingsTasterrHelp,
+                        status: (
+                          changes: tasterr,
+                          label: () => tasterrStatusLabel(l10n, tasterr.value),
+                        ),
                         onTap: () => context.pushSettingsScreen(
                           const SeerrConfigScreen(),
                         ),

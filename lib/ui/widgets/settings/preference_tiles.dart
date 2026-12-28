@@ -1656,7 +1656,7 @@ class _TvFocusHighlightState extends State<TvFocusHighlight> {
                 data: CheckboxThemeData(
                   side: BorderSide(
                     color: highlighted
-                        ? AppColors.black.withValues(alpha: 0.8)
+                        ? settingsFocusInk.withValues(alpha: 0.8)
                         : (Theme.of(context).colorScheme.primary),
                     width: 1.8,
                   ),
@@ -1670,7 +1670,7 @@ class _TvFocusHighlightState extends State<TvFocusHighlight> {
                   }),
                   checkColor: WidgetStateProperty.all(
                     highlighted
-                        ? Colors.white
+                        ? settingsInk(settingsFocusInk)
                         : Theme.of(context).colorScheme.onPrimary,
                   ),
                 ),

@@ -70,12 +70,13 @@ void main() {
     tester,
   ) async {
     Future<EdgeInsets> tileOuterPadding() async {
-      final ancestor = find.ancestor(
-        of: find.byType(AnimatedContainer),
-        matching: find.byType(Padding),
-      );
-      expect(ancestor, findsOneWidget);
-      final widget = tester.widget<Padding>(ancestor);
+      final margin = find
+          .descendant(
+            of: find.byType(TvFocusHighlight),
+            matching: find.byType(Padding),
+          )
+          .first;
+      final widget = tester.widget<Padding>(margin);
       return widget.padding.resolve(TextDirection.ltr);
     }
 
@@ -104,7 +105,7 @@ void main() {
 
     expect(
       await tileOuterPadding(),
-      const EdgeInsets.fromLTRB(12, 4, 12, 4),
+      const EdgeInsets.fromLTRB(12, 3, 12, 3),
       reason: 'without an override the shared settings margins apply',
     );
 
@@ -123,9 +124,7 @@ void main() {
     expect(find.byType(TvFocusHighlight), findsNothing);
   });
 
-  testWidgets('tile subtitle palette inverts with focus on TV', (
-    tester,
-  ) async {
+  testWidgets('tile subtitle palette inverts with focus on TV', (tester) async {
     final firstFocus = FocusNode();
     final secondFocus = FocusNode();
     addTearDown(firstFocus.dispose);
@@ -295,7 +294,10 @@ void main() {
 
     expect(
       find.byWidgetPredicate(
-        (widget) => widget is Container && widget.constraints?.maxWidth == 44,
+        (widget) =>
+            widget is Container &&
+            widget.constraints?.maxWidth == 36 &&
+            widget.constraints?.maxHeight == 36,
       ),
       findsNWidgets(2),
     );
@@ -326,7 +328,10 @@ void main() {
 
     expect(
       find.byWidgetPredicate(
-        (widget) => widget is Container && widget.constraints?.maxWidth == 44,
+        (widget) =>
+            widget is Container &&
+            widget.constraints?.maxWidth == 36 &&
+            widget.constraints?.maxHeight == 36,
       ),
       findsNWidgets(2),
     );

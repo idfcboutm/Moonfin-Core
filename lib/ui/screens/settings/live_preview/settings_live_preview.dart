@@ -660,6 +660,13 @@ class SettingsPreviewInspector extends StatelessWidget {
           SizedBox(height: compact ? 5 : 12),
           Text(blocked ?? details!, style: body),
         ],
+        if (entry.status case final status?) ...[
+          const SizedBox(height: 20),
+          ListenableBuilder(
+            listenable: status.changes,
+            builder: (_, _) => value(l10n.status, status.label(), Icons.link),
+          ),
+        ],
         if (current != null || entry.defaultLabel != null || trying) ...[
           SizedBox(height: compact ? 10 : 24),
           Wrap(

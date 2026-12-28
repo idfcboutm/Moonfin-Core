@@ -187,8 +187,14 @@ void main() {
         ),
       );
       // The startup screen signs in to the sample server and opens Home.
-      for (var i = 0; i < 20 && find.byType(HomeScreen).evaluate().isEmpty; i++) {
-        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      for (
+        var i = 0;
+        i < 20 && find.byType(HomeScreen).evaluate().isEmpty;
+        i++
+      ) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
         await tester.pump(const Duration(milliseconds: 100));
       }
       expect(find.byType(HomeScreen), findsOneWidget);
@@ -219,20 +225,30 @@ void main() {
         }
         expect(tester.takeException(), isNull, reason: scene);
         if (scene == 'settings' && profile == 'mobile') {
-          final storage = AppLocalizations.of(tester.element(find.byType(SettingsSidePanel))).storage;
-          expect(find.byWidgetPredicate(
-            (w) => w is SlidingPillTabs && w.labels.contains(storage),
-          ), findsOneWidget);
+          final storage = AppLocalizations.of(
+            tester.element(find.byType(SettingsSidePanel)),
+          ).storage;
+          expect(
+            find.byWidgetPredicate(
+              (w) => w is SlidingPillTabs && w.labels.contains(storage),
+            ),
+            findsOneWidget,
+          );
         }
         if (scene == 'settings' && profile == 'tv') {
-          final field = find.descendant(
-            of: find.byType(SettingsSidePanel),
-            matching: find.byType(CustomTVTextField),
-          ).first;
+          final field = find
+              .descendant(
+                of: find.byType(SettingsSidePanel),
+                matching: find.byType(CustomTVTextField),
+              )
+              .first;
           final controller = tester.widget<CustomTVTextField>(field).controller;
+          final strings = AppLocalizations.of(tester.element(field));
           SlidingPillTabs categories() => tester.widget<SlidingPillTabs>(
             find.byWidgetPredicate(
-              (w) => w is SlidingPillTabs && w.labels.contains('Über'),
+              (w) =>
+                  w is SlidingPillTabs &&
+                  w.labels.contains(strings.settingsSystemTitle),
             ),
           );
           Future<void> press(LogicalKeyboardKey key) async {
@@ -241,8 +257,11 @@ void main() {
             await tester.pump(const Duration(milliseconds: 300));
             await tester.pump();
           }
+
           expect(categories().labels, isNot(contains('Speicher')));
-          final about = categories().labels.indexOf('Über');
+          final about = categories().labels.indexOf(
+            strings.settingsSystemTitle,
+          );
           for (var i = 0; i < about; i++) {
             await press(LogicalKeyboardKey.arrowRight);
           }
@@ -254,13 +273,18 @@ void main() {
           expect(find.text('Allgemein › Cache'), findsWidgets);
           controller.text = 'Standard-Downloadqualität';
           await tester.pump();
-          final strings = AppLocalizations.of(tester.element(field));
-          expect(find.text(strings.noResultsForQuery(controller.text)), findsOneWidget);
+          expect(find.text(strings.settingsNoMatch), findsOneWidget);
+          expect(find.text(strings.settingsSearchRetry), findsOneWidget);
           controller.text = 'Sprache';
           await tester.pump();
           await press(LogicalKeyboardKey.arrowDown);
-          final result = find.byKey(const ValueKey('general.pref_language_override'));
-          final tile = find.descendant(of: result, matching: find.byType(ListTile));
+          final result = find.byKey(
+            const ValueKey('general.pref_language_override'),
+          );
+          final tile = find.descendant(
+            of: result,
+            matching: find.byType(ListTile),
+          );
           final opener = tester.widget<ListTile>(tile).focusNode!;
           expect(opener.hasFocus, isTrue);
           await press(LogicalKeyboardKey.enter);
@@ -335,12 +359,16 @@ void main() {
         }
 
         // A page waits for the pill to rest, unless Down asks for it first.
-        final l10n = AppLocalizations.of(tester.element(find.byType(SettingsSidePanel)));
+        final l10n = AppLocalizations.of(
+          tester.element(find.byType(SettingsSidePanel)),
+        );
         expect(await pageAfter(LogicalKeyboardKey.arrowRight), l10n.account);
         expect(await pageAfter(LogicalKeyboardKey.arrowRight), l10n.account);
         expect(await pageAfter(LogicalKeyboardKey.arrowDown), l10n.appearance);
         expect(await pageAfter(LogicalKeyboardKey.arrowUp), l10n.appearance);
         expect(await pageAfter(LogicalKeyboardKey.arrowRight), l10n.appearance);
+        await tester.pump(const Duration(milliseconds: 150));
+        expect(await pageAfter(LogicalKeyboardKey.arrowRight), l10n.homeScreen);
         await tester.pump(const Duration(milliseconds: 150));
         expect(await pageAfter(LogicalKeyboardKey.arrowRight), l10n.playback);
         expect(tester.takeException(), isNull);
