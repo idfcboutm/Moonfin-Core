@@ -49,12 +49,12 @@ void main() {
     expect(appBar.leading, isA<SizedBox>());
     expect(appBar.scrolledUnderElevation, 0);
     expect(
-      find.descendant(of: find.byType(AppBar), matching: find.text('Storage')),
+      find.descendant(of: find.byType(AppBar), matching: find.text('Cache')),
       findsOneWidget,
     );
   });
 
-  testWidgets('TV offers the offline downloads opt-in as the first row', (
+  testWidgets('TV exposes cache controls but no offline download opt-in', (
     tester,
   ) async {
     final prefs = GetIt.instance<UserPreferences>();
@@ -72,19 +72,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // The initial focus grab scrolls the TV list to its end; the opt-in
-    // lives at the top, so scroll back before asserting.
+    // In this fork the TV layout keeps the download catalog hidden.
+    // The same screen can still be opened to manage the image cache.
     await tester.drag(find.byType(Scrollable), const Offset(0, 800));
     await tester.pumpAndSettle();
-
-    final toggle = find.text('Enable Offline Downloads');
-    expect(toggle, findsOneWidget);
-
-    await tester.tap(toggle);
-    await tester.pumpAndSettle();
-    expect(showsTvDownloadActions(prefs), isTrue);
-    // The switch is the TV Download button, which follows the user around.
-    expect(prefs.get(UserPreferences.hiddenDetailButtonsTv), isEmpty);
+    expect(find.text('Image Cache Limit'), findsOneWidget);
+    expect(find.text('Enable Offline Downloads'), findsNothing);
+    expect(showsTvDownloadActions(prefs), isFalse);
   });
 
   testWidgets('non-TV platforms never see the opt-in toggle', (tester) async {
@@ -233,10 +227,7 @@ void main() {
 
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pumpAndSettle();
-    expect(
-      prefs.get(UserPreferences.defaultDownloadQuality),
-      'mobile360p',
-    );
+    expect(prefs.get(UserPreferences.defaultDownloadQuality), 'mobile360p');
   });
 
   testWidgets('TV storage limit picker scrolls focused options into view', (
@@ -276,9 +267,6 @@ void main() {
 
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pumpAndSettle();
-    expect(
-      prefs.get(UserPreferences.downloadStorageLimitMb),
-      102400,
-    );
+    expect(prefs.get(UserPreferences.downloadStorageLimitMb), 102400);
   });
 }

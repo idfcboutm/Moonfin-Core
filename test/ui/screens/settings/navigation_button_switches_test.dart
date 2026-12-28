@@ -125,9 +125,7 @@ void main() {
     expect(find.text(l10n.showLiveTvButton), findsOneWidget);
   });
 
-  testWidgets('SyncPlay is offered only while it is on', (
-    tester,
-  ) async {
+  testWidgets('SyncPlay is offered only while it is on', (tester) async {
     signIn(canDownload: true);
     // Watch Parties are on by default, so this starts from off.
     await prefs.set(UserPreferences.syncPlayEnabled, false);
@@ -181,18 +179,20 @@ void main() {
     expect(find.text(l10n.showDownloadsButton), findsOneWidget);
   });
 
-  testWidgets('a TV offers Downloads once offline downloads are on', (
+  testWidgets('TV keeps Downloads hidden even with a legacy opt-in', (
     tester,
   ) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
-    PlatformDetection.setInterfaceLayout(InterfaceLayout.tv);
-    signIn(canDownload: true);
-    await pump(tester);
-    expect(find.text(l10n.showDownloadsButton), findsNothing);
-
-    await setTvDownloadActionsShown(prefs, true);
-    await tester.pumpAndSettle();
-    expect(find.text(l10n.showDownloadsButton), findsOneWidget);
-    debugDefaultTargetPlatformOverride = null;
+    try {
+      PlatformDetection.setInterfaceLayout(InterfaceLayout.tv);
+      signIn(canDownload: true);
+      await pump(tester);
+      expect(find.text(l10n.showDownloadsButton), findsNothing);
+      await setTvDownloadActionsShown(prefs, true);
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.showDownloadsButton), findsNothing);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
   });
 }

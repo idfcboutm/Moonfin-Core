@@ -1,3 +1,5 @@
+import 'package:moonfin/auth/services/tasterr_session.dart';
+import 'package:moonfin/preference/seerr_preferences.dart';
 import 'package:moonfin/ui/widgets/settings/preference_tiles.dart';
 import 'package:moonfin/ui/widgets/settings/settings_panel.dart';
 import 'package:custom_tv_text_field/custom_tv_text_field.dart';
@@ -29,6 +31,8 @@ class Sync extends Mock implements PluginSyncService {}
 
 class Ach extends Mock implements AchievementsService {}
 
+class Status extends Mock implements TasterrSession {}
+
 class Session extends Mock implements SessionRepository {}
 
 void main() {
@@ -41,10 +45,16 @@ void main() {
     GetIt.I.registerSingleton<PreferenceStore>(store);
     GetIt.I.registerSingleton<UserPreferences>(UserPreferences(store));
     final s = Session();
+    final tasterr = Status();
+    when(() => s.tasterr).thenReturn(tasterr);
+    when(() => tasterr.status)
+        .thenReturn(ValueNotifier(TasterrStatus.inactive));
     when(() => s.activeUserIsAutoLoginTarget).thenReturn(true);
     GetIt.I.registerSingleton<SessionRepository>(s);
 
+    GetIt.I.registerSingleton<SeerrPreferences>(SeerrPreferences(store, s));
     final sync = Sync();
+    when(() => sync.seerrEntryAvailable).thenReturn(false);
     final ac = Ach();
     final client = Client();
     when(() => sync.seerrAvailable).thenReturn(false);
@@ -112,11 +122,36 @@ void main() {
     );
     node.requestFocus();
     await settle();
+    field.controller.text = 'Ton';
+    await settle();
+    expect(find.text('Audio'), findsWidgets);
+    expect(
+      find.byKey(const ValueKey('navigation.pref_show_shuffle_button')),
+      findsNothing,
+    );
     field.controller.text = 'Sprache';
     await settle();
     await keypress(LogicalKeyboardKey.arrowDown);
     await keypress(LogicalKeyboardKey.enter);
     await settle();
+    expect(
+      FocusManager.instance.primaryFocus?.context
+          ?.findAncestorWidgetOfExactType<StringPickerPreferenceTile>()
+          ?.preference,
+      UserPreferences.languageOverride,
+    );
+    final language = GetIt.I<UserPreferences>().get(
+      UserPreferences.languageOverride,
+    );
+    await keypress(LogicalKeyboardKey.enter);
+    expect(find.byType(SettingsPickerDialog), findsOneWidget);
+    await keypress(LogicalKeyboardKey.arrowDown);
+    await keypress(LogicalKeyboardKey.escape);
+    await settle();
+    expect(
+      GetIt.I<UserPreferences>().get(UserPreferences.languageOverride),
+      language,
+    );
     expect(SettingsPanel.backHandlers.reversed.any((fn) => fn()), isTrue);
     await settle();
     expect(field.controller.text, 'Sprache');
@@ -128,6 +163,85 @@ void main() {
       'SettingsCategoryPill',
     );
     expect(find.text('Allgemein'), findsWidgets);
+
+    final prefs = GetIt.I<UserPreferences>();
+    Future<void> open(String title) async {
+      node.requestFocus();
+      await settle();
+      field.controller.text = title;
+      await settle();
+      await keypress(LogicalKeyboardKey.arrowDown);
+      await keypress(LogicalKeyboardKey.enter);
+      await settle();
+    }
+
+    Future<void> backTo(String title) async {
+      expect(SettingsPanel.backHandlers.reversed.any((fn) => fn()), isTrue);
+      await settle();
+      expect(field.controller.text, title);
+    }
+
+    Future<void> choose(
+      String title,
+      Preference<String> pref,
+      String value,
+    ) async {
+      await open(title);
+      final tile = FocusManager.instance.primaryFocus?.context
+          ?.findAncestorWidgetOfExactType<StringPickerPreferenceTile>();
+      expect(tile?.preference, pref);
+      await keypress(LogicalKeyboardKey.enter);
+      final option = find.descendant(
+        of: find.byType(SettingsPickerDialog),
+        matching: find.text(tile!.options[value]!),
+      );
+      await t.ensureVisible(option);
+      await settle();
+      await t.tap(option);
+      await settle();
+      expect(prefs.get(pref), value);
+      await backTo(title);
+    }
+
+    await choose('Sprache der App', UserPreferences.languageOverride, 'de');
+    await choose(
+      'Bevorzugte Audiosprache',
+      UserPreferences.defaultAudioLanguage,
+      'deu',
+    );
+    await choose(
+      'Alternative Audiosprache',
+      UserPreferences.fallbackAudioLanguage,
+      'eng',
+    );
+    expect(prefs.get(UserPreferences.defaultAudioLanguage), 'deu');
+
+    const size = 'Untertitelgröße';
+    await open(size);
+    expect(FocusManager.instance.primaryFocus?.debugLabel, 'SubtitleSizeOuter');
+    final initial = prefs.get(UserPreferences.subtitlesTextSize);
+    await keypress(LogicalKeyboardKey.arrowRight);
+    expect(prefs.get(UserPreferences.subtitlesTextSize), initial + 2);
+    expect(find.text('Standard'), findsWidgets);
+    await backTo(size);
+
+    const autoplay = 'Nächste Folge automatisch starten';
+    final previous = prefs.get(UserPreferences.autoplayNextEpisode);
+    await open(autoplay);
+    await keypress(LogicalKeyboardKey.enter);
+    expect(prefs.get(UserPreferences.autoplayNextEpisode), !previous);
+    await backTo(autoplay);
+
+    const order = 'Reihenfolge der Seitenleiste';
+    await open(order);
+    expect(FocusManager.instance.primaryFocus?.debugLabel, 'buttonRow search');
+    await keypress(LogicalKeyboardKey.arrowRight);
+    expect(
+      prefs.get(UserPreferences.tvSidebarOrder),
+      startsWith('home,search'),
+    );
+    expect(FocusManager.instance.primaryFocus?.debugLabel, 'buttonRow search');
+    await backTo(order);
     await t.pumpWidget(const SizedBox());
     await t.pump();
   });
