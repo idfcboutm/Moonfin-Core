@@ -71,15 +71,23 @@ class CategoryHomeViewModel extends ChangeNotifier implements HomeRowSource {
 
   CategoryCursor? cursor(HomeRow row) => _cursors[row.id];
 
-  AggregatedItem? updateStatus(AggregatedItem item, int? status) {
+  AggregatedItem? updateItem(
+    AggregatedItem item,
+    Map<String, dynamic> changes,
+  ) {
+    if (_disposed) return null;
     final key = categoryItemKey(item);
     AggregatedItem? changed;
     AggregatedItem update(AggregatedItem card) {
-      if (categoryItemKey(card) != key) return card;
+      if (categoryItemKey(card) != key ||
+          (changes.containsKey('UserData') &&
+              (card.id != item.id || card.serverId != item.serverId))) {
+        return card;
+      }
       return changed = AggregatedItem(
         id: card.id,
         serverId: card.serverId,
-        rawData: {...card.rawData, 'SeerrStatus': status},
+        rawData: {...card.rawData, ...changes},
       );
     }
 
@@ -128,7 +136,14 @@ class CategoryHomeViewModel extends ChangeNotifier implements HomeRowSource {
     final generation = _generation;
     if (_disposed || !catalog.current || isLoading) return;
     if (_room <= 0) _pending.clear();
-    final selected = _pending.take(_room.clamp(0, 3)).toList();
+    // The popular page already backs resume and library. Expose it even
+    // while those rows are scanning for matches in a sparse library.
+    final sharedPage =
+        !catalog.category.local &&
+        _pending.length >= 4 &&
+        _pending[3] == CategoryRail.popular &&
+        _pending.take(3).contains(CategoryRail.library);
+    final selected = _pending.take(_room.clamp(0, sharedPage ? 4 : 3)).toList();
     _pending.removeRange(0, selected.length);
     _loading.addAll(selected);
     notifyListeners();
@@ -136,24 +151,62 @@ class CategoryHomeViewModel extends ChangeNotifier implements HomeRowSource {
     final cursors = [
       for (final rail in selected) CategoryCursor(catalog, rail),
     ];
-    await Future.wait(cursors.map((c) => c.read()));
-    if (_disposed || generation != _generation || !catalog.current) return;
+    final ready = <CategoryCursor>{};
+    bool valid() => !_disposed && generation == _generation && catalog.current;
+    // Keep fast responses in one frame. Don't let a slow optional feed
+    // hold the whole screen on the initial skeleton.
+    var progressive = false;
+    final reveal = Timer(const Duration(milliseconds: 300), () {
+      progressive = true;
+      if (valid() && ready.isNotEmpty) _publish(ready);
+    });
+    try {
+      await Future.wait(
+        cursors.map((cursor) async {
+          await cursor.read();
+          if (!valid()) return;
+          ready.add(cursor);
+          if (progressive && ready.length < cursors.length) _publish(ready);
+        }),
+      );
+    } finally {
+      reveal.cancel();
+    }
+    if (!valid()) return;
+    _loading.clear();
+    _publish(cursors, notify: false);
+    if (_room <= 0) _pending.clear();
+    if (rows.length < 4 && hasDeferredSections) {
+      await _batch();
+    } else {
+      notifyListeners();
+    }
+  }
+
+  void _publish(Iterable<CategoryCursor> cursors, {bool notify = true}) {
+    final catalog = _catalog!;
+    final order = layout.visible;
+    int position(HomeRow row) => order.indexOf(_cursors[row.id]!.rail);
     final next = [...rows];
-    for (final cursor in cursors) {
+    final ordered = cursors.toList()
+      ..sort((a, b) => order.indexOf(a.rail).compareTo(order.indexOf(b.rail)));
+    for (final cursor in ordered) {
       final rail = cursor.rail;
       final id = 'category_${rail.name}';
+      if (_cursors.containsKey(id)) continue;
       _cursors[id] = cursor;
       if (cursor.items.isEmpty) continue;
       final personal =
           rail == CategoryRail.recommended || rail == CategoryRail.similar;
-      final seen = {for (final row in next) ...row.items.map(categoryItemKey)};
+      final seen = {
+        for (final row in next)
+          if (position(row) < order.indexOf(rail))
+            ...row.items.map(categoryItemKey),
+      };
       final fresh = cursor.items
           .where((i) => !seen.contains(categoryItemKey(i)))
           .toList();
-      if (fresh.isEmpty &&
-          next.any(
-            (r) => setEquals(r.items.map(categoryItemKey).toSet(), cursor.keys),
-          )) {
+      if (next.any((row) => setEquals(_cursors[row.id]!.keys, cursor.keys))) {
         continue;
       }
       if (personal && fresh.isEmpty) continue;
@@ -176,14 +229,9 @@ class CategoryHomeViewModel extends ChangeNotifier implements HomeRowSource {
         ),
       );
     }
-    rows = next;
-    _loading.clear();
-    if (_room <= 0) _pending.clear();
-    if (rows.length < 4 && hasDeferredSections) {
-      await _batch();
-    } else {
-      notifyListeners();
-    }
+    if (next.length == rows.length) return;
+    rows = next..sort((a, b) => position(a).compareTo(position(b)));
+    if (notify) notifyListeners();
   }
 
   @override

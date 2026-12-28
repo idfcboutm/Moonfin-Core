@@ -204,13 +204,16 @@ class _CategoryHomeState extends State<_CategoryHome> {
     final category = widget.category;
     final session = GetIt.I<SessionRepository>().tasterr;
     final discovery = GetIt.I<PluginSyncService>().seerrAvailable;
+    Future<SeerrUser>? viewer;
     if (!category.local) {
       try {
         final repo = await GetIt.I.getAsync<SeerrRepository>();
         await repo.ensureInitialized();
         if (!repo.isAvailable) throw StateError('Seerr unavailable');
         _repo = repo;
-        unawaited(_permission(repo));
+        if (!_active) return;
+        viewer = repo.getCurrentUser();
+        unawaited(_permission(viewer));
       } catch (_) {
         if (mounted) setState(() => _failed = true);
         return;
@@ -223,6 +226,7 @@ class _CategoryHomeState extends State<_CategoryHome> {
         client: client,
         library: GetIt.I<RowDataSource>(),
         seerr: _repo,
+        viewer: viewer,
         loader: SeerrRowLoader(prefs, combined: true),
         blockNsfw: seerrPrefs.blockNsfw,
         active: () => _active,
@@ -251,9 +255,9 @@ class _CategoryHomeState extends State<_CategoryHome> {
     await model.refresh();
   }
 
-  Future<void> _permission(SeerrRepository repo) async {
+  Future<void> _permission(Future<SeerrUser> viewer) async {
     try {
-      final user = await repo.getCurrentUser();
+      final user = await viewer;
       if (!_active) return;
       setState(() => _allowed = _mayRequest(user, widget.category.tv));
     } catch (_) {}
@@ -295,7 +299,9 @@ class _CategoryHomeState extends State<_CategoryHome> {
     try {
       final tv = item.type == 'Series';
       await vm.load(item.id, tv ? 'tv' : 'movie');
-      if (!mounted || !_active || ModalRoute.isCurrentOf(context) != true) return;
+      if (!mounted || !_active || ModalRoute.isCurrentOf(context) != true) {
+        return;
+      }
       final state = vm.state;
       if (state.tmdbId.toString() != item.id ||
           state.isTv != tv ||
@@ -308,7 +314,7 @@ class _CategoryHomeState extends State<_CategoryHome> {
         if (state.tmdbId.toString() == item.id) {
           _updateStatus(item, state.mediaInfo);
         }
-        if (mounted) context.push(homeDetailDestination(item));
+        if (mounted) unawaited(_open(item));
         return;
       }
       await showSeerrRequestDialog(context: context, vm: vm, is4k: false);
@@ -331,7 +337,7 @@ class _CategoryHomeState extends State<_CategoryHome> {
       if (vm.state.requestSuccess != null) {
         _updateStatus(item, vm.state.mediaInfo, submitted: true);
       } else if (vm.state.requestError != null || vm.state.isRequesting) {
-        if (mounted) context.push(homeDetailDestination(item));
+        if (mounted) unawaited(_open(item));
       }
     } finally {
       vm.dispose();
@@ -344,13 +350,69 @@ class _CategoryHomeState extends State<_CategoryHome> {
     SeerrMediaInfo? info, {
     bool submitted = false,
   }) {
+    if (info?.status == SeerrMediaStatus.blocklisted ||
+        info?.status4k == SeerrMediaStatus.blocklisted) {
+      unawaited(_model?.refresh());
+      return;
+    }
     var status = SeerrRowLoader.homeStatus(info);
     if (submitted && status == SeerrMediaStatus.notRequested) {
       status = SeerrMediaStatus.pending;
     }
-    final updated = _model?.updateStatus(item, status);
-    if (updated != null && _selection.item.value?.id == item.id) {
+    _patch(item, {'SeerrStatus': status});
+  }
+
+  void _patch(AggregatedItem item, Map<String, dynamic> changes) {
+    final updated = _model?.updateItem(item, changes);
+    final selected = _selection.item.value;
+    if (updated != null &&
+        selected != null &&
+        selected.serverId == item.serverId &&
+        selected.type == item.type &&
+        selected.id == item.id) {
       _selection.item.value = updated;
+    }
+  }
+
+  // Refresh only the opened title. Rebuilding the catalog here would lose
+  // cursor positions and could move a focused card to a different row.
+  Future<void> _open(AggregatedItem item, {bool autoPlay = false}) async {
+    if (!_active) return;
+    final external = item.serverId == 'seerr';
+    await context.push(
+      autoPlay && !external
+          ? Destinations.item(item.id, serverId: item.serverId, autoPlay: true)
+          : homeDetailDestination(item),
+      extra: external || autoPlay ? null : item,
+    );
+    if (!_active) return;
+    if (widget.layout.enabled(CategoryOption.background)) {
+      _selection.restoreBackground();
+    }
+    try {
+      if (!external) {
+        final data = await client.itemsApi.getItem(item.id, fields: 'UserData');
+        if (_active &&
+            data['Id'] == item.id &&
+            data['UserData'] is Map<String, dynamic>) {
+          _patch(item, {'UserData': data['UserData']});
+        }
+        return;
+      }
+      final id = int.tryParse(item.id);
+      if (id == null || _repo == null) return;
+      final tv = item.type == 'Series';
+      final series = tv ? await _repo!.getTvDetails(id) : null;
+      final movie = tv ? null : await _repo!.getMovieDetails(id);
+      final info = series?.mediaInfo ?? movie?.mediaInfo;
+      if (!_active ||
+          (series?.id ?? movie?.id) != id ||
+          (info?.tmdbId ?? id) != id) {
+        return;
+      }
+      _updateStatus(item, info);
+    } catch (_) {
+      // A failed refresh must leave the last confirmed state visible.
     }
   }
 
@@ -395,21 +457,13 @@ class _CategoryHomeState extends State<_CategoryHome> {
           onAll: widget.onAll,
           onSettings: widget.onSettings,
           onDown: () => _rows.currentState?.focusRows(),
-          onDetails: item == null
-              ? null
-              : () => context.push(homeDetailDestination(item)),
+          onDetails: item == null ? null : () => _open(item),
           onPlay:
               item == null ||
                   item.serverId == 'seerr' ||
                   item.rawData['PlayAccess'] == 'None'
               ? null
-              : () => context.push(
-                  Destinations.item(
-                    item.id,
-                    serverId: item.serverId,
-                    autoPlay: true,
-                  ),
-                ),
+              : () => _open(item, autoPlay: true),
           onRequest:
               item != null &&
                   item.serverId == 'seerr' &&
@@ -485,9 +539,11 @@ class _CategoryHomeState extends State<_CategoryHome> {
                   },
                   isHoverPausedNotifier: _paused,
                   isScrolledToTopNotifier: _top,
-                  hostRoute: widget.category.local
-                      ? Destinations.genreBrowse
-                      : Destinations.seerrBrowse,
+                  hostRoute: switch (widget.category.kind) {
+                    CategoryKind.libraryGenre => Destinations.genreBrowse,
+                    CategoryKind.libraryStudio => Destinations.studioBrowse,
+                    _ => Destinations.seerrBrowse,
+                  },
                   onUpFromTop: () =>
                       (_details.context == null ? _all : _details)
                           .requestFocus(),
@@ -497,13 +553,17 @@ class _CategoryHomeState extends State<_CategoryHome> {
                   showRowSubtitles: false,
                   focusMemoryPrefix: 'category_${widget.category.key}_',
                   autofocusFirstRow: true,
+                  onOpenCategoryItem: _open,
                   onSeeAll: (row) {
                     final cursor = model.cursor(row);
                     if (cursor == null) return;
                     Navigator.of(context).push(
                       MaterialPageRoute<void>(
-                        builder: (_) =>
-                            CategoryRowGrid(row: row, cursor: cursor),
+                        builder: (_) => CategoryRowGrid(
+                          row: row,
+                          cursor: cursor,
+                          onOpen: _open,
+                        ),
                       ),
                     );
                   },

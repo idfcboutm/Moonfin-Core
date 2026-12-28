@@ -99,6 +99,42 @@ void main() {
         )).thenAnswer(byId);
   });
 
+  test('confirmed Jellyfin ids skip the index but still require type, TMDB id and access', () async {
+    library = [
+      _library('a', tmdb: '1'),
+      _library('b', tmdb: '2', type: 'Series'),
+      _library('c', tmdb: '99'),
+    ];
+    AggregatedItem external(String tmdb, String id) => AggregatedItem(
+      id: tmdb,
+      serverId: 'seerr',
+      rawData: {
+        'Type': 'Movie',
+        'ProviderIds': {'Tmdb': tmdb},
+        'SeerrLibraryId': id,
+      },
+    );
+    final items = await dataSource.withLibraryCopies('srv', [
+      external('1', 'a'),
+      external('2', 'b'),
+      external('3', 'c'),
+      external('4', 'missing'),
+    ], discovery: true);
+    expect(indexReads, 0);
+    expect(items.map((item) => item.id), ['a', '2', '3', '4']);
+    expect(homeDetailDestination(items.first), Destinations.item('a', serverId: 'srv'));
+    expect(items.skip(1).every((item) => item.serverId == 'seerr'), isTrue);
+  });
+
+  test('a discovery result without a Jellyfin id never guesses among duplicates', () async {
+    library = [_library('a', tmdb: '5'), _library('b', tmdb: '5')];
+    final items = await dataSource.withLibraryCopies(
+      'srv', [_outside('', tmdbId: '5')], discovery: true,
+    );
+    expect(indexReads, 1);
+    expect(items.single.serverId, 'seerr');
+  });
+
   test('owned titles become the library items, in place', () async {
     library = [_library('lib2', imdb: 'tt2', tmdb: '2')];
 

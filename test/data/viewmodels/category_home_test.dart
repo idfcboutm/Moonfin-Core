@@ -9,6 +9,7 @@ import 'package:moonfin/data/services/row_data_source.dart';
 import 'package:moonfin/data/services/seerr/seerr_api_models.dart';
 import 'package:moonfin/data/services/seerr/seerr_discover_sliders.dart';
 import 'package:moonfin/data/viewmodels/category_home_view_model.dart';
+import 'package:moonfin/data/viewmodels/seerr_browse_view_model.dart';
 import 'package:moonfin/preference/home_rows.dart';
 import 'package:moonfin/preference/preference_constants.dart';
 import 'package:moonfin/preference/user_preferences.dart';
@@ -20,6 +21,41 @@ class _Repo extends Mock implements SeerrRepository {}
 class _Client extends Mock implements MediaServerClient {}
 
 class _Rows extends Mock implements RowDataSource {}
+
+class _Library implements ItemsApi {
+  final queries = <Map<Symbol, dynamic>>[];
+  @override
+  dynamic noSuchMethod(Invocation invocation) {
+    final resume = invocation.memberName == #getResumeItems;
+    if (!resume) queries.add(invocation.namedArguments);
+    return Future.value(<String, dynamic>{
+      'TotalRecordCount': 120,
+      'Items': [
+        if (resume) ...[
+          <String, dynamic>{
+            'Id': 'ep1',
+            'Name': 'One',
+            'Type': 'Episode',
+            'SeriesId': 'show',
+          },
+          <String, dynamic>{
+            'Id': 'ep2',
+            'Name': 'Two',
+            'Type': 'Episode',
+            'SeriesId': 'unrelated',
+          },
+        ] else
+          <String, dynamic>{
+            'Id': 'show',
+            'Name': 'Show',
+            'Type': 'Series',
+            'ProviderIds': {'Tmdb': '1'},
+            'UserData': {'IsFavorite': true},
+          },
+      ],
+    });
+  }
+}
 
 class _Prefs extends Mock implements UserPreferences {}
 
@@ -135,17 +171,19 @@ void main() {
           );
         });
   });
-  CategoryCatalog catalog({Future<CategoryTaste> Function()? taste}) =>
-      CategoryCatalog(
-        category: disney,
-        client: client,
-        library: _Rows(),
-        seerr: repo,
-        loader: SeerrRowLoader(_Prefs(), combined: true),
-        blockNsfw: true,
-        active: () => true,
-        taste: taste,
-      );
+  CategoryCatalog catalog({
+    Future<CategoryTaste> Function()? taste,
+    MediaCategory? scope,
+  }) => CategoryCatalog(
+    category: scope ?? disney,
+    client: client,
+    library: _Rows(),
+    seerr: repo,
+    loader: SeerrRowLoader(_Prefs(), combined: true),
+    blockNsfw: true,
+    active: () => true,
+    taste: taste,
+  );
   test(
     '600 titles, sparse status, cached parallel reads and grid continuation',
     () async {
@@ -210,6 +248,179 @@ void main() {
       );
       final page = await source.page(CategoryRail.recommended, 1);
       expect(page.items.map((i) => i.id), ['45', '1']);
+    },
+  );
+
+  test(
+    'Jellyfin parent, studio, genre, offsets and resumed episodes stay scoped',
+    () async {
+      final api = _Library();
+      when(() => client.itemsApi).thenReturn(api);
+      when(() => client.baseUrl).thenReturn('local');
+      final source = catalog(
+        scope: MediaCategory.library(
+          name: 'Action',
+          genreId: 'native',
+          includeType: 'Series',
+          parentId: 'tv-library',
+        ),
+      );
+      final page = await source.page(CategoryRail.favorites, 3);
+      expect(page.items.single.isFavorite, isTrue);
+      expect(page.more, isTrue);
+      final args = api.queries.single;
+      expect(args[#genreIds], ['native']);
+      expect(args[#parentId], 'tv-library');
+      expect(args[#includeItemTypes], ['Series']);
+      expect(args[#isFavorite], true);
+      expect(args[#startIndex], 48);
+      expect(args[#studios], isNull);
+      final resume = await source.page(CategoryRail.resume, 1);
+      expect(resume.items.single.id, 'ep1');
+      final studio = catalog(
+        scope: MediaCategory.library(name: 'Warner Bros.'),
+      );
+      await studio.page(CategoryRail.added, 1);
+      expect(api.queries.last[#genreIds], isNull);
+      expect(api.queries.last[#studios], ['Warner Bros.']);
+      expect(api.queries.last[#sortBy], 'DateCreated');
+      expect(calls, 0);
+    },
+  );
+
+  test(
+    'provider catalog and original paged grid both retain watch region and id',
+    () async {
+      when(() => repo.streamingRegion()).thenAnswer((_) async => 'DE');
+      when(() => repo.ensureInitialized()).thenAnswer((_) async {});
+      final provider = category('provider', 8, 'Netflix');
+      final source = catalog(scope: provider);
+      await source.page(CategoryRail.popular, 1);
+      final grid = SeerrBrowseViewModel(
+        repo,
+        mediaType: 'movie',
+        filterId: '8',
+        filterType: 'provider',
+      );
+      await grid.load();
+      await grid.loadMore();
+      expect(grid.state.error, isNull);
+      expect(grid.state.currentPage, 2);
+      final queries = verify(
+        () => repo.discoverCategory(captureAny(), page: any(named: 'page')),
+      ).captured;
+      expect(queries, hasLength(3));
+      for (final query in queries.cast<SeerrSliderQuery>()) {
+        expect(query.params['watchProviders'], '8');
+        expect(query.params['watchRegion'], 'DE');
+        expect(query.params.containsKey('network'), isFalse);
+        expect(query.path, 'discover/movies');
+      }
+      grid.dispose();
+    },
+  );
+
+  test(
+    'only verified regional provider matches enrich a sparse watchlist',
+    () async {
+      when(() => repo.streamingRegion()).thenAnswer((_) async => 'DE');
+      when(() => repo.getWatchlist(page: 1)).thenAnswer(
+        (_) async => const SeerrDiscoverPage(
+          totalPages: 1,
+          results: [
+            SeerrDiscoverItem(id: 800, mediaType: 'movie'),
+            SeerrDiscoverItem(id: 801, mediaType: 'movie'),
+          ],
+        ),
+      );
+      when(() => repo.getMovieDetails(any())).thenAnswer((call) async {
+        final id = call.positionalArguments.single as int;
+        return SeerrMovieDetails(
+          id: id,
+          title: 'From details',
+          watchProviders: [
+            SeerrWatchRegion(
+              region: id == 800 ? 'DE' : 'US',
+              flatrate: const [SeerrWatchProvider(id: 8, name: 'Netflix')],
+            ),
+          ],
+          mediaInfo: const SeerrMediaInfo(status: SeerrMediaStatus.pending),
+        );
+      });
+      final source = catalog(scope: category('provider', 8, 'Netflix'));
+      final page = await source.page(CategoryRail.watchlist, 1);
+      expect(page.items.single.id, '800');
+      expect(page.items.single.name, 'From details');
+      expect(page.items.single.seerrStatus, SeerrMediaStatus.pending);
+      verify(() => repo.streamingRegion()).called(1);
+    },
+  );
+
+  test('date and vote rows reject missing or contradictory metadata', () async {
+    when(() => repo.discoverCategory(any(), page: 1)).thenAnswer(
+      (_) async => const SeerrDiscoverPage(
+        totalPages: 1,
+        results: [
+          SeerrDiscoverItem(id: 1, title: 'No date', mediaType: 'movie'),
+          SeerrDiscoverItem(
+            id: 2,
+            title: 'Future',
+            mediaType: 'movie',
+            releaseDate: '2999-01-01',
+          ),
+          SeerrDiscoverItem(
+            id: 3,
+            title: 'Older',
+            mediaType: 'movie',
+            releaseDate: '1980-03-19',
+            voteCount: 55,
+            voteAverage: 8,
+          ),
+        ],
+      ),
+    );
+    final source = catalog();
+    for (final rail in [
+      CategoryRail.upcoming,
+      CategoryRail.classics,
+      CategoryRail.recent,
+      CategoryRail.rated,
+    ]) {
+      final page = await source.page(rail, 1);
+      expect(page.items.single.id, rail == CategoryRail.upcoming ? '2' : '3');
+    }
+  });
+
+  testWidgets(
+    'a slow feed never hides ready rows or loses a cursor when it arrives',
+    (tester) async {
+      final taste = Completer<CategoryTaste>();
+      final model = CategoryHomeViewModel(
+        () => catalog(taste: () => taste.future),
+        const CategoryLayout(
+          order: [CategoryRail.recommended, CategoryRail.popular],
+        ),
+        (r, _) => r.name,
+      );
+      final load = model.refresh();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(model.isLoading, true);
+      expect(model.rows.single.id, 'category_popular');
+      final cursor = model.cursor(model.rows.single)!;
+      final card = cursor.items.first;
+      model.updateItem(card, {'SeerrStatus': SeerrMediaStatus.pending});
+      taste.complete({
+        SeerrRowType.tasterrRecommended: (source: null, items: [movie(45)]),
+      });
+      await load;
+      expect(model.rows.map((r) => r.id), [
+        'category_recommended',
+        'category_popular',
+      ]);
+      expect(model.cursor(model.rows.last), same(cursor));
+      expect(model.rows.last.items.first.seerrStatus, SeerrMediaStatus.pending);
+      expect(cursor.items.first.seerrStatus, SeerrMediaStatus.pending);
+      model.dispose();
     },
   );
 

@@ -783,6 +783,7 @@ class HomeRowList extends StatefulWidget {
   /// Shown when no row has anything, in place of Home's message.
   final WidgetBuilder? emptyBuilder;
   final ValueChanged<HomeRow>? onSeeAll;
+  final Future<void> Function(AggregatedItem, {bool autoPlay})? onOpenCategoryItem;
   final CategoryLayout? categoryLayout;
   final bool showRowSubtitles;
 
@@ -808,6 +809,7 @@ class HomeRowList extends StatefulWidget {
     this.topBarExtent = 0,
     this.emptyBuilder,
     this.onSeeAll,
+    this.onOpenCategoryItem,
     this.categoryLayout,
     this.showRowSubtitles = true,
     this.focusMemoryPrefix = 'home_',
@@ -7553,7 +7555,11 @@ class HomeRowListState extends State<HomeRowList>
     );
   }
 
-  static void _navigateToSeerrItem(BuildContext context, AggregatedItem item) {
+  void _navigateToSeerrItem(BuildContext context, AggregatedItem item) {
+    if (widget.onOpenCategoryItem case final open?) {
+      unawaited(open(item));
+      return;
+    }
     final shortcut = SeerrShortcut.fromName(
       item.rawData['SeerrShortcut'] as String?,
     );
@@ -7592,9 +7598,13 @@ class HomeRowListState extends State<HomeRowList>
             ContinueWatchingDefaultAction.play) {
       return false;
     }
-    context.push(
-      Destinations.item(item.id, serverId: item.serverId, autoPlay: true),
-    );
+    if (widget.onOpenCategoryItem case final open?) {
+      unawaited(open(item, autoPlay: true));
+    } else {
+      context.push(
+        Destinations.item(item.id, serverId: item.serverId, autoPlay: true),
+      );
+    }
     return true;
   }
 
@@ -7602,10 +7612,13 @@ class HomeRowListState extends State<HomeRowList>
   void _openItem(AggregatedItem item) => openPickedCopy(
     context,
     item,
-    (copy) => context.push(
-      homeDetailDestination(copy),
-      extra: copy,
-    ),
+    (copy) {
+      if (widget.onOpenCategoryItem case final open?) {
+        unawaited(open(copy));
+      } else {
+        context.push(homeDetailDestination(copy), extra: copy);
+      }
+    },
   );
 
   static void _navigateToLibrary(BuildContext context, AggregatedItem item) {

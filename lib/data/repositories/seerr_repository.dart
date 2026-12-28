@@ -683,8 +683,8 @@ class SeerrRepository {
     return providers.values.toList();
   });
 
-  Future<String> streamingRegion() async {
-    final user = (await getCurrentUser()).streamingRegion?.trim();
+  Future<String> streamingRegion({Future<SeerrUser>? viewer}) async {
+    final user = (await (viewer ?? getCurrentUser())).streamingRegion?.trim();
     if (user != null && user.isNotEmpty) return user.toUpperCase();
     final server = (await getPublicSettings())['streamingRegion'];
     return server is String && server.trim().isNotEmpty

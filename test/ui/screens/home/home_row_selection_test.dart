@@ -22,6 +22,22 @@ void main() {
 
   tearDown(() => GetIt.instance.reset());
 
+  testWidgets('a restored backdrop leaves the current item metadata untouched', (tester) async {
+    var visible = false;
+    final selection = HomeRowSelection(isOnTop: () => visible);
+    addTearDown(selection.dispose);
+    selection.item.value = card;
+    selection.restoreBackground();
+    verifyNever(() => backgrounds.setBackground(any(), context: any(named: 'context')));
+    visible = true;
+    selection.restoreBackground();
+    const updated = AggregatedItem(id: '1', serverId: 's', rawData: {'SeerrStatus': 2});
+    selection.item.value = updated;
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(selection.item.value, same(updated));
+    verify(() => backgrounds.setBackground(card, context: BlurContext.browsing)).called(1);
+  });
+
   // Closing the shuffle dialog on More info selects the row's card again, and
   // the details page is open before that card's backdrop is due.
   testWidgets('a page opened over the rows keeps its own backdrop', (

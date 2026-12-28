@@ -53,6 +53,12 @@ class HomeRowSelection {
     });
   }
 
+  /// A pushed detail page can replace the shared background. Restore it
+  /// without scheduling a second selection over refreshed metadata.
+  void restoreBackground() {
+    if (isOnTop()) _backgrounds.setBackground(item.value, context: BlurContext.browsing);
+  }
+
   void dispose() {
     _selectionTimer?.cancel();
     _backdropTimer?.cancel();

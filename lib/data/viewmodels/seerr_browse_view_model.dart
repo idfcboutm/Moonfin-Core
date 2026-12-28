@@ -318,10 +318,10 @@ class SeerrBrowseViewModel extends ChangeNotifier {
     for (var pageNum = startPage; ; pageNum++) {
       final page = await _fetchPage(pageNum);
       if (gen != _loadGen) return null;
-      final matches = _applyFilter(page.results);
+      final matches = _attachRequesters(_applyFilter(page.results));
       final visible = resolvePage == null ? matches : await resolvePage!(matches);
       if (gen != _loadGen) return null;
-      items.addAll(_attachRequesters(visible));
+      items.addAll(visible);
       final totalPages = page.totalPages.clamp(0, _maxPage);
       if (items.length >= _minMatchesPerLoad ||
           pageNum - startPage + 1 >= _maxPagesPerScan ||
@@ -634,6 +634,11 @@ class SeerrBrowseViewModel extends ChangeNotifier {
           tvdbId: mediaInfo.tvdbId,
           status: mediaInfo.status,
           status4k: mediaInfo.status4k,
+          jellyfinMediaId: mediaInfo.jellyfinMediaId,
+          jellyfinMediaId4k: mediaInfo.jellyfinMediaId4k,
+          downloadStatus: mediaInfo.downloadStatus,
+          downloadStatus4k: mediaInfo.downloadStatus4k,
+          seasons: mediaInfo.seasons,
           requests: requests,
         ),
         character: item.character,

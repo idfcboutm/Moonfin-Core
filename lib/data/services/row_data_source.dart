@@ -2708,7 +2708,17 @@ class RowDataSource {
     try {
       library = switch (_client.serverType) {
         ServerType.emby => await _matchOnEmby(wanted),
-        ServerType.jellyfin || ServerType.plex => await _matchThroughIndex(wanted, unique: discovery),
+        ServerType.jellyfin || ServerType.plex => await _matchThroughIndex(
+          wanted,
+          unique: discovery,
+          direct: {
+            if (discovery && _client.serverType == ServerType.jellyfin)
+              for (var i = 0; i < items.length; i++)
+                if (items[i].rawData['SeerrLibraryId'] case final String id
+                    when id.isNotEmpty)
+                  for (final key in keys[i]) key: id,
+          },
+        ),
         _ => const {},
       };
     } catch (e) {
@@ -2801,11 +2811,21 @@ class RowDataSource {
   /// Jellyfin ignores a provider id filter and Plex has none, so the titles
   /// are found in an index of the library and fetched by id.
   Future<Map<String, Map<String, dynamic>>> _matchThroughIndex(
-    Set<String> keys, {required bool unique}
-  ) async {
-    final index = await _libraryIndexFor();
-    final ids = {for (final key in keys)
-      if (!unique || !index.containsKey('ambiguous:$key')) ?index[key]};
+    Set<String> keys, {
+    required bool unique,
+    required Map<String, String> direct,
+  }) async {
+    // When Seerr supplies the Jellyfin ids, one user-scoped batch is enough.
+    // The returned items still have to pass matchesDiscovery above.
+    final missing = keys.difference(direct.keys.toSet());
+    final index = missing.isEmpty
+        ? const <String, String>{}
+        : await _libraryIndexFor();
+    final ids = {
+      ...direct.values,
+      for (final key in missing)
+        if (!unique || !index.containsKey('ambiguous:$key')) ?index[key],
+    };
     return _libraryItemsByKey(
       ids.toList(),
       (batch) => _client.itemsApi.getItems(

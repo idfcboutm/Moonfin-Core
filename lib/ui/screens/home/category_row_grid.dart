@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
-import 'package:go_router/go_router.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 
+import '../../../data/models/aggregated_item.dart';
 import '../../../data/models/home_row.dart';
 import '../../../data/viewmodels/category_home_view_model.dart';
 import '../../../l10n/app_localizations.dart';
@@ -13,13 +13,18 @@ import '../../util/category_labels.dart';
 import '../../widgets/focus/request_initial_focus.dart';
 import '../../widgets/media_card.dart';
 import 'home_row_card_image.dart';
-import 'home_screen.dart';
 
 /// The row has its own continuation and no control that can remove its scope.
 class CategoryRowGrid extends StatefulWidget {
-  const CategoryRowGrid({super.key, required this.row, required this.cursor});
+  const CategoryRowGrid({
+    super.key,
+    required this.row,
+    required this.cursor,
+    required this.onOpen,
+  });
   final HomeRow row;
   final CategoryCursor cursor;
+  final Future<void> Function(AggregatedItem) onOpen;
   @override
   State<CategoryRowGrid> createState() => _CategoryRowGridState();
 }
@@ -141,7 +146,10 @@ class _CategoryRowGridState extends State<CategoryRowGrid> {
                     onFocus: () {
                       if (!_manual && index >= items.length - 6) _more();
                     },
-                    onTap: () => context.push(homeDetailDestination(item)),
+                    onTap: () async {
+                      await widget.onOpen(item);
+                      if (mounted) setState(() {});
+                    },
                   );
                 },
               );

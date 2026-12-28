@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
+import 'package:server_core/server_core.dart' show MediaServerClient, ServerType;
 
 import '../../../data/models/aggregated_item.dart';
 import '../../../data/models/home_row.dart';
@@ -576,7 +577,10 @@ class SeerrRowLoader {
     seerrBrand(l10n.seerrShortcutsRow),
     [
       for (final shortcut in shortcuts)
-        AggregatedItem(
+        if (shortcut != SeerrShortcut.providers ||
+            !GetIt.I.isRegistered<MediaServerClient>() ||
+            GetIt.I<MediaServerClient>().serverType != ServerType.silo)
+          AggregatedItem(
           id: 'seerr_shortcut_${shortcut.name}',
           serverId: 'seerr',
           rawData: {

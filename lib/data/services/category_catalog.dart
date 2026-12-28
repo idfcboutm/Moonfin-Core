@@ -32,6 +32,7 @@ class CategoryCatalog {
     required this.blockNsfw,
     required this.active,
     this.seerr,
+    this.viewer,
     this.taste,
     DateTime? now,
   }) : today = now ?? DateTime.now();
@@ -41,13 +42,14 @@ class CategoryCatalog {
   final RowDataSource library;
   final SeerrRowLoader loader;
   final SeerrRepository? seerr;
+  final Future<SeerrUser>? viewer;
   final bool blockNsfw;
   final bool Function() active;
   final Future<CategoryTaste> Function()? taste;
   final DateTime today;
   final _pages = <(CategoryRail, int), Future<CategoryPage>>{};
   final _genres = <int, int>{};
-  final _matches = <int, Future<bool>>{};
+  final _matches = <int, Future<SeerrDiscoverItem?>>{};
   Future<CategoryTaste>? _feed;
   Future<String>? _region;
   Future<Map<String, AggregatedItem>>? _progress;
@@ -69,7 +71,7 @@ class CategoryCatalog {
   };
   static const _personal = {CategoryRail.recommended, CategoryRail.similar};
   static const _fields =
-      'ProviderIds,Overview,Genres,UserData,DateCreated,OfficialRating,SeriesId,SeriesName,ParentBackdropItemId,ParentBackdropImageTags';
+      'ProviderIds,Overview,Genres,UserData,DateCreated,PremiereDate,OfficialRating,SeriesId,SeriesName,ParentBackdropItemId,ParentBackdropImageTags';
 
   bool supports(CategoryRail rail) {
     if (_personal.contains(rail)) return taste != null;
@@ -160,7 +162,7 @@ class CategoryCatalog {
 
   Future<CategoryPage> _fetch(CategoryRail rail, int number) async {
     final region = category.kind == CategoryKind.provider
-        ? await (_region ??= seerr!.streamingRegion())
+        ? await (_region ??= seerr!.streamingRegion(viewer: viewer))
         : null;
     int? extra;
     if (rail == CategoryRail.relatedGenre) {
@@ -182,6 +184,7 @@ class CategoryCatalog {
         .where(
           (i) =>
               category.accepts(i, extraGenre: extra) &&
+              _fitsRail(rail, i) &&
               i.displayTitle.trim().isNotEmpty &&
               !(blockNsfw && i.isNsfw),
         )
@@ -200,6 +203,28 @@ class CategoryCatalog {
           number < result.totalPages &&
           number < 500,
     );
+  }
+
+  // Some older backends omit release dates or ignore individual filters.
+  // Keep the generic rows, but never label an undated card as a new release.
+  bool _fitsRail(CategoryRail rail, SeerrDiscoverItem item) {
+    if (rail == CategoryRail.rated) {
+      return (item.voteAverage ?? 0) >= 7 && (item.voteCount ?? 0) >= 50;
+    }
+    if (rail != CategoryRail.recent &&
+        rail != CategoryRail.upcoming &&
+        rail != CategoryRail.classics) {
+      return true;
+    }
+    final date = DateTime.tryParse(
+      (category.tv ? item.firstAirDate : item.releaseDate) ?? '',
+    );
+    if (date == null) return false;
+    if (rail == CategoryRail.classics) {
+      return date.year <= today.year - 25 && (item.voteCount ?? 0) >= 50;
+    }
+    final future = date.isAfter(DateTime(today.year, today.month, today.day));
+    return rail == CategoryRail.upcoming ? future : !future;
   }
 
   Future<SeerrGenre?> _relatedGenre() async {
@@ -222,7 +247,9 @@ class CategoryCatalog {
     return candidates.firstOrNull;
   }
 
-  Future<List<AggregatedItem>> resolveCards(List<SeerrDiscoverItem> items) async {
+  Future<List<AggregatedItem>> resolveCards(
+    List<SeerrDiscoverItem> items,
+  ) async {
     final cards = loader.categoryItems(items, blockNsfw: blockNsfw);
     if (!current) return [];
     if (client.serverType == ServerType.jellyfin &&
@@ -295,6 +322,19 @@ class CategoryCatalog {
     if (rail == CategoryRail.rated) {
       cards = cards.where((i) => (i.communityRating ?? 0) >= 7).toList();
     }
+    if (rail == CategoryRail.recent) {
+      cards = cards.where((i) {
+        final date = DateTime.tryParse(
+          i.rawData['PremiereDate'] as String? ?? '',
+        );
+        return date != null && !date.isAfter(today);
+      }).toList();
+    }
+    if (rail == CategoryRail.unseen) {
+      cards = cards
+          .where((i) => !i.isPlayed && (i.playbackPositionTicks ?? 0) <= 0)
+          .toList();
+    }
     final total = result['TotalRecordCount'] as int?;
     return (
       items: cards,
@@ -306,7 +346,10 @@ class CategoryCatalog {
 
   List<AggregatedItem> _libraryCards(List raw) => withoutBlockedItems([
     for (final entry in raw.whereType<Map<String, dynamic>>())
-      if (entry['Id'] is String && entry['Name'] is String)
+      if (entry['Id'] is String &&
+          (entry['Id'] as String).isNotEmpty &&
+          entry['Name'] is String &&
+          (entry['Name'] as String).trim().isNotEmpty)
         AggregatedItem(
           id: entry['Id'],
           serverId: client.baseUrl,
@@ -433,14 +476,15 @@ class CategoryCatalog {
                 return null;
               }
               try {
-                return await (_matches[i.id] ??= _member(i)) ? i : null;
+                return await (_matches[i.id] ??= _member(i));
               } catch (_) {
                 return null;
               }
             },
           )).nonNulls.toList();
     final extra = {
-      for (final item in await resolveCards(verified)) categoryItemKey(item): item,
+      for (final item in await resolveCards(verified))
+        categoryItemKey(item): item,
     };
     return [
       for (final i in wanted)
@@ -449,32 +493,52 @@ class CategoryCatalog {
     ];
   }
 
-  Future<bool> _member(SeerrDiscoverItem item) async {
+  Future<SeerrDiscoverItem?> _member(SeerrDiscoverItem item) async {
     final id = int.parse(category.id);
     final tv = category.tv ? await seerr!.getTvDetails(item.id) : null;
     final movie = category.tv ? null : await seerr!.getMovieDetails(item.id);
     final info = tv?.mediaInfo ?? movie?.mediaInfo;
-    if ((tv?.id ?? movie?.id) != item.id ||
+    if (!current ||
+        (tv?.id ?? movie?.id) != item.id ||
+        (info?.tmdbId ?? item.id) != item.id ||
         info?.status == SeerrMediaStatus.blocklisted ||
         info?.status4k == SeerrMediaStatus.blocklisted) {
-      return false;
+      return null;
     }
-    switch (category.kind) {
-      case CategoryKind.studio:
-        return movie!.productionCompanies.any((s) => s.id == id);
-      case CategoryKind.network:
-        return tv!.networks.any((s) => s.id == id);
-      case CategoryKind.keyword:
-        return (tv?.keywords ?? movie!.keywords).any((k) => k.id == id);
-      case CategoryKind.genre:
-        return (tv?.genres ?? movie!.genres).any((g) => g.id == id);
-      case CategoryKind.provider:
-        final region = await (_region ??= seerr!.streamingRegion());
-        return (tv?.watchProviders ?? movie!.watchProviders).any(
+    final region = category.kind == CategoryKind.provider
+        ? await (_region ??= seerr!.streamingRegion(viewer: viewer))
+        : null;
+    final matches = switch (category.kind) {
+      CategoryKind.studio => movie!.productionCompanies.any((s) => s.id == id),
+      CategoryKind.network => tv!.networks.any((s) => s.id == id),
+      CategoryKind.keyword => (tv?.keywords ?? movie!.keywords).any(
+        (k) => k.id == id,
+      ),
+      CategoryKind.genre => (tv?.genres ?? movie!.genres).any(
+        (g) => g.id == id,
+      ),
+      CategoryKind.provider =>
+        (tv?.watchProviders ?? movie!.watchProviders).any(
           (r) => r.region == region && r.flatrate.any((p) => p.id == id),
-        );
-      default:
-        return false;
-    }
+        ),
+      _ => false,
+    };
+    if (!matches) return null;
+    final title = tv?.name ?? tv?.title ?? movie?.title ?? item.displayTitle;
+    if (title.trim().isEmpty) return null;
+    return SeerrDiscoverItem(
+      id: item.id,
+      mediaType: item.mediaType,
+      title: title,
+      releaseDate: movie?.releaseDate ?? item.releaseDate,
+      firstAirDate: tv?.firstAirDate ?? item.firstAirDate,
+      posterPath: tv?.posterPath ?? movie?.posterPath ?? item.posterPath,
+      backdropPath:
+          tv?.backdropPath ?? movie?.backdropPath ?? item.backdropPath,
+      overview: tv?.overview ?? movie?.overview ?? item.overview,
+      voteAverage: tv?.voteAverage ?? movie?.voteAverage ?? item.voteAverage,
+      mediaInfo: info ?? item.mediaInfo,
+      adult: item.adult,
+    );
   }
 }
