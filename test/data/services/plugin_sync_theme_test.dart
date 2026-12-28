@@ -62,6 +62,9 @@ class _Adapter implements HttpClientAdapter {
         );
       }
       body = {};
+    } else if (path.endsWith('/Moonfin/Admin/Themes') && options.method == 'POST') {
+      serverThemes = [options.data];
+      body = {'success': true};
     } else if (path.endsWith('/Moonfin/Themes')) {
       body = serverThemes;
     }
@@ -139,6 +142,39 @@ void main() {
     adapter.resolvedProfile = profile;
     await service.handleServerEvent(client, {'type': 'settingsUpdated'});
   }
+
+  test('shared server presets only change appearance on the active account', () async {
+    GetIt.instance.registerSingleton<UserPreferences>(prefs);
+    final store = await SharedPreferences.getInstance();
+    await store.setString('pref_last_user_id', 'user1');
+    final base = ThemeRegistry.resolveById(ThemeRegistry.moonfinId);
+    await prefs.set(UserPreferences.tvSidebarOrder, 'home,search');
+    await prefs.set(UserPreferences.detailButtonsPerRowTv, 6);
+    await prefs.set(UserPreferences.navbarOpacity, 37);
+    await service.saveAppearancePreset(client, base, 'Abends');
+    expect(prefs.get(UserPreferences.customThemeId), isEmpty);
+    final preset = ThemeRegistry.customThemes.single;
+    expect(preset.displayName, 'Abends');
+    final json = preset.toStoredJson();
+    final appearance = json[AppearancePresets.marker]['appearance'] as Map;
+    expect(appearance, isNot(contains('hiddenContinueWatchingItems')));
+    appearance['confirmExit'] = true;
+    await store.setString('pref_last_user_id', 'user2');
+    await prefs.set(UserPreferences.tvSidebarOrder, 'search,home');
+    await prefs.set(UserPreferences.confirmExit, false);
+    await store.setString('pref_last_user_id', 'user1');
+    await prefs.set(UserPreferences.navbarOpacity, 89);
+    await store.setString('pref_last_user_id', 'user2');
+    await service.applyAppearancePreset(ThemeSpec.fromJson(json));
+    expect(prefs.get(UserPreferences.navbarOpacity), 37);
+    expect(prefs.get(UserPreferences.confirmExit), isFalse);
+    expect(prefs.get(UserPreferences.detailButtonsPerRowTv), 6);
+    expect(prefs.get(UserPreferences.tvSidebarOrder), 'home,search');
+    expect(prefs.get(UserPreferences.customThemeId), preset.id);
+    await store.setString('pref_last_user_id', 'user1');
+    expect(prefs.get(UserPreferences.navbarOpacity), 89);
+    expect(prefs.get(UserPreferences.customThemeId), isEmpty);
+  });
 
   group('visualTheme', () {
     test('accepts the snake ids older Smart-TV builds send', () async {

@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart' show sha256;
+import 'package:uuid/uuid.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
@@ -36,6 +38,8 @@ import '../../preference/seerr_row_config.dart';
 import '../../preference/user_preferences.dart';
 import '../../util/platform_detection.dart';
 import '../../util/signed_in_server_features.dart';
+
+part 'appearance_presets.dart';
 
 enum _PluginAvailabilityStatus { available, unavailable, unknown }
 
@@ -1973,14 +1977,21 @@ class PluginSyncService extends ChangeNotifier {
   Future<void> _refreshCustomThemes(
     MediaServerClient client, {
     String? serverId,
+    bool requireResponse = false,
   }) async {
+    final scope = _prefs.activeProfileScopeSuffix();
     final cacheDirectory = await _hydrateCachedThemes(
       client,
       serverId: serverId,
     );
 
     final payload = await _fetchThemesPayload(client);
+    if (scope != _prefs.activeProfileScopeSuffix()) {
+      if (requireResponse) throw StateError('Profile changed');
+      return;
+    }
     if (payload == null) {
+      if (requireResponse) throw StateError('Theme catalog unavailable');
       _findMissingCustomTheme();
       return;
     }
