@@ -439,6 +439,10 @@ class PlatformDetection {
   static bool get supportsOfflineDownloads =>
       !isTV || isAndroid || isDesktop || isForcedTv;
 
+  // Keep the offline catalog and saved files intact when switching layouts.
+  static bool get offersOfflineDownloads =>
+      !isTV && !isWeb && supportsOfflineDownloads;
+
   static bool get useNativeVideoSurface => isAndroid && isTV;
 
   /// Volume is driven by the remote through AudioTrack, so the player's own

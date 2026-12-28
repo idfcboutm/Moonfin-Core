@@ -436,9 +436,11 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
     open: () => push(const _AdvancedOptionsScreen()),
   );
   final downloads = _SearchSection(
-    slug: 'storage',
-    path: [l10n.storage],
-    icon: Icons.download_for_offline,
+    slug: PlatformDetection.isTV ? 'image-cache' : 'storage',
+    path: PlatformDetection.isTV
+        ? [l10n.general, l10n.settingsImageCache]
+        : [l10n.storage],
+    icon: PlatformDetection.isTV ? Icons.image_outlined : Icons.download_for_offline,
     open: () => push(const DownloadSettingsScreen()),
   );
   final services = _SearchSection(
@@ -2368,15 +2370,16 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
     ),
 
     if (!PlatformDetection.isWeb) ...[
-      downloads.screen(keywords: ['offline', 'storage']),
+      downloads.screen(
+        keywords: PlatformDetection.isTV ? ['image cache'] : ['offline', 'storage'],
+      ),
       downloads.leaf('image_cache_limit_mb', l10n.imageCacheLimit, keywords: [
         'storage',
         'disk',
       ]),
       downloads.leaf('clear_image_cache', l10n.clearImageCache),
     ],
-    if (PlatformDetection.supportsOfflineDownloads &&
-        !PlatformDetection.isWeb) ...[
+    if (PlatformDetection.offersOfflineDownloads) ...[
       downloads.leaf(
         'download_default_quality',
         l10n.defaultDownloadQuality,

@@ -218,6 +218,12 @@ void main() {
           expect(find.textContaining(title), findsWidgets, reason: scene);
         }
         expect(tester.takeException(), isNull, reason: scene);
+        if (scene == 'settings' && profile == 'mobile') {
+          final storage = AppLocalizations.of(tester.element(find.byType(SettingsSidePanel))).storage;
+          expect(find.byWidgetPredicate(
+            (w) => w is SlidingPillTabs && w.labels.contains(storage),
+          ), findsOneWidget);
+        }
         if (scene == 'settings' && profile == 'tv') {
           final field = find.descendant(
             of: find.byType(SettingsSidePanel),
@@ -235,6 +241,7 @@ void main() {
             await tester.pump(const Duration(milliseconds: 300));
             await tester.pump();
           }
+          expect(categories().labels, isNot(contains('Speicher')));
           final about = categories().labels.indexOf('Über');
           for (var i = 0; i < about; i++) {
             await press(LogicalKeyboardKey.arrowRight);
@@ -242,6 +249,13 @@ void main() {
           expect(categories().selectedIndex, about);
           await press(LogicalKeyboardKey.arrowRight);
           expect(categories().selectedIndex, -1);
+          controller.text = 'Bildcache';
+          await tester.pump();
+          expect(find.text('Allgemein › Cache'), findsWidgets);
+          controller.text = 'Standard-Downloadqualität';
+          await tester.pump();
+          final strings = AppLocalizations.of(tester.element(field));
+          expect(find.text(strings.noResultsForQuery(controller.text)), findsOneWidget);
           controller.text = 'Sprache';
           await tester.pump();
           await press(LogicalKeyboardKey.arrowDown);

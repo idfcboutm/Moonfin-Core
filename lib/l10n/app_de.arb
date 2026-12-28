@@ -7913,6 +7913,7 @@
             }
         }
     },
+    "settingsImageCache": "Cache",
     "imageCacheLimit": "Bildcache-Limit",
     "clearImageCache": "Bildcache leeren",
     "imageCacheCleared": "Bildcache geleert",

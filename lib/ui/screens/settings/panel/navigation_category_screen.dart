@@ -294,8 +294,9 @@ class _NavigationCategoryScreenState extends State<_NavigationCategoryScreen> {
                       onChanged: _pushPersonalizationSync,
                     ),
                   // Saved downloads keep the button even after downloading is turned off
-                  if (DownloadsNavSlot.isAvailable() ||
-                      DownloadsNavSlot.hasSavedMedia())
+                  if (DownloadsNavSlot.isSupported() &&
+                      (DownloadsNavSlot.isAvailable() ||
+                          DownloadsNavSlot.hasSavedMedia()))
                     SwitchPreferenceTile(
                       preference: UserPreferences.showDownloadsButton,
                       title: l10n.showDownloadsButton,

@@ -44,9 +44,7 @@ List<String> _hiddenTvButtons(UserPreferences prefs) => prefs
 /// hands out a button the rest of the app would refuse.
 bool userCanDownload() {
   final user = GetIt.instance<UserRepository>().currentUser;
-  return PlatformDetection.supportsOfflineDownloads &&
-      showsTvDownloadActions(GetIt.instance<UserPreferences>()) &&
-      (user?.canDownload ?? false);
+  return PlatformDetection.offersOfflineDownloads && (user?.canDownload ?? false);
 }
 
 /// The base directory, directory and filename a download task needs to write

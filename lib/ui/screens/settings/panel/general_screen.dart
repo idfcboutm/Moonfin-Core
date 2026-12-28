@@ -163,6 +163,19 @@ class _GeneralScreenState extends State<_GeneralScreen> {
                 ],
               ),
             ],
+            if (PlatformDetection.isTV && !PlatformDetection.isWeb)
+              adaptiveListSection(
+                children: [
+                  _TvSettingsListTile(
+                    leading: const Icon(Icons.image_outlined),
+                    title: Text(l10n.settingsImageCache),
+                    subtitle: Text(l10n.imageCacheLimit),
+                    onTap: () => context.pushSettingsScreen(
+                      const DownloadSettingsScreen(),
+                    ),
+                  ),
+                ],
+              ),
             if (PlatformDetection.isAndroid) ...[
               _SectionHeader(l10n.performanceMode),
               adaptiveListSection(

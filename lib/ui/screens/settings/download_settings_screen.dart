@@ -57,32 +57,18 @@ class DownloadSettingsScreen extends ConsumerWidget {
     final imageCacheLimitMb = prefs.get(UserPreferences.imageCacheLimitMb);
     final concurrentCount = prefs.get(UserPreferences.downloadConcurrentCount);
     final customPath = prefs.get(UserPreferences.customDownloadPath);
-    final tvOfflineDownloads = showsTvDownloadActions(prefs);
-    final storage = ref.watch(storageUsedProvider);
     final l10n = AppLocalizations.of(context);
-    final downloads = PlatformDetection.supportsOfflineDownloads;
+    final downloads = PlatformDetection.offersOfflineDownloads;
 
     return withCleanSettingsTypography(
       context,
       Scaffold(
-        appBar: buildSettingsAppBar(context, Text(l10n.storage)),
+        appBar: buildSettingsAppBar(
+          context,
+          Text(downloads ? l10n.storage : l10n.settingsImageCache),
+        ),
         body: ListView(
           children: [
-            // The discovery point for the whole feature on TV: the panel
-            // stays reachable while the item-page actions wait for opt-in.
-            if (PlatformDetection.isTV && downloads)
-              adaptiveListSection(
-                children: [
-                  DpadSwitchListTile(
-                    useSettingsIconShell: true,
-                    secondary: const Icon(Icons.download_for_offline),
-                    title: Text(l10n.tvOfflineDownloads),
-                    subtitle: Text(l10n.tvOfflineDownloadsSubtitle),
-                    value: tvOfflineDownloads,
-                    onChanged: (v) => setTvDownloadActionsShown(prefs, v),
-                  ),
-                ],
-              ),
             if (downloads) ...[
               SettingsSectionHeader(l10n.quality),
               adaptiveListSection(
@@ -147,11 +133,11 @@ class DownloadSettingsScreen extends ConsumerWidget {
                 ),
               ],
             ],
-            SettingsSectionHeader(l10n.storage),
+            if (downloads) SettingsSectionHeader(l10n.storage),
             adaptiveListSection(
               children: [
                 if (downloads) ...[
-                  storage.when(
+                  ref.watch(storageUsedProvider).when(
                     // Reporting only, since storage is managed from the
                     // downloads list.
                     data: (bytes) => DpadListTile(

@@ -97,13 +97,16 @@ void main() {
       );
     });
 
-    test('Android TV offers offline controls but not casting', () {
+    test('Android TV hides offline controls and casting', () {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       PlatformDetection.setTvMode(true);
 
+      expect(DetailButton.download.isOffered, isFalse);
+      expect(DetailButton.deleteFiles.isOffered, isFalse);
+      expect(DetailButton.cast.isOffered, isFalse);
+      PlatformDetection.setTvMode(false);
       expect(DetailButton.download.isOffered, isTrue);
       expect(DetailButton.deleteFiles.isOffered, isTrue);
-      expect(DetailButton.cast.isOffered, isFalse);
     });
 
     test('watchWithGroup is hidden from offered buttons when SyncPlay is not enabled', () {

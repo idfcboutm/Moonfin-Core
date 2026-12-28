@@ -8444,6 +8444,10 @@
             }
         }
     },
+    "settingsImageCache": "Cache",
+    "@settingsImageCache": {
+        "description": "Settings page for the local image cache on TV."
+    },
     "imageCacheLimit": "Image Cache Limit",
     "clearImageCache": "Clear Image Cache",
     "imageCacheCleared": "Image cache cleared",

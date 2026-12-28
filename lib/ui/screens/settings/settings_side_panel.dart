@@ -759,9 +759,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
         l10n.settingsPlaybackSubtitle,
         () => const _PlaybackCategoryScreen(),
       ),
-      // The image cache lives here, so the entry stays on every native
-      // platform. The download sections inside gate themselves.
-      if (!PlatformDetection.isWeb)
+      if (PlatformDetection.offersOfflineDownloads)
         _SettingsCategory(
           l10n.storage,
           l10n.settingsStorageSubtitle,
