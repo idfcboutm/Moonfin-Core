@@ -645,6 +645,13 @@ class SeerrRepository {
   }) async {
     final query = slider.query;
     if (query == null) return const SeerrDiscoverPage();
+    return discoverCategory(query, page: page);
+  }
+
+  Future<SeerrDiscoverPage> discoverCategory(
+    SeerrSliderQuery query, {
+    required int page,
+  }) async {
     final result = await _withClient(
       (c) async => SeerrDiscoverPage.fromJson(
         await c.getSliderPage(query.path, query.params, page: page),
@@ -658,6 +665,15 @@ class SeerrRepository {
       totalResults: result.totalResults,
       page: result.page,
     );
+  }
+
+  Future<String> streamingRegion() async {
+    final user = (await getCurrentUser()).streamingRegion?.trim();
+    if (user != null && user.isNotEmpty) return user.toUpperCase();
+    final server = (await getPublicSettings())['streamingRegion'];
+    return server is String && server.trim().isNotEmpty
+        ? server.trim().toUpperCase()
+        : 'US';
   }
 
   Future<List<SeerrLanguage>> getLanguages() => _withClient(

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../repositories/seerr_repository.dart';
 import '../services/seerr/seerr_api_models.dart';
+import '../services/seerr/seerr_discover_sliders.dart';
 
 enum SeerrBrowseFilter { all, available, requested }
 
@@ -218,6 +219,7 @@ class SeerrBrowseViewModel extends ChangeNotifier {
   String _mediaType;
   String get mediaType => _mediaType;
   final String? filterType;
+  Future<String>? _region;
 
   bool _requestLookupLoaded = false;
   final Map<int, List<SeerrRequest>> _requestsByMediaId = {};
@@ -454,7 +456,7 @@ class SeerrBrowseViewModel extends ChangeNotifier {
     }
   }
 
-  Future<SeerrDiscoverPage> _fetchPage(int page) {
+  Future<SeerrDiscoverPage> _fetchPage(int page) async {
     final id = filterId != null ? int.tryParse(filterId!) : null;
     // A genre this browse was opened on and genres picked in the dialog ride
     // the same parameter, comma joined the way seerr's own panel sends them.
@@ -468,6 +470,31 @@ class SeerrBrowseViewModel extends ChangeNotifier {
     final voteCountGte = _state.minVotes.value;
     final runtime = _state.runtime;
     final released = _state.released;
+    if (filterType == 'provider') {
+      if (id == null || id <= 0) return const SeerrDiscoverPage();
+      final tv = mediaType == 'tv';
+      final date = tv ? 'firstAirDate' : 'primaryReleaseDate';
+      final region = await (_region ??= _repo.streamingRegion());
+      if (!RegExp(r'^[A-Z]{2}$').hasMatch(region)) return const SeerrDiscoverPage();
+      return _repo.discoverCategory(SeerrSliderQuery(
+        tv ? 'discover/tv' : 'discover/movies',
+        {
+          'watchProviders': '$id',
+          'watchRegion': region,
+          'sortBy': _state.sortBy.value,
+          'genre': ?genre,
+          'language': ?language,
+          if (tv && _state.tvStatuses.isNotEmpty)
+            'status': _state.tvStatuses.map((s) => s.apiValue).join('|'),
+          'voteAverageGte': ?voteAverageGte?.toString(),
+          'voteCountGte': ?voteCountGte?.toString(),
+          'withRuntimeGte': ?runtime.gte?.toString(),
+          'withRuntimeLte': ?runtime.lte?.toString(),
+          '${date}Gte': ?released.dateGte,
+          '${date}Lte': ?released.dateLte,
+        },
+      ), page: page);
+    }
     if (mediaType == 'tv') {
       return _repo.discoverTv(
         page: page,

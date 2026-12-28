@@ -5,6 +5,7 @@ enum CategoryRail {
   resume,
   library,
   popular,
+  added,
   recent,
   rated,
   upcoming,

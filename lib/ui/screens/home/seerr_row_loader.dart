@@ -454,6 +454,13 @@ class SeerrRowLoader {
 
   /// A null [type] is a discover slider row, which hides what is available
   /// like the other discovery rows.
+  /// Use the same combined-Home identity, quality and blocklist rules for
+  /// category searches. The caller retains the server's sort order.
+  List<AggregatedItem> categoryItems(
+    List<SeerrDiscoverItem> items, {
+    required bool blockNsfw,
+  }) => _aggregatedItems(items, null, blockNsfw);
+
   List<AggregatedItem> _aggregatedItems(
     List<SeerrDiscoverItem> rawItems,
     SeerrRowType? type,
