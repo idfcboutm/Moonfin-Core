@@ -7424,6 +7424,10 @@
     "@customThemeSubtitle": {
         "description": "Description under custom themes section"
     },
+    "themeOrbit": "Orbit",
+    "themeOrbitSubtitle": "Dunkelblau mit weißem Fokusrahmen und kompakten Reihen für Studios, Netzwerke, Seerr und Tasterr.",
+    "homeRowsStyleCompact": "Kompakt",
+    "homeRowTypeCompactDescription": "Kleinere Karten ohne Detailbereich. Bei Logos und Genres entfällt die Textzeile.",
     "theme8BitHero": "8-bit Hero",
     "@theme8BitHero": {
         "description": "Display name for the 8-bit Hero theme"

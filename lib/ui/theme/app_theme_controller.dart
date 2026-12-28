@@ -50,6 +50,7 @@ class AppThemeController extends ChangeNotifier {
       VisualThemeId.neonPulse => ThemeRegistry.neonPulseId,
       VisualThemeId.glass => ThemeRegistry.glassId,
       VisualThemeId.eightbitHero => ThemeRegistry.eightbitHeroId,
+      VisualThemeId.orbit => ThemeRegistry.orbitId,
     };
   }
 
@@ -59,6 +60,7 @@ class AppThemeController extends ChangeNotifier {
       ThemeRegistry.neonPulseId => VisualThemeId.neonPulse,
       ThemeRegistry.glassId => VisualThemeId.glass,
       ThemeRegistry.eightbitHeroId => VisualThemeId.eightbitHero,
+      ThemeRegistry.orbitId => VisualThemeId.orbit,
       _ => null,
     };
   }
@@ -67,7 +69,7 @@ class AppThemeController extends ChangeNotifier {
     return switch (themeId) {
       VisualThemeId.moonfin => AppTheme.moonfinCyan,
       VisualThemeId.neonPulse => AppTheme.neonPulseMagenta,
-      VisualThemeId.glass => AppTheme.white,
+      VisualThemeId.glass || VisualThemeId.orbit => AppTheme.white,
       VisualThemeId.eightbitHero => AppTheme.eightBitGold,
     };
   }

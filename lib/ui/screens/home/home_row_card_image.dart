@@ -189,6 +189,10 @@ ImageType homeRowImageTypeForRow(
         ? rows.allImageType ?? ImageType.poster
         : ImageType.poster;
   }
+  // The compact preset keeps posters upright even under All rows' banner.
+  if (HomeRowLook.of(row, prefs, settings: settings).compact) {
+    return row.rowType == HomeRowType.studios ? ImageType.thumb : ImageType.poster;
+  }
   return rows.imageTypeFor(section);
 }
 

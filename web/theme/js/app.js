@@ -93,7 +93,7 @@ const ST = {
 
 const HEX_RE=/^#(?:[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$/;
 const ID_RE=/^[a-z0-9_-]{2,40}$/;
-const RESERVED_IDS=['moonfin','neon_pulse','glass','8bit_hero'];
+const RESERVED_IDS=['moonfin','neon_pulse','glass','8bit_hero','orbit'];
 const MAX_THEME_BYTES=256*1024;
 const REQUIRED_COLOR_KEYS=['background','onBackground','surface','onSurface','surfaceVariant','scrim','accent','onAccent',
   'buttonNormal','buttonFocused','buttonDisabled','buttonActive','onButtonNormal','onButtonFocused','onButtonDisabled',
@@ -102,7 +102,7 @@ const REQUIRED_COLOR_KEYS=['background','onBackground','surface','onSurface','su
 const REQUIRED_SEMANTIC_KEYS=['statusAvailable','statusRequested','statusPending','statusDownloading','mediaTypeBadgeMovie','mediaTypeBadgeShow'];
 const BOOK_COLOR_KEYS=Object.keys(BOOK_DEFAULTS).filter(k=>k!=='placeholderPalette');
 const OPTIONAL_COLOR_KEYS=['error','card','accentSecondary'];
-const FLAG_KEYS=['transparentNavbarSurface','isGlass','isPixel','accentTitles','edgeGlow','outlinePanels'];
+const FLAG_KEYS=['transparentNavbarSurface','isGlass','isPixel','accentTitles','edgeGlow','outlinePanels','compactHomeRows'];
 const NAV_SURFACES=['solid','translucent','transparent','glass'];
 const FOCUS_EFFECTS=['ring','glow'];
 // The fonts Moonfin ships, by the name a theme uses and the name people know.
@@ -970,6 +970,7 @@ const TOKEN_META = {
   'accentTitles': {label:'Accent Titles', hint:'Screen titles and row headings use the accent color, and metadata lines under titles use the secondary accent'},
   'edgeGlow': {label:'Edge Glow', hint:'Nav bars, rails, panels and the focused card get a 1 px accent edge with a soft glow'},
   'outlinePanels': {label:'Outline Panels', hint:'Info panels use a 1 px accent outline instead of a light tint fill'},
+  'compactHomeRows': {label:'Compact Home Rows', hint:'Use smaller cards for discovery, studio and network rows that follow the theme'},
   'isGlass': {label:'Glass Look', hint:'Keeps the glass look'},
   'isPixel': {label:'Pixel Look', hint:'Square corners and pixel bevels'},
   'navSurface': {label:'Nav Surface', hint:'How the top bar, sidebar and bottom bar are filled. Not set means solid, or transparent for a version 1 theme with transparentNavbarSurface'},

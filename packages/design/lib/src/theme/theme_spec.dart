@@ -504,6 +504,9 @@ class ThemeSpec {
   /// Info panels use an accent outline instead of a tint fill.
   final bool outlinePanels;
 
+  /// Use smaller cards for discovery rows that still follow the theme.
+  final bool compactHomeRows;
+
   /// How much a focused card grows, 1.0 to 1.15. `null` keeps the app default.
   final double? cardFocusScale;
 
@@ -540,6 +543,7 @@ class ThemeSpec {
     this.accentTitles = false,
     this.edgeGlow = false,
     this.outlinePanels = false,
+    this.compactHomeRows = false,
     this.cardFocusScale,
     this.cardFocusEffect = ThemeCardFocusEffect.ring,
     this.layout,
@@ -584,6 +588,7 @@ class ThemeSpec {
         accentTitles: accentTitles,
         edgeGlow: edgeGlow,
         outlinePanels: outlinePanels,
+        compactHomeRows: compactHomeRows,
         cardFocusScale: cardFocusScale,
         cardFocusEffect: cardFocusEffect,
         layout: layout,
@@ -663,6 +668,7 @@ class ThemeSpec {
       accentTitles: flag('accentTitles'),
       edgeGlow: flag('edgeGlow'),
       outlinePanels: flag('outlinePanels'),
+      compactHomeRows: flag('compactHomeRows'),
       cardFocusScale: focusScale is num && focusScale >= 1.0 && focusScale <= 1.15
           ? focusScale.toDouble()
           : null,
@@ -694,6 +700,7 @@ class ThemeSpec {
         if (accentTitles) 'accentTitles': true,
         if (edgeGlow) 'edgeGlow': true,
         if (outlinePanels) 'outlinePanels': true,
+        if (compactHomeRows) 'compactHomeRows': true,
         if (cardFocusScale != null ||
             cardFocusEffect != ThemeCardFocusEffect.ring)
           'card': {

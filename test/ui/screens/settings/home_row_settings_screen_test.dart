@@ -73,6 +73,7 @@ void main() {
     tester,
   ) async {
     await pump(tester, HomeSectionType.resume);
+    expect(find.text('Compact'), findsNothing);
     expect(find.text('Details'), findsNothing);
 
     await tester.tap(find.text('Carousel'));
@@ -223,6 +224,48 @@ void main() {
       find.textContaining('Music rows keep square covers'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('Compact can be picked separately for a new poster row', (tester) async {
+    const type = HomeSectionType.tasterrRecommended;
+    await pump(tester, type);
+    expect(find.text('Card Size'), findsNothing);
+    await tester.tap(find.text('Compact'));
+    await tester.pumpAndSettle();
+    expect(find.text('Default (80 %)'), findsOneWidget);
+    expect(find.text('Details'), findsNothing);
+    expect(prefs.homeRowsSettings.kindFor(_row(type)), HomeRowKind.compact);
+    await tester.tap(find.text('Card Size'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('65 %').last);
+    await tester.pumpAndSettle();
+    expect(prefs.homeRowsSettings.entryFor(_row(type)).compactSizePercent, 65);
+    await tester.tap(find.text('Modern'));
+    await tester.pumpAndSettle();
+    expect(find.text('Card Size'), findsNothing);
+    await tester.tap(find.text('Compact'));
+    await tester.pumpAndSettle();
+    expect(find.text('65 %'), findsOneWidget);
+    expect(prefs.homeRowsSettings.allType, HomeRowKind.modern);
+  });
+
+  testWidgets('selecting Compact keeps remote navigation on the row type', (tester) async {
+    PlatformDetection.setInterfaceLayout(InterfaceLayout.tv);
+    const type = HomeSectionType.seerrTrending;
+    await pump(tester, type);
+    Future<void> press(LogicalKeyboardKey key) async {
+      await tester.sendKeyEvent(key);
+      await tester.pumpAndSettle();
+    }
+
+    for (var i = 0; i < 4; i++) {
+      await press(LogicalKeyboardKey.arrowDown);
+    }
+    await press(LogicalKeyboardKey.select);
+    expect(prefs.homeRowsSettings.kindFor(_row(type)), HomeRowKind.compact);
+    await press(LogicalKeyboardKey.arrowUp);
+    await press(LogicalKeyboardKey.select);
+    expect(prefs.homeRowsSettings.kindFor(_row(type)), HomeRowKind.classic);
   });
 
   testWidgets('the TV remote changes the size and returns focus to the picker', (tester) async {

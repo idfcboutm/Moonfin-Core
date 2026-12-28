@@ -1000,6 +1000,10 @@
     "@themeGlassSubtitle": {
         "description": "Preview description for the Glass theme"
     },
+    "themeOrbit": "Orbit",
+    "themeOrbitSubtitle": "Midnight blue with a white focus ring and compact rows for studios, networks, Seerr and Tasterr.",
+    "homeRowsStyleCompact": "Compact",
+    "homeRowTypeCompactDescription": "Smaller cards without a details panel. Logos and genres appear without extra labels.",
     "theme8BitHero": "8-bit Hero",
     "@theme8BitHero": {
         "description": "Display name for the 8-bit Hero theme"

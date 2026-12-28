@@ -9,6 +9,39 @@ void main() {
     allDetails: true,
   );
 
+  test('Compact is available for discovery and logo rows only', () {
+    for (final type in HomeSectionType.values) {
+      final section = HomeSectionConfig(type: type);
+      final supported = type.seerrRowType != null ||
+          homeRowsWideArtworkSections.contains(type);
+      expect(modern.kindFor(section, compactTheme: true),
+          supported ? HomeRowKind.compact : HomeRowKind.modern, reason: type.name);
+      expect(modern.kindFor(section), HomeRowKind.modern);
+    }
+    final slider = HomeSectionConfig.pluginDynamic(
+      serverId: 'server',
+      pluginSection: '23',
+      pluginSource: HomeSectionPluginSource.seerr,
+    );
+    expect(modern.kindFor(slider, compactTheme: true), HomeRowKind.compact);
+    expect(HomeRowKind.global, isNot(contains(HomeRowKind.compact)));
+    expect(HomeRowsSettings.decode('{"all":{"type":"compact"}}'), isNull);
+  });
+
+  test('Compact has a reversible size, independent of the regular tiles', () {
+    const section = HomeSectionConfig(type: HomeSectionType.seerrStudios);
+    const original = HomeRowEntry(tileSizePercent: 80);
+    final small = original.withSize(section.type, HomeRowKind.compact, 50);
+    final settings = modern.withRow(section, small).withAll(imageType: ImageType.banner);
+    final saved = HomeRowsSettings.decode(settings.encode())!;
+    final entry = saved.entryFor(section);
+    expect(entry.sizeFor(section.type, saved.kindFor(section)), 80);
+    expect(entry.sizeFor(section.type, saved.kindFor(section, compactTheme: true)), 50);
+    expect(entry.withSize(section.type, HomeRowKind.compact, 65), original);
+    expect(HomeRowEntry.fromJson({'compactSizePercent': 0}).isEmpty, isTrue);
+    expect(HomeRowEntry.compactDefault(HomeSectionType.tasterrMovies), 80);
+  });
+
   test('tile sizes survive image and style changes and old profiles default to full size', () {
     const section = HomeSectionConfig(type: HomeSectionType.seerrNetworks);
     final rows = modern

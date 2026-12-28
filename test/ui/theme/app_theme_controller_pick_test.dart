@@ -53,6 +53,27 @@ void main() {
     expect(controller.activeSpec.id, ThemeRegistry.eightbitHeroId);
   });
 
+  test('Orbit previews, saves and reopens without rewriting Home preferences', () async {
+    final prefs = await _prefs();
+    final rows = prefs.homeRowsSettings;
+    final controller = AppThemeController.fromPreferences(prefs);
+    final spec = ThemeRegistry.resolveById(ThemeRegistry.orbitId);
+    controller.preview(spec);
+    expect(ThemeRegistry.active.compactHomeRows, isTrue);
+    controller.endPreview();
+    expect(ThemeRegistry.active.compactHomeRows, isFalse);
+    await controller.applyThemeById(prefs, ThemeRegistry.orbitId);
+    expect(prefs.get(UserPreferences.visualTheme), VisualThemeId.orbit);
+    expect(prefs.get(UserPreferences.focusColor), AppTheme.white);
+    final saved = AppThemeController.fromPreferences(prefs).activeSpec;
+    expect(saved.compactHomeRows, isTrue);
+    expect(saved.withColors(saved.colors).compactHomeRows, isTrue);
+    expect(prefs.homeRowsSettings, rows);
+    await controller.applyThemeById(prefs, ThemeRegistry.moonfinId);
+    expect(ThemeRegistry.active.compactHomeRows, isFalse);
+    expect(prefs.homeRowsSettings, rows);
+  });
+
   test('a custom pick writes its id and Theme Default', () async {
     final prefs = await _prefs();
     ThemeRegistry.registerCustom(_custom('server_one'));

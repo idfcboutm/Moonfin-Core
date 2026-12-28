@@ -1,3 +1,5 @@
+import 'package:moonfin_design/moonfin_design.dart';
+
 import '../../../data/models/home_row.dart';
 import '../../../preference/home_rows.dart';
 import '../../../preference/home_section_config.dart';
@@ -41,6 +43,7 @@ class HomeRowLook {
     required this.modernSpacing,
     required this.cards,
     required this.details,
+    this.compact = false,
   });
 
   /// Modern's label inset, header and padding, and the row spacing and
@@ -48,6 +51,13 @@ class HomeRowLook {
   final bool modernSpacing;
   final HomeRowCards cards;
   final HomeRowDetails details;
+
+  final bool compact;
+
+  /// Logo and genre tiles carry the name on the artwork. Shortcuts and
+  /// posters still need their caption, even at the compact size.
+  bool nameOnArtwork(HomeRow row) =>
+      compact && _isWideArtworkRow(row) && row.id != 'seerr_shortcuts';
 
   /// Modern cards with only their labels under them, so the room Modern
   /// keeps for the focused card's details isn't there.
@@ -84,6 +94,12 @@ class HomeRowLook {
         HomeRowKind.carousel => carousel(details: details),
         HomeRowKind.modern => modern(details: details),
         HomeRowKind.classic => classic(details: details),
+        HomeRowKind.compact => const HomeRowLook(
+          modernSpacing: true,
+          cards: HomeRowCards.classic,
+          details: HomeRowDetails.off,
+          compact: true,
+        ),
       };
 
   /// All rows' look, for what isn't one row: the page around the rows,
@@ -101,7 +117,11 @@ class HomeRowLook {
   }) {
     final rows = homeRowsSettingsFor(row, settings ?? prefs.homeRowsSettings);
     final section = homeRowSection(row, prefs);
-    final kind = rows.kindFor(section);
+    final kind = rows.kindFor(
+      section,
+      compactTheme: !row.followsAllRows && ThemeRegistry.active.compactHomeRows,
+    );
+    if (kind == HomeRowKind.compact) return preset(kind, details: false);
     final details = rows.detailsFor(section);
     final myMedia =
         row.rowType == HomeRowType.libraryTiles ||
@@ -173,9 +193,16 @@ double homeTileScale(
   UserPreferences prefs, {
   HomeRowsSettings? settings,
 }) {
-  if (row.followsAllRows || !_isWideArtworkRow(row)) return 1;
+  if (row.followsAllRows) return 1;
+  final section = homeRowSection(row, prefs);
+  if (section == null || !supportsCompactHomeRow(section)) return 1;
   final rows = settings ?? prefs.homeRowsSettings;
-  return rows.entryFor(homeRowSection(row, prefs)).tileSizePercent / 100;
+  final kind = rows.kindFor(
+    section,
+    compactTheme: ThemeRegistry.active.compactHomeRows,
+  );
+  if (kind != HomeRowKind.compact && !_isWideArtworkRow(row)) return 1;
+  return rows.entryFor(section).sizeFor(section.type, kind) / 100;
 }
 
 /// Rows whose artwork is a wide logo rather than cover art.

@@ -1076,6 +1076,7 @@ class _HomeFrame {
   /// built again once one of them changes.
   String look(List<HomeRow> rows) => [
     rowsSettings.encode(),
+    ThemeRegistry.active.compactHomeRows,
     prefs.get(UserPreferences.hideHomeMediaDescription),
     desktopScale,
     posterSize,
@@ -1267,7 +1268,8 @@ class _HomeFrame {
   /// row a tap grew.
   double metadataHeight(HomeRow row, bool focused) {
     if (isSquareRow(row)) return 56.0 * _metadataScale;
-    if (!isModern(row)) return 50.0 * _metadataScale;
+    if (rowLook(row).nameOnArtwork(row)) return 8.0 * _metadataScale;
+    if (!isModern(row)) return classicCardCaptionHeight * _metadataScale;
     if (isCarousel(row)) {
       return carouselPanelGap(desktopScale) + carouselPanelHeight(desktopScale);
     }
@@ -1286,10 +1288,8 @@ class _HomeFrame {
         (!phone && prefs.get(UserPreferences.fullScreenRows))) {
       return 0;
     }
-    final padding = prefs
-        .get(UserPreferences.classicHomeRowsPadding)
-        .toDouble();
-    return phone ? padding : (padding - 10).clamp(0.0, double.infinity);
+    if (rowLook(row).compact) return modernLabelRowPadding(prefs);
+    return classicRowPadding(prefs);
   }
 
   /// Extra room after a row, from the Modern padding setting, or for a
@@ -1402,23 +1402,15 @@ class _Rows extends StatelessWidget {
         focused: focused,
       );
       final extent = _Row.extent(frame, row, focused);
-      // A TV moves the focused row's content down 20 when there's no
-      // InfoArea, inside the room laid out for the row, so the row after it
-      // doesn't move.
-      final shifted = index == 0 && frame.tv && !frame.infoArea;
-      children.add(
-        shifted
-            ? SizedBox(
-                height: extent - 20,
-                child: OverflowBox(
-                  alignment: AlignmentDirectional.topStart,
-                  maxHeight: extent,
-                  child: rowWidget,
-                ),
-              )
-            : rowWidget,
-      );
-      top += shifted ? extent - 20 : extent;
+      // Home pads both sides of the focused TV row, outside its fixed
+      // height. focusTop already includes the upper half of that space.
+      final gap = index == 0 && frame.tv && !frame.infoArea &&
+              !prefs.get(UserPreferences.fullScreenRows)
+          ? 20.0
+          : 0.0;
+      children.add(rowWidget);
+      if (gap > 0) children.add(SizedBox(height: gap));
+      top += extent + gap;
     }
     return Stack(
       fit: StackFit.expand,
@@ -1542,6 +1534,10 @@ class _Row extends StatelessWidget {
     final rowPadding = _rowPadding(frame);
     final spacing = frame.spacing(row);
     final cards = <Widget>[];
+    // Keep the real label and icon layers on compact tiles below the focus.
+    final drawArtwork = focused ||
+        (frame.rowLook(row).compact &&
+            (isSeerrFilterRow(row) || row.rowType == HomeRowType.studios));
     final leading = _leading(frame, row);
     var x = leading;
     final rightEdge = frame.size.width - frame.rowLeftInset;
@@ -1552,7 +1548,7 @@ class _Row extends StatelessWidget {
       cards.add(
         Padding(
           padding: EdgeInsetsDirectional.only(end: spacing),
-          child: focused
+          child: drawArtwork
               ? _focusedRowCard(context, item, image, isFocused, x, rightEdge)
               : _LightCard(
                   item: item,
@@ -1676,7 +1672,8 @@ class _Row extends StatelessWidget {
       isBanner: image.aspectRatio == kBannerAspectRatio,
       classicHomeLabel: !modern,
       focusGrowsDown: true,
-      showLabel: !carousel && !_namedOnCard(row),
+      showLabel: !carousel && !_namedOnCard(row) && !frame.rowLook(row).nameOnArtwork(row),
+      compactTile: frame.rowLook(row).compact,
       isFavorite: item.isFavorite,
       isPlayed: item.isPlayed,
       unplayedCount: prefs.get(UserPreferences.hideHomeUnwatchedCount)

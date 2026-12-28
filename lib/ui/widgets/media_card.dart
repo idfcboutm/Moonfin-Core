@@ -152,6 +152,7 @@ class MediaCard extends StatefulWidget {
   /// Shows the whole image inside the card instead of filling the card and
   /// cropping it.
   final bool fitImage;
+  final bool compactTile;
 
   /// Puts the title and subtitle on one line, which is what the very wide
   /// banner artwork has room for. The caller sets this rather than having the
@@ -240,6 +241,7 @@ class MediaCard extends StatefulWidget {
     this.overlayOccupiesTopLeft = false,
     this.isGenreFallback = false,
     this.fitImage = false,
+    this.compactTile = false,
     this.isBanner = false,
     this.showLabel = true,
     this.classicHomeLabel = false,
@@ -527,6 +529,7 @@ class _MediaCardState extends State<MediaCard> with FocusStateMixin {
                       recordingItemId: widget.recordingItemId,
                       isGenreFallback: widget.isGenreFallback,
                       fitImage: widget.fitImage,
+                      compactTile: widget.compactTile,
                     ),
                   ),
                 ),
@@ -663,7 +666,13 @@ class _MediaCardState extends State<MediaCard> with FocusStateMixin {
             ),
     );
 
-    return SizedBox(width: widget.width, child: mouseRegion);
+    final logo = widget.itemType == 'Studio' || widget.itemType == 'Network';
+    return SizedBox(
+      width: widget.width,
+      child: widget.compactTile && !widget.showLabel && logo
+          ? Semantics(label: widget.title, child: mouseRegion)
+          : mouseRegion,
+    );
   }
 
   Widget _withTvParallax({required bool active, required Widget child}) {
@@ -807,6 +816,7 @@ class _CardImage extends StatelessWidget {
   final bool overlayOccupiesTopLeft;
   final bool isGenreFallback;
   final bool fitImage;
+  final bool compactTile;
   final String? animeMarkerItemId;
   final String? posterBadgeItemId;
   final String? recordingItemId;
@@ -835,6 +845,7 @@ class _CardImage extends StatelessWidget {
     this.overlayOccupiesTopLeft = false,
     this.isGenreFallback = false,
     this.fitImage = false,
+    this.compactTile = false,
     this.animeMarkerItemId,
     this.posterBadgeItemId,
     this.recordingItemId,
@@ -849,6 +860,7 @@ class _CardImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final radius = isCircular ? 999.0 : 8.0;
+    final logo = itemType == 'Network' || itemType == 'Studio';
     final showBorder = !suppressFocusBorder && (focused || hovered);
     final borderColor =
         focusColor ??
@@ -900,13 +912,27 @@ class _CardImage extends StatelessWidget {
               fit: StackFit.expand,
               children: [
                 Container(
-                  color: (itemType == 'Network' || itemType == 'Studio')
-                      ? AppColorScheme.card
+                  decoration: compactTile && logo
+                      ? BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              Color.alphaBlend(const Color(0x295878AE), AppColorScheme.card),
+                              Color.alphaBlend(const Color(0x40060B20), AppColorScheme.card),
+                            ],
+                          ),
+                        )
+                      : null,
+                  color: logo
+                      ? (compactTile ? null : AppColorScheme.card)
                       : (imageUrl != null
                             ? AppColorScheme.card.withValues(alpha: 0.2)
                             : Colors.transparent),
-                  padding: (itemType == 'Network' || itemType == 'Studio')
-                      ? const EdgeInsets.all(8.0)
+                  padding: logo
+                      ? (compactTile
+                          ? const EdgeInsets.symmetric(horizontal: 12, vertical: 8)
+                          : const EdgeInsets.all(8.0))
                       : EdgeInsets.zero,
                   child: art ?? (imageUrl != null
                       ? Stack(
@@ -928,6 +954,7 @@ class _CardImage extends StatelessWidget {
                               errorBuilder: (_, _, _) => _PlaceholderIcon(
                                 itemType: itemType,
                                 title: title,
+                                compactLogo: compactTile && logo,
                               ),
                             ),
                             ...imageUnderlays,
@@ -971,7 +998,11 @@ class _CardImage extends StatelessWidget {
                             ],
                           ],
                         )
-                      : _PlaceholderIcon(itemType: itemType, title: title)),
+                      : _PlaceholderIcon(
+                          itemType: itemType,
+                          title: title,
+                          compactLogo: compactTile && logo,
+                        )),
                 ),
                 if (isFavorite ||
                     _showSeerrMediaTypeBadge ||
@@ -1077,6 +1108,19 @@ class _CardImage extends StatelessWidget {
                     ),
                   ),
                 ...imageOverlays,
+                if (compactTile)
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: borders.cardRadius,
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: showBorder ? 0.34 : 0.16),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -1137,10 +1181,28 @@ class _PlaceholderIcon extends StatelessWidget {
   final String? itemType;
   final String? title;
 
-  const _PlaceholderIcon({this.itemType, this.title});
+  final bool compactLogo;
+
+  const _PlaceholderIcon({this.itemType, this.title, this.compactLogo = false});
 
   @override
   Widget build(BuildContext context) {
+    if (compactLogo) {
+      return Center(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            title ?? '',
+            maxLines: 1,
+            style: TextStyle(
+              color: AppColorScheme.onSurface,
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      );
+    }
     if (itemType != 'Person') {
       return Container(
         decoration: BoxDecoration(

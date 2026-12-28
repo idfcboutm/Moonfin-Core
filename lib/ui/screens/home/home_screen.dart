@@ -134,10 +134,12 @@ Color get _homeBackground => AppColorScheme.background;
 /// How far the rows have to scroll before the return is worth offering.
 const _kHomeStartThreshold = 20.0;
 
-/// Watching Now prints its titles on the artwork, so it only needs room for
-/// the focus ring and a gap before the next row.
-double _classicCardMetadataFor(HomeRow row) =>
-    row.id == 'mdblist_watching_now' ? 24.0 : classicCardCaptionHeight;
+/// Compact logos and genres have no caption. Watching Now keeps a little
+/// more room for the information printed on its artwork.
+double _classicCardMetadataFor(HomeRow row, HomeRowLook look) =>
+    look.nameOnArtwork(row)
+        ? 8.0
+        : row.id == 'mdblist_watching_now' ? 24.0 : classicCardCaptionHeight;
 
 /// How far a focused card grows. Home's cards grow down, so a row keeps this
 /// room under its cards.
@@ -1636,6 +1638,8 @@ class HomeRowListState extends State<HomeRowList>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _rowsStale = true;
+    _invalidateStaticRowHeightCache();
+    _invalidateRowTargetOffsetCache();
   }
 
   @override
@@ -3446,7 +3450,8 @@ class HomeRowListState extends State<HomeRowList>
 
     final desktopScale = _desktopUiScaleFactor();
     final metadataScale = desktopScale;
-    final isRowsV2 = isHomeRowModern(row, prefs);
+    final look = HomeRowLook.of(row, prefs);
+    final isRowsV2 = look.cards != HomeRowCards.classic;
     final fullScreenRows = expandedHomeRows(prefs);
     final platformScale = homeRowPlatformScale(desktopScale) *
         homeTileScale(row, prefs);
@@ -3477,7 +3482,7 @@ class HomeRowListState extends State<HomeRowList>
         );
         childHeight =
             imageHeight +
-            (_classicCardMetadataFor(row) * metadataScale) +
+            (_classicCardMetadataFor(row, look) * metadataScale) +
             (10 * metadataScale) +
             headroom;
       }
@@ -3508,7 +3513,7 @@ class HomeRowListState extends State<HomeRowList>
               : posterSize.portraitHeight.toDouble()) * platformScale;
           if (imageHeight > maxImageHeight) maxImageHeight = imageHeight;
           final cardHeight =
-              imageHeight + (_classicCardMetadataFor(row) * metadataScale);
+              imageHeight + (_classicCardMetadataFor(row, look) * metadataScale);
           if (cardHeight > maxCardHeight) {
             maxCardHeight = cardHeight;
           }
@@ -4688,10 +4693,11 @@ class HomeRowListState extends State<HomeRowList>
       return _libraryRowExtent(rowHeight, metadataScale: metadataScale);
     } else {
       final maxImageHeight = _rowImageHeight(row, posterSize, prefs);
-      final maxCardHeight = isHomeRowModern(row, prefs)
+      final look = HomeRowLook.of(row, prefs);
+      final maxCardHeight = look.cards != HomeRowCards.classic
           ? maxImageHeight + (_v2MetadataBudgetFor(row, prefs) * metadataScale)
           : maxImageHeight +
-                (_classicCardMetadataFor(row) * metadataScale) +
+                (_classicCardMetadataFor(row, look) * metadataScale) +
                 _classicRowPadding(row, prefs);
       final headroom = _modernSpacing(row)
           ? 0.0
@@ -6417,7 +6423,7 @@ class HomeRowListState extends State<HomeRowList>
             platformScale;
         if (height > maxImageHeight) maxImageHeight = height;
         final cardHeight =
-            height + (_classicCardMetadataFor(row) * metadataScale);
+            height + (_classicCardMetadataFor(row, look) * metadataScale);
         if (cardHeight > maxCardHeight) maxCardHeight = cardHeight;
         if (firstCardWidth == 0) firstCardWidth = height * ar;
       }
@@ -6845,7 +6851,8 @@ class HomeRowListState extends State<HomeRowList>
                                   item.type != 'Studio'
                               ? null
                               : cardTitle),
-                    showLabel: !isWatchingNow && !isCarousel,
+                    showLabel: !isWatchingNow && !isCarousel && !look.nameOnArtwork(row),
+                    compactTile: look.compact,
                     imageOverlays: isWatchingNow
                         ? _buildWatchingNowOverlays(item, l10n)
                         : (isSeerrGenreCard

@@ -403,6 +403,7 @@ enum VisualThemeId {
   neonPulse,
   glass,
   eightbitHero,
+  orbit,
 }
 
 /// Selectable structural style for the media detail screen.

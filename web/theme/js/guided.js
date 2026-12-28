@@ -8,6 +8,7 @@ const BUILT_IN_BASES=[
   {file:'neon_pulse',name:'Neon Pulse'},
   {file:'glass',name:'Glass'},
   {file:'8bit_hero',name:'8-bit Hero'},
+  {file:'orbit',name:'Orbit'},
 ];
 const builtIns={};
 const CATALOG_URL='https://raw.githubusercontent.com/Moonfin-Client/Themes/main/';
@@ -43,6 +44,7 @@ const TOUCHES=[
   ['accentTitles','Accent titles','Titles and row headings use the accent'],
   ['edgeGlow','Edge glow','A thin glowing edge on bars, panels and focus'],
   ['outlinePanels','Outline panels','Panels get an accent outline, not a fill'],
+  ['compactHomeRows','Compact Home rows','Smaller discovery cards and logo tiles'],
   ['textGlow','Text glow','A soft glow behind titles and headings'],
   ['isGlass','Glass','Frosted panels and bars where blur works'],
   ['isPixel','Pixel corners','Square corners and pixel bevels'],
@@ -298,7 +300,7 @@ function resetFocusScale(){
 // Puts the Colors or Looks keys back the way the base has them, or clears one device's Styles picks. Undo brings them back.
 const RESET_PARTS={
   colors:['colors','semantic','book'],
-  looks:['fontFamily','bodyFontFamily','accentTitles','edgeGlow','outlinePanels','isGlass','isPixel','navSurface','transparentNavbarSurface','card','borders','textGlow','navColorCycle'],
+  looks:['fontFamily','bodyFontFamily','accentTitles','edgeGlow','outlinePanels','compactHomeRows','isGlass','isPixel','navSurface','transparentNavbarSurface','card','borders','textGlow','navColorCycle'],
 };
 function resetPart(part){
   const base=baseTheme(), next=snapshot();

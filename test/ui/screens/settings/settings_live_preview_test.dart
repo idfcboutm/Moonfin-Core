@@ -5335,6 +5335,16 @@ void main() {
       controller.clearTry(key);
       await show(tester, controller);
       expect(networkWidth(), width);
+      controller.tryValue(key, prefs.homeRowsSettings.withRow(
+        section, const HomeRowEntry(type: HomeRowKind.compact),
+      ));
+      await show(tester, controller);
+      final logo = tester.widget<MediaCard>(find.byType(MediaCard));
+      expect(logo.width, closeTo(width * 0.65, 0.001));
+      expect(logo.showLabel, isFalse);
+      expect(logo.compactTile, isTrue);
+      expect(logo.title, 'Studio One');
+      expect(prefs.homeRowsSettings.kindFor(section), HomeRowKind.modern);
       await tester.pumpWidget(const SizedBox());
       debugDefaultTargetPlatformOverride = null;
     });

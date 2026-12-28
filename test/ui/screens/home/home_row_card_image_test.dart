@@ -7,6 +7,7 @@ import 'package:moonfin/preference/home_section_config.dart';
 import 'package:moonfin/preference/preference_constants.dart';
 import 'package:moonfin/preference/user_preferences.dart';
 import 'package:moonfin/ui/screens/home/home_row_card_image.dart';
+import 'package:moonfin_design/moonfin_design.dart' show ThemeRegistry;
 import 'package:server_core/server_core.dart' show ImageApi;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -179,6 +180,38 @@ void main() {
       image(row, _item('e1', 'Episode'), prefs);
 
       expect(lookups.single.useSeriesThumbs, isTrue);
+    });
+
+    test('Orbit compacts Home logos and posters but honors personal styles', () async {
+      final prefs = await createPreferences(HomeRowsStyle.v2);
+      final original = prefs.homeRowsSettings;
+      const networks = HomeRow(
+        id: 'seerr_networks',
+        title: 'Networks',
+        rowType: HomeRowType.pluginDynamic,
+      );
+      const films = HomeRow(
+        id: 'seerr_trending',
+        title: 'Trending',
+        rowType: HomeRowType.pluginDynamic,
+      );
+      const section = HomeSectionConfig(type: HomeSectionType.seerrNetworks);
+      final network = _item('42', 'Network');
+      final movie = _item('43', 'Movie');
+      final wide = image(networks, network, prefs);
+      final film = image(films, movie, prefs);
+      final other = image(row, movie, prefs);
+      addTearDown(() => ThemeRegistry.setActiveById(ThemeRegistry.moonfinId));
+      ThemeRegistry.setActiveById(ThemeRegistry.orbitId);
+      expect(image(networks, network, prefs).width, closeTo(wide.width * 0.65, 0.001));
+      expect(image(films, movie, prefs).width, closeTo(150 * 0.8 * 0.8 * 2 / 3, 0.001));
+      expect(image(row, movie, prefs), other);
+      expect(image(films.copyWith(followsAllRows: true), movie, prefs), film);
+      expect(image(networks.copyWith(followsAllRows: true), network, prefs), wide);
+      await prefs.setHomeRows(original.withRow(
+        section, const HomeRowEntry(type: HomeRowKind.modern),
+      ));
+      expect(image(networks, network, prefs), wide);
     });
 
     test('all five Home tile rows scale without resizing Discover or other rows', () async {

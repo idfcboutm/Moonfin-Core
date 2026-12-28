@@ -14,6 +14,7 @@ class ThemeRegistry {
   static const String neonPulseId = 'neon_pulse';
   static const String glassId = 'glass';
   static const String eightbitHeroId = '8bit_hero';
+  static const String orbitId = 'orbit';
 
   /// IDs that are bundled with the app and cannot be removed.
   static const Set<String> builtInIds = {
@@ -21,6 +22,7 @@ class ThemeRegistry {
     neonPulseId,
     glassId,
     eightbitHeroId,
+    orbitId,
   };
 
   /// Parsed from the bundled JSON, the same format as catalog and server themes.

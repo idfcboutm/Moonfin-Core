@@ -26,6 +26,7 @@ String homeRowKindLabel(HomeRowKind kind, AppLocalizations l10n) =>
       HomeRowKind.carousel => l10n.homeRowsStyleCarousel,
       HomeRowKind.modern => l10n.homeRowsStyleModern,
       HomeRowKind.classic => l10n.homeRowsStyleClassic,
+      HomeRowKind.compact => l10n.homeRowsStyleCompact,
     };
 
 String _imageTypeLabel(ImageType type, AppLocalizations l10n) => switch (type) {
@@ -38,6 +39,7 @@ String _imageTypeLabel(ImageType type, AppLocalizations l10n) => switch (type) {
 /// My Media never do, wide artwork rows only on Classic, and phones never
 /// show Classic's details.
 bool _offersDetails(HomeSectionConfig? section, HomeRowKind kind) =>
+    kind != HomeRowKind.compact &&
     !homeRowsSectionSkipsCarousel(section?.type) &&
     (kind == HomeRowKind.classic
         ? !PlatformDetection.useMobileUi
@@ -65,8 +67,8 @@ String homeRowTypeLine(
   AppLocalizations l10n,
 ) {
   if (homeRowMergedNextUp(section)) return l10n.homeRowMergedNextUpNote;
-  final kind = rows.kindFor(section);
-  final size = rows.entryFor(section).tileSizePercent;
+  final kind = rows.kindFor(section, compactTheme: ThemeRegistry.active.compactHomeRows);
+  final size = rows.entryFor(section).sizeFor(section.type, kind);
   return [
     if (rows.followsAll(section))
       l10n.homeRowFollowAllRowsLine(homeRowKindLabel(kind, l10n))
@@ -77,7 +79,8 @@ String homeRowTypeLine(
       if (_offersDetails(section, kind))
         rows.detailsFor(section) ? l10n.homeRowDetailsOn : l10n.homeRowDetailsOff,
     ],
-    if (homeRowsWideArtworkSections.contains(section.type) && size != 100)
+    if (kind == HomeRowKind.compact ||
+        (homeRowsWideArtworkSections.contains(section.type) && size != 100))
       '$size %',
   ].join(' · ');
 }
@@ -87,6 +90,7 @@ String _typeDescription(HomeRowKind kind, AppLocalizations l10n) =>
       HomeRowKind.carousel => l10n.homeRowTypeCarouselDescription,
       HomeRowKind.modern => l10n.homeRowTypeModernDescription,
       HomeRowKind.classic => l10n.homeRowTypeClassicDescription,
+      HomeRowKind.compact => l10n.homeRowTypeCompactDescription,
     };
 
 String _detailsDescription(HomeRowKind kind, AppLocalizations l10n) =>
@@ -94,6 +98,7 @@ String _detailsDescription(HomeRowKind kind, AppLocalizations l10n) =>
       HomeRowKind.carousel => l10n.homeRowDetailsCarouselDescription,
       HomeRowKind.modern => l10n.homeRowDetailsModernDescription,
       HomeRowKind.classic => l10n.homeRowDetailsClassicDescription,
+      HomeRowKind.compact => l10n.homeRowTypeCompactDescription,
     };
 
 /// Saves [next], sends it to the server and lets Home lay its rows out again.
@@ -312,7 +317,7 @@ class HomeRowsAllTiles extends StatelessWidget {
                 title: l10n.rowsType,
                 description: l10n.homeRowsAllRowsTypeDescription,
                 icon: Icons.view_carousel,
-                values: HomeRowKind.values,
+                values: HomeRowKind.global,
                 current: rows.allType,
                 labelOf: (kind) => homeRowKindLabel(kind, l10n),
                 subtitleOf: (kind) => _typeDescription(kind, l10n),
@@ -410,18 +415,25 @@ class _HomeRowSettingsScreenState extends State<HomeRowSettingsScreen> {
         body: _rowsBuilder(
           builder: (context, rows) {
             final own = rows.entryFor(section);
-            final kind = rows.kindFor(section);
+            final compactTheme = ThemeRegistry.active.compactHomeRows;
+            final kind = rows.kindFor(section, compactTheme: compactTheme);
+            final compact = kind == HomeRowKind.compact;
+            final defaultSize = compact ? HomeRowEntry.compactDefault(section.type) : 100;
             final choices = <HomeRowKind?>[
               null,
-              for (final k in HomeRowKind.values)
+              for (final k in HomeRowKind.global)
                 if (!(noCarousel && k == HomeRowKind.carousel)) k,
+              if (supportsCompactHomeRow(section)) HomeRowKind.compact,
             ];
             String label(HomeRowKind? k) => k == null
                 ? l10n.homeRowFollowAllRows
                 : homeRowKindLabel(k, l10n);
             String description(HomeRowKind? k) => switch (k) {
               null => l10n.homeRowFollowAllRowsNow(
-                homeRowKindLabel(rows.followedKindFor(section), l10n),
+                homeRowKindLabel(
+                  rows.followedKindFor(section, compactTheme: compactTheme),
+                  l10n,
+                ),
               ),
               HomeRowKind.classic when skipsCarousel =>
                 l10n.homeRowTypeClassicPlainDescription,
@@ -436,6 +448,7 @@ class _HomeRowSettingsScreenState extends State<HomeRowSettingsScreen> {
                   : (k == null ? null : own.details),
               imageType: own.imageType,
               tileSizePercent: own.tileSizePercent,
+              compactSizePercent: own.compactSizePercent,
             );
             final entry = SettingsPreviewEntry(
               prefKey: typeKey,
@@ -493,33 +506,33 @@ class _HomeRowSettingsScreenState extends State<HomeRowSettingsScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          if (homeRowsWideArtworkSections.contains(section.type))
+                          // Leave this slot in place when the size picker appears
+                          // so that selecting Compact keeps TV focus on its radio.
+                          if (compact || homeRowsWideArtworkSections.contains(section.type))
                             adaptiveListSection(
                               children: [
                                 _PickerTile<int>(
                                   previewKey: homeRowsPreviewKey(section, 'tileSize'),
                                   title: l10n.cardSize,
-                                  description: section.type == HomeSectionType.studios
+                                  description: !homeRowsWideArtworkSections.contains(section.type) ||
+                                          section.type == HomeSectionType.studios
                                       ? widget.title
                                       : '${widget.title} · 16:9',
                                   icon: Icons.photo_size_select_large,
                                   values: HomeRowEntry.tileSizes,
-                                  current: own.tileSizePercent,
-                                  labelOf: (size) => size == 100
-                                      ? '${l10n.defaultLabel} (100 %)'
+                                  current: own.sizeFor(section.type, kind),
+                                  labelOf: (size) => size == defaultSize
+                                      ? '${l10n.defaultLabel} ($size %)'
                                       : '$size %',
                                   settingsFor: (size) => rows.withRow(
                                     section,
-                                    HomeRowEntry(
-                                      type: own.type,
-                                      details: own.details,
-                                      imageType: own.imageType,
-                                      tileSizePercent: size,
-                                    ),
+                                    own.withSize(section.type, kind, size),
                                   ),
                                 ),
                               ],
-                            ),
+                            )
+                          else
+                            const SizedBox.shrink(),
                           SettingsSectionHeader(l10n.rowsType),
                           adaptiveListSection(
                             children: [
@@ -589,6 +602,7 @@ class _HomeRowSettingsScreenState extends State<HomeRowSettingsScreen> {
                                         details: own.details,
                                         imageType: type,
                                         tileSizePercent: own.tileSizePercent,
+                                        compactSizePercent: own.compactSizePercent,
                                       ),
                                     ),
                                   ),
@@ -614,6 +628,7 @@ class _HomeRowSettingsScreenState extends State<HomeRowSettingsScreen> {
                                           details: value,
                                           imageType: own.imageType,
                                           tileSizePercent: own.tileSizePercent,
+                                          compactSizePercent: own.compactSizePercent,
                                         ),
                                       ),
                                     ),

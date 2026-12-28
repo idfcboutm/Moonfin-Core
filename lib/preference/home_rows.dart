@@ -7,7 +7,12 @@ import 'preference_constants.dart';
 
 /// The row types a Home row can pick. Each is a preset for the row's look,
 /// see `HomeRowLook`.
-enum HomeRowKind { carousel, modern, classic }
+enum HomeRowKind {
+  carousel, modern, classic, compact;
+
+  // Compact is only for individual discovery and wide artwork rows.
+  static const global = [carousel, modern, classic];
+}
 
 /// One row's own choices. A null type follows All rows, and a null details
 /// or image type takes All rows' value.
@@ -17,6 +22,7 @@ class HomeRowEntry {
     this.details,
     this.imageType,
     this.tileSizePercent = 100,
+    this.compactSizePercent,
   });
 
   final HomeRowKind? type;
@@ -27,14 +33,39 @@ class HomeRowEntry {
   static const tileSizes = [50, 65, 80, 100, 120];
   final int tileSizePercent;
 
+  /// Keep an adjusted compact size separate so switching themes is reversible.
+  final int? compactSizePercent;
+
+  static int compactDefault(HomeSectionType type) =>
+      homeRowsWideArtworkSections.contains(type) ? 65 : 80;
+
+  int sizeFor(HomeSectionType type, HomeRowKind kind) =>
+      kind == HomeRowKind.compact
+          ? compactSizePercent ?? compactDefault(type)
+          : tileSizePercent;
+
+  HomeRowEntry withSize(HomeSectionType section, HomeRowKind kind, int size) {
+    final compact = kind == HomeRowKind.compact;
+    return HomeRowEntry(
+      type: type,
+      details: details,
+      imageType: imageType,
+      tileSizePercent: compact ? tileSizePercent : size,
+      compactSizePercent: compact
+          ? (size == compactDefault(section) ? null : size)
+          : compactSizePercent,
+    );
+  }
+
   bool get isEmpty => type == null && details == null && imageType == null &&
-      tileSizePercent == 100;
+      tileSizePercent == 100 && compactSizePercent == null;
 
   Map<String, Object> toJson() => {
     'type': type?.name ?? '',
     'details': ?details,
     'imageType': ?imageType?.name,
     if (tileSizePercent != 100) 'tileSizePercent': tileSizePercent,
+    'compactSizePercent': ?compactSizePercent,
   };
 
   /// Unknown or missing values read as unset, since the admin page and other
@@ -45,8 +76,11 @@ class HomeRowEntry {
     final details = json['details'];
     final imageType = json['imageType'];
     final size = json['tileSizePercent'];
+    final compact = json['compactSizePercent'];
     return HomeRowEntry(
       tileSizePercent: size is int && tileSizes.contains(size) ? size : 100,
+      compactSizePercent:
+          compact is int && tileSizes.contains(compact) ? compact : null,
       type: type is String ? HomeRowKind.values.asNameMap()[type] : null,
       details: details is bool ? details : null,
       imageType: imageType is String
@@ -61,10 +95,12 @@ class HomeRowEntry {
       other.type == type &&
       other.details == details &&
       other.imageType == imageType &&
-      other.tileSizePercent == tileSizePercent;
+      other.tileSizePercent == tileSizePercent &&
+      other.compactSizePercent == compactSizePercent;
 
   @override
-  int get hashCode => Object.hash(type, details, imageType, tileSizePercent);
+  int get hashCode =>
+      Object.hash(type, details, imageType, tileSizePercent, compactSizePercent);
 }
 
 /// Rows that play music. They have no Carousel panel, so Carousel draws them
@@ -102,6 +138,13 @@ const homeRowsWideArtworkSections = {
   HomeSectionType.mdblistWatchingNow,
   HomeSectionType.studios,
 };
+
+bool supportsCompactHomeRow(HomeSectionConfig? section) =>
+    section != null &&
+    (homeRowsWideArtworkSections.contains(section.type) ||
+        section.type.seerrRowType != null ||
+        (section.isPluginDynamic &&
+            section.pluginSource == HomeSectionPluginSource.seerr));
 
 /// The settings Home used before homeRows, as one account saved them. A
 /// universal image type is set only when its override was on.
@@ -153,12 +196,23 @@ class HomeRowsSettings {
 
   bool followsAll(HomeSectionConfig section) => entryFor(section).type == null;
 
-  HomeRowKind kindFor(HomeSectionConfig? section) =>
-      _drawable(section?.type, entryFor(section).type ?? allType);
+  HomeRowKind kindFor(HomeSectionConfig? section, {bool compactTheme = false}) {
+    final own = entryFor(section).type;
+    if (own == null ||
+        (own == HomeRowKind.compact && !supportsCompactHomeRow(section))) {
+      return followedKindFor(section, compactTheme: compactTheme);
+    }
+    return _drawable(section?.type, own);
+  }
 
-  /// The type [section] gets while it follows All rows.
-  HomeRowKind followedKindFor(HomeSectionConfig section) =>
-      _drawable(section.type, allType);
+  /// A theme can offer compact rows without writing over individual choices.
+  HomeRowKind followedKindFor(
+    HomeSectionConfig? section, {
+    bool compactTheme = false,
+  }) =>
+      compactTheme && supportsCompactHomeRow(section)
+          ? HomeRowKind.compact
+          : _drawable(section?.type, allType);
 
   /// Music, My Media and wide artwork rows can't draw Carousel, so they draw
   /// Modern.
@@ -197,10 +251,13 @@ class HomeRowsSettings {
         for (final entry in rows.entries)
           if (entry.value.type != null)
             entry.key: entry.value
-          else if (entry.value.details != null || entry.value.tileSizePercent != 100)
+          else if (entry.value.details != null ||
+              entry.value.tileSizePercent != 100 ||
+              entry.value.compactSizePercent != null)
             entry.key: HomeRowEntry(
               details: entry.value.details,
               tileSizePercent: entry.value.tileSizePercent,
+              compactSizePercent: entry.value.compactSizePercent,
             ),
       };
     }
@@ -222,6 +279,7 @@ class HomeRowsSettings {
         details: detailsFor(section),
         imageType: entry.imageType,
         tileSizePercent: entry.tileSizePercent,
+        compactSizePercent: entry.compactSizePercent,
       );
     }
     final newRows = Map.of(rows);
@@ -258,7 +316,7 @@ class HomeRowsSettings {
   /// without details is closest to Modern there.
   HomeRowsStyle get legacyStyle => switch (allType) {
     HomeRowKind.carousel => allDetails ? HomeRowsStyle.carousel : HomeRowsStyle.v2,
-    HomeRowKind.modern => HomeRowsStyle.v2,
+    HomeRowKind.modern || HomeRowKind.compact => HomeRowsStyle.v2,
     HomeRowKind.classic => HomeRowsStyle.v1,
   };
 
@@ -327,6 +385,7 @@ class HomeRowsSettings {
           details: row.details,
           imageType: entry.value,
           tileSizePercent: row.tileSizePercent,
+          compactSizePercent: row.compactSizePercent,
         ),
       );
     }
@@ -398,7 +457,7 @@ class HomeRowsSettings {
     if (json is! Map) return null;
     final all = HomeRowEntry.fromJson(json[allKey]);
     final allType = all.type;
-    if (allType == null) return null;
+    if (allType == null || !HomeRowKind.global.contains(allType)) return null;
     final rows = <String, HomeRowEntry>{};
     for (final MapEntry(:key, :value) in json.entries) {
       if (key is! String || key == allKey) continue;

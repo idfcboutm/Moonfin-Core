@@ -178,6 +178,29 @@ void main() {
     expect(prefs.get(UserPreferences.customThemeId), isEmpty);
   });
 
+  test('Orbit presets retain Compact overrides and their custom sizes', () async {
+    final store = await SharedPreferences.getInstance();
+    await store.setString('pref_last_user_id', 'user1');
+    const networks = HomeSectionConfig(type: HomeSectionType.seerrNetworks);
+    const entry = HomeRowEntry(
+      type: HomeRowKind.compact,
+      details: false,
+      compactSizePercent: 50,
+    );
+    final original = prefs.homeRowsSettings;
+    await prefs.setHomeRows(original.withRow(networks, entry));
+    final json = service.captureAppearance(ThemeRegistry.resolveById(ThemeRegistry.orbitId), 'Blue');
+    final preset = ThemeSpec.fromJson(json);
+    expect(preset.compactHomeRows, isTrue);
+    await prefs.setHomeRows(original);
+    await service.applyAppearancePreset(preset);
+    expect(prefs.homeRowsSettings.entryFor(networks), entry);
+    final encoded = prefs.homeRowsSettings.encode();
+    await prefs.setHomeRows(original);
+    await pull({'homeRowTypes': encoded});
+    expect(prefs.homeRowsSettings.entryFor(networks), entry);
+  });
+
   test('network size survives appearance presets and the profile wire format', () async {
     final store = await SharedPreferences.getInstance();
     await store.setString('pref_last_user_id', 'user1');
