@@ -43,6 +43,7 @@ import '../../data/services/watch_next_service.dart';
 import '../../data/services/media_server_client_factory.dart';
 import '../services/silo_household.dart';
 import '../services/silo_token_storage.dart';
+import '../services/tasterr_session.dart';
 import '../../data/services/achievements_service.dart';
 import '../../data/services/item_membership_service.dart';
 import '../../data/utils/merged_copies.dart';
@@ -139,6 +140,7 @@ class SessionRepository {
   String? _activeServerId;
   String? _activeUserId;
   SessionState _state = SessionState.ready;
+  final tasterr = TasterrSession();
   int _accountSelectionGeneration = 0;
   int _accountChangesInProgress = 0;
   StreamSubscription<ServerWebSocketMessage>? _remoteCommandSubscription;
@@ -293,6 +295,7 @@ class SessionRepository {
     required String? password,
     required bool validateToken,
   }) async {
+    tasterr.clear();
     if (serverId != _activeServerId || userId != _activeUserId) {
       await _stopPlaybackForSessionChange();
     }
@@ -478,6 +481,9 @@ class SessionRepository {
       unawaited(postLoginSyncFuture);
     }
 
+    if (client.serverType == ServerType.jellyfin) {
+      unawaited(tasterr.signIn(client.baseUrl, userId, accessToken));
+    }
     _setState(SessionState.ready);
 
     return true;
@@ -1049,6 +1055,7 @@ class SessionRepository {
       );
 
   Future<void> _destroyCurrentSession({required bool tokenKnownInvalid}) async {
+    tasterr.clear();
     _forgetUnrememberedPinOfActive();
     await _stopPlaybackForSessionChange();
     _remoteVolumeGeneration++;
@@ -1986,6 +1993,7 @@ class SessionRepository {
   }
 
   void dispose() {
+    tasterr.dispose();
     _remoteVolumeGeneration++;
     _remoteNavigationGeneration++;
     _remoteKeys.releaseAll();

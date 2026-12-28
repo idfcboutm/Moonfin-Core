@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 import 'package:server_core/server_core.dart';
 
+import '../../../auth/repositories/session_repository.dart';
+import '../../../auth/services/tasterr_session.dart';
 import '../../../data/repositories/seerr_repository.dart';
 import '../../../data/services/plugin_sync_service.dart';
 import '../../../data/services/seerr/seerr_models.dart';
@@ -357,6 +359,24 @@ class _SeerrConfigScreenState extends State<SeerrConfigScreen> {
   ) {
     return Column(
       children: [
+        if (GetIt.instance.isRegistered<SessionRepository>())
+          ValueListenableBuilder<TasterrStatus>(
+            valueListenable: GetIt.instance<SessionRepository>().tasterr.status,
+            builder: (_, status, _) {
+              if (status == TasterrStatus.inactive) return const SizedBox.shrink();
+              return ListTile(
+                leading: Icon(status == TasterrStatus.connected
+                    ? Icons.check_circle_outline
+                    : Icons.link),
+                title: const Text('Tasterr'),
+                subtitle: Text(switch (status) {
+                  TasterrStatus.connected => l10n.pluginConnected,
+                  TasterrStatus.connecting => l10n.connectingToServerEllipsis,
+                  _ => l10n.loginFailed,
+                }),
+              );
+            },
+          ),
         if (seerrAvailable)
           _SeerrSettingTile(
             icon: Icons.movie_filter,
