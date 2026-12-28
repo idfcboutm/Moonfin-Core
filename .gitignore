@@ -18,10 +18,9 @@ migrate_working_dir/
 *.iws
 .idea/
 
-# The .vscode folder contains launch configuration and tasks you configure in
-# VS Code which you may wish to be included in version control, so this line
-# is commented out by default.
-#.vscode/
+# Local editor preferences
+/.vscode/settings.json
+/.vscode/launch.json
 
 # Flutter/Dart/Pub related
 **/doc/api/
@@ -32,6 +31,9 @@ migrate_working_dir/
 .pub-cache/
 .pub/
 /build/
+# Flutter gen-l10n outputs. Keep the ARB sources and handwritten helpers.
+/lib/l10n/app_localizations.dart
+/lib/l10n/app_localizations_*.dart
 # windows generated code (CMakeLists.txt is a static project file and must stay tracked)
 windows/flutter/generated_plugin_registrant.cc
 windows/flutter/generated_plugin_registrant.h
