@@ -5338,6 +5338,32 @@ void main() {
       debugDefaultTargetPlatformOverride = null;
     });
 
+    testWidgets('category preview draws its own hero and compact cards without saving', (tester) async {
+      tv();
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final prefs = GetIt.instance<UserPreferences>();
+      await prefs.setHomeRows(_modernRows);
+      await homeRows([HomeSectionType.resume]);
+      home([
+        HomeRow(id: 'resume', title: 'Continue Watching', rowType: HomeRowType.resume,
+          items: [watched('Feature', const {})]),
+      ]);
+      final key = homeRowsPreviewKey(null, 'category:default:type');
+      final controller = SettingsPreviewController()
+        ..focus(SettingsPreviewEntry(title: 'Row Type', prefKey: key))
+        ..tryValue(key, _modernRows.withCategories(const CategoryViews(
+          defaults: CategoryLayout(kind: HomeRowKind.compact, size: 65),
+        )));
+      addTearDown(controller.dispose);
+      serve(controller, (_) async => throw StateError('Home has every row'));
+      await show(tester, controller);
+      expect(find.text('Category views'), findsOneWidget);
+      expect(tester.widget<MediaCard>(find.byType(MediaCard)).compactTile, isTrue);
+      expect(prefs.homeRowsSettings.categories, isNull);
+      await tester.pumpWidget(const SizedBox());
+      debugDefaultTargetPlatformOverride = null;
+    });
+
     testWidgets('TV previews a smaller network card before saving', (
       tester,
     ) async {

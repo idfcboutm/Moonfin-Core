@@ -242,7 +242,8 @@ HomeRowCardImage homeRowCardImage(
     );
   }
   if (isRowsV2 && !isModernMyMediaStatic) {
-    final v2ImageHeight = modernImageHeight(posterSize, platformScale);
+    final v2ImageHeight = modernImageHeight(posterSize,
+        row.categoryLayout == null ? platformScale : tileScale);
     final aspect = row.isAudio ? 1.0 : 2 / 3;
     final url = resolveUrl(
       item,
@@ -258,7 +259,8 @@ HomeRowCardImage homeRowCardImage(
   if (isModernMyMediaStatic) {
     // Home draws these at the Modern height with the focused card's 16:9.
     // Phones cap that width at the row width, which this can't see.
-    final v2ImageHeight = modernImageHeight(posterSize, platformScale);
+    final v2ImageHeight = modernImageHeight(posterSize,
+        row.categoryLayout == null ? platformScale : tileScale);
     final url = resolveUrl(
       item,
       imageApi,

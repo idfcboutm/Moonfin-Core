@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../navigation/destinations.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 
 import '../../../data/services/seerr/seerr_api_models.dart';
@@ -8,12 +11,13 @@ import '../offline_aware_image.dart';
 import 'seerr_image_urls.dart';
 
 /// The logos of the services streaming a title in the viewer's region. They
-/// only say where it streams, so nothing here takes a tap or focus. A TV has
-/// no hover for a tooltip, so it names each one under its logo.
+/// open the matching provider catalogue for this media type.
 class SeerrStreamingRow extends StatelessWidget {
   final List<SeerrWatchProvider> providers;
 
-  const SeerrStreamingRow({super.key, required this.providers});
+  final String? mediaType;
+
+  const SeerrStreamingRow({super.key, required this.providers, this.mediaType});
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +39,23 @@ class SeerrStreamingRow extends StatelessWidget {
         Wrap(
           spacing: named ? 16 : 8,
           runSpacing: 8,
-          children: [for (final p in providers) _provider(p, named)],
+          children: [
+            for (final p in providers)
+              if (mediaType == null || p.id <= 0)
+                _provider(p, named)
+              else
+                TextButton(
+                  style: TextButton.styleFrom(padding: const EdgeInsets.all(4)),
+                  onPressed: () => context.push(
+                    Destinations.seerrBrowseWith(
+                      filterId: '${p.id}', filterName: p.name,
+                      mediaType: mediaType!, filterType: 'provider',
+                    ),
+                    extra: p.logoPath == null ? null : '$seerrLogoBase${p.logoPath}',
+                  ),
+                  child: _provider(p, named),
+                ),
+          ],
         ),
       ],
     );

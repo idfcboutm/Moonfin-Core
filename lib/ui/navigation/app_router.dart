@@ -63,7 +63,10 @@ import '../screens/detail/item_list_screen.dart';
 import '../screens/home/home_screen.dart';
 import '../screens/home/kids_home_screen.dart';
 import '../screens/seerr/seerr_browse_screen.dart';
+import '../screens/home/category_home_screen.dart';
+import '../../data/models/media_category.dart';
 import '../screens/seerr/seerr_discover_screen.dart';
+import '../screens/seerr/seerr_providers_screen.dart';
 import '../screens/seerr/seerr_requests_screen.dart';
 import '../screens/livetv/live_tv_channel_player_loader.dart';
 import '../screens/livetv/live_tv_guide_screen.dart';
@@ -543,12 +546,22 @@ final appRouter = GoRouter(
         final parentId = state.uri.queryParameters['parentId'];
         final includeType = state.uri.queryParameters['includeType'];
         final serverId = state.uri.queryParameters['serverId'];
-        return LibraryBrowseScreen(
+        final grid = LibraryBrowseScreen(
           libraryId: parentId ?? '',
           serverId: serverId,
           genreId: genreId,
           genreName: genreName,
           includeItemTypes: includeType != null ? [includeType] : null,
+        );
+        if (genreId.isEmpty || ![null, 'Movie', 'Series'].contains(includeType)) {
+          return grid;
+        }
+        return CategoryEntry(
+          uri: state.uri, grid: grid,
+          category: MediaCategory.library(
+            name: genreName, genreId: genreId, includeType: includeType,
+            serverId: serverId, parentId: parentId,
+          ),
         );
       },
     ),
@@ -557,10 +570,14 @@ final appRouter = GoRouter(
       builder: (context, state) {
         final studioName = state.pathParameters['studioName']!;
         final serverId = state.uri.queryParameters['serverId'];
-        return LibraryBrowseScreen(
-          libraryId: '',
-          serverId: serverId,
-          studioName: studioName,
+        return CategoryEntry(
+          uri: state.uri,
+          category: MediaCategory.library(name: studioName, serverId: serverId),
+          grid: LibraryBrowseScreen(
+            libraryId: '',
+            serverId: serverId,
+            studioName: studioName,
+          ),
         );
       },
     ),
@@ -831,15 +848,24 @@ final appRouter = GoRouter(
       ),
     ),
     GoRoute(
+      path: Destinations.seerrProviders,
+      builder: (_, _) => const SeerrProvidersScreen(),
+    ),
+    GoRoute(
       path: Destinations.seerrBrowse,
       builder: (context, state) {
         final params = state.uri.queryParameters;
-        return SeerrBrowseScreen(
+        final grid = SeerrBrowseScreen(
           filterId: params['filterId'],
           filterName: params['filterName'],
           mediaType: params['mediaType'],
           filterType: params['filterType'],
         );
+        final extra = state.extra;
+        final category = MediaCategory.seerr(params, logo:
+            extra is String && extra.startsWith('https://image.tmdb.org/t/p/') ? extra : null);
+        return category == null ? grid :
+            CategoryEntry(uri: state.uri, grid: grid, category: category);
       },
     ),
     GoRoute(

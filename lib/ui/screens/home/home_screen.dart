@@ -105,6 +105,7 @@ import '../../widgets/bounded_network_image.dart';
 import '../../navigation/route_lifecycle_observer.dart';
 import '../../screensaver/screensaver_controller.dart';
 import '../../util/home_row_title_localizer.dart';
+import '../../util/category_labels.dart';
 import '../../../util/game_library.dart';
 import '../../../util/overview_text.dart';
 import '../../../util/tmdb_thumb.dart';
@@ -781,6 +782,8 @@ class HomeRowList extends StatefulWidget {
 
   /// Shown when no row has anything, in place of Home's message.
   final WidgetBuilder? emptyBuilder;
+  final ValueChanged<HomeRow>? onSeeAll;
+  final CategoryLayout? categoryLayout;
   final bool showRowSubtitles;
 
   /// Keeps each row's remembered card apart from another host's row of the
@@ -804,6 +807,8 @@ class HomeRowList extends StatefulWidget {
     this.topBar,
     this.topBarExtent = 0,
     this.emptyBuilder,
+    this.onSeeAll,
+    this.categoryLayout,
     this.showRowSubtitles = true,
     this.focusMemoryPrefix = 'home_',
     this.autofocusFirstRow = false,
@@ -2668,8 +2673,16 @@ class HomeRowListState extends State<HomeRowList>
 
   /// Whether the page around the rows is laid out for Modern rows, as All
   /// rows' look decides. Each row lays itself out from its own [HomeRowLook].
-  bool _pageUsesModernLayout() =>
-      HomeRowLook.forAll(widget.prefs.homeRowsSettings).modernSpacing;
+  bool _pageUsesModernLayout() {
+    final rows = widget.viewModel.rows;
+    if (widget.categoryLayout != null && rows.isNotEmpty) {
+      return _modernSpacing(rows.first);
+    }
+    return HomeRowLook.forAll(widget.prefs.homeRowsSettings).modernSpacing;
+  }
+
+  bool get _ratingsEnabled =>
+      widget.categoryLayout?.enabled(CategoryOption.ratings) ?? true;
 
   bool _modernSpacing(HomeRow row) =>
       HomeRowLook.of(row, widget.prefs).modernSpacing;
@@ -2787,7 +2800,7 @@ class HomeRowListState extends State<HomeRowList>
   }
 
   void _primeV2FocusedRatings(AggregatedItem item) {
-    if (!widget.prefs.get(UserPreferences.homeRowsEnableAdditionalRatings)) {
+    if (!_ratingsEnabled || !widget.prefs.get(UserPreferences.homeRowsEnableAdditionalRatings)) {
       return;
     }
 
@@ -4964,7 +4977,7 @@ class HomeRowListState extends State<HomeRowList>
                 item: item,
                 desktopScale: desktopScale,
                 backdropUrl: _carouselBackdropUrl(item),
-                ratings: CarouselPanel.homeRatings(
+                ratings: !_ratingsEnabled ? null : CarouselPanel.homeRatings(
                   item,
                   widget.prefs,
                   additionalRatings: data.$1 ?? const {},
@@ -5128,6 +5141,7 @@ class HomeRowListState extends State<HomeRowList>
   }
 
   String _localizedRowTitle(HomeRow row, AppLocalizations l10n) {
+    if (row.categoryLayout != null) return row.title;
     final merge = widget.prefs.effectiveMergeContinueWatchingNextUp;
     return localizeHomeRowTitle(
       row: row,
@@ -5870,7 +5884,7 @@ class HomeRowListState extends State<HomeRowList>
                         )) {
                           return const SizedBox.shrink();
                         }
-                        return InfoArea(item: selectedItem);
+                        return InfoArea(item: selectedItem, showRatings: _ratingsEnabled);
                       },
                     ),
                   ),
@@ -6484,7 +6498,7 @@ class HomeRowListState extends State<HomeRowList>
         ? (_rowGlide(rowIndex)..growth = v2FocusedWidth - v2PortraitWidth)
         : null;
 
-    final rowItems = _showsSeeAll(row, prefs)
+    final rowItems = widget.onSeeAll != null || _showsSeeAll(row, prefs)
         ? [...row.items, _seeAllItem]
         : row.items;
 
@@ -6909,7 +6923,8 @@ class HomeRowListState extends State<HomeRowList>
                             !(widget.hostRoute == Destinations.home &&
                                 HomeViewModel.isDiscoveryRow(row))
                         ? item.seerrMediaType : null,
-                    seerrStatus: item.seerrStatus,
+                    seerrStatus: widget.categoryLayout?.enabled(CategoryOption.status) == false
+                        ? null : item.seerrStatus,
                     fitImage: hasWideProgramImage(item),
                     isGenreFallback: (row.rowType == HomeRowType.genres && row.id == 'genres') &&
                         (() {
@@ -7096,10 +7111,10 @@ class HomeRowListState extends State<HomeRowList>
         cardWidth: cardWidth,
         detailsWidth: detailsWidth,
         overview: isAudioRow ? null : item.overview,
-        communityRating: item.communityRating,
-        criticRating: item.criticRating,
-        personalRating: item.personalRating,
-        additionalRatings: ratingsByKey[itemKey] ?? const {},
+        communityRating: _ratingsEnabled ? item.communityRating : null,
+        criticRating: _ratingsEnabled ? item.criticRating : null,
+        personalRating: _ratingsEnabled ? item.personalRating : null,
+        additionalRatings: _ratingsEnabled ? ratingsByKey[itemKey] ?? const {} : const {},
       ),
     );
   }
@@ -7449,15 +7464,25 @@ class HomeRowListState extends State<HomeRowList>
       GetIt.instance<PluginSyncService>().calendarAvailable;
 
   static bool _showsSeeAll(HomeRow row, UserPreferences prefs) =>
-      _showsCalendarSeeAll(row, prefs) ||
+      row.categoryTarget != null || _showsCalendarSeeAll(row, prefs) ||
       (row.items.isNotEmpty && homeRowSeeAllTarget(row) != null);
 
   Future<void> _openSeeAll(HomeRow row) async {
+    if (widget.onSeeAll case final open?) {
+      open(row);
+      return;
+    }
     final route = await _seeAllRoute(row);
     if (route != null && mounted) context.push(route);
   }
 
   static Future<String?> _seeAllRoute(HomeRow row) async {
+    if (row.categoryTarget case final category?) {
+      return Destinations.seerrBrowseWith(
+        filterId: category.id, filterName: category.name,
+        mediaType: category.mediaType, filterType: category.kind.name,
+      );
+    }
     if (_calendarRowIds.contains(row.id)) return Destinations.calendarMonth;
     final target = homeRowSeeAllTarget(row);
     if (target == null) return null;
@@ -7492,7 +7517,7 @@ class HomeRowListState extends State<HomeRowList>
     required bool cardExpansion,
   }) {
     return MediaCard(
-      title: l10n.seeAll,
+      title: widget.onSeeAll == null ? l10n.seeAll : l10n.allCategoryItems,
       showLabel: false,
       width: width,
       aspectRatio: aspectRatio,
@@ -7549,7 +7574,8 @@ class HomeRowListState extends State<HomeRowList>
           'filterType': filterType,
         },
       );
-      context.push(uri.toString());
+      context.push(uri.toString(), extra: filterType == 'genre'
+          ? null : item.rawData['PosterPath']);
     } else {
       context.push(homeDetailDestination(item));
     }

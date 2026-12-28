@@ -44,6 +44,31 @@ void main() {
     await GetIt.instance.reset();
   });
 
+  testWidgets('category controls inherit globally and preserve other category choices', (tester) async {
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final id = 'a' * 64;
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: CategoryViewsSettings(categoryKey: id, name: 'Studio'),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hero'));
+    await tester.pumpAndSettle();
+    final views = prefs.homeRowsSettings.categories!;
+    expect(views.defaults.enabled(CategoryOption.hero), isTrue);
+    expect(views.forKey(id).enabled(CategoryOption.hero), isFalse);
+    await tester.scrollUntilVisible(find.text('Recommended for you'), 350);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Recommended for you'));
+    await tester.pumpAndSettle();
+    expect(prefs.homeRowsSettings.categories!.forKey(id).visible,
+        isNot(contains(CategoryRail.recommended)));
+    expect(prefs.homeRowsSettings.allType, HomeRowKind.modern);
+  });
+
   Future<void> pump(
     WidgetTester tester,
     HomeSectionType section, {

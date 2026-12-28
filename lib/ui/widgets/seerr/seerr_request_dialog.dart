@@ -26,7 +26,7 @@ bool _hasQualityToggle(SeerrMediaDetailViewModel vm, bool qualityToggle) =>
 /// With [qualityToggle] the sheet carries a quality switch, and [is4k] is only
 /// where it starts. A title already in the library gets a button per track
 /// instead, so it has no use for the switch.
-void showSeerrRequestDialog({
+Future<void> showSeerrRequestDialog({
   required BuildContext context,
   required SeerrMediaDetailViewModel vm,
   required bool is4k,
@@ -37,7 +37,7 @@ void showSeerrRequestDialog({
   final s = vm.state;
   final l10n = AppLocalizations.of(context);
   final type = s.isTv ? l10n.series : l10n.movie;
-  showStyledPlayerDialog<void>(
+  return showStyledPlayerDialog<void>(
     context,
     // With a switch on the sheet the title stays neutral, since either track
     // can end up being the one asked for. Without one it has to say which.

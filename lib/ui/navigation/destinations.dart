@@ -182,6 +182,7 @@ class Destinations {
   static const seerrDiscover = '/seerr/discover';
   static const seerrRequests = '/seerr/requests';
   static const seerrBrowse = '/seerr/browse';
+  static const seerrProviders = '/seerr/providers';
   static const seerrMediaDetail = '/seerr/media/:itemId';
   static const seerrPersonDetail = '/seerr/person/:personId';
   static const seerrCollectionDetail = '/seerr/collection/:collectionId';

@@ -252,6 +252,12 @@ class _HomeScreenCategoryScreenState extends State<_HomeScreenCategoryScreen> {
                     }),
               ),
               _TvSettingsListTile(
+                leading: const Icon(Icons.dashboard_customize_outlined),
+                title: Text(l10n.categoryViews),
+                subtitle: Text(l10n.categorySummary),
+                onTap: () => context.pushSettingsScreen(const CategoryViewsSettings()),
+              ),
+              _TvSettingsListTile(
                 leading: const Icon(Icons.tune),
                 title: Text(l10n.rowOptions),
                 subtitle: Text(l10n.rowOptionsSubtitle),

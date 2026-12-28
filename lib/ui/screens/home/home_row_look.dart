@@ -116,6 +116,12 @@ class HomeRowLook {
     HomeRowsSettings? settings,
   }) {
     final rows = homeRowsSettingsFor(row, settings ?? prefs.homeRowsSettings);
+    if (row.categoryLayout case final layout?) {
+      final kind = layout.kind ?? (ThemeRegistry.active.compactHomeRows
+          ? HomeRowKind.compact : rows.allType);
+      return preset(kind, details: layout.enabled(CategoryOption.information) &&
+          !(kind == HomeRowKind.classic && layout.enabled(CategoryOption.hero)));
+    }
     final section = homeRowSection(row, prefs);
     final kind = rows.kindFor(
       section,
@@ -193,6 +199,11 @@ double homeTileScale(
   UserPreferences prefs, {
   HomeRowsSettings? settings,
 }) {
+  if (row.categoryLayout case final layout?) {
+    final compact = layout.kind == HomeRowKind.compact ||
+        (layout.kind == null && ThemeRegistry.active.compactHomeRows);
+    return (layout.size ?? (compact ? 80 : 100)) / 100;
+  }
   if (row.followsAllRows) return 1;
   final section = homeRowSection(row, prefs);
   if (section == null || !supportsCompactHomeRow(section)) return 1;

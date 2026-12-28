@@ -70,6 +70,35 @@ class CategoryHomeViewModel extends ChangeNotifier implements HomeRowSource {
   ImageApi imageApiForServer(String serverId) => _catalog!.client.imageApi;
 
   CategoryCursor? cursor(HomeRow row) => _cursors[row.id];
+
+  AggregatedItem? updateStatus(AggregatedItem item, int? status) {
+    final key = categoryItemKey(item);
+    AggregatedItem? changed;
+    AggregatedItem update(AggregatedItem card) {
+      if (categoryItemKey(card) != key) return card;
+      return changed = AggregatedItem(
+        id: card.id,
+        serverId: card.serverId,
+        rawData: {...card.rawData, 'SeerrStatus': status},
+      );
+    }
+
+    for (final cursor in _cursors.values) {
+      for (var i = 0; i < cursor.items.length; i++) {
+        cursor.items[i] = update(cursor.items[i]);
+      }
+    }
+    rows = [
+      for (final row in rows)
+        if (row.items.any((card) => categoryItemKey(card) == key))
+          row.copyWith(items: row.items.map(update).toList())
+        else
+          row,
+    ];
+    if (changed != null) notifyListeners();
+    return changed;
+  }
+
   @override
   Future<void> loadMoreForRow(int rowIndex) async {
     // The preview has a fixed end tile. Only its grid pages past that tile.

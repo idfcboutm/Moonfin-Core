@@ -120,6 +120,8 @@ import 'download_settings_screen.dart';
 import 'saved_themes_screen.dart';
 import 'theme_store_screen.dart';
 import 'home_sections_screen.dart';
+import 'home_row_settings_screen.dart' show CategoryViewsSettings;
+import '../../util/category_labels.dart';
 import 'home_row_toggles_screen.dart';
 import 'emulator_cores_screen.dart';
 import 'achievements_screen.dart';

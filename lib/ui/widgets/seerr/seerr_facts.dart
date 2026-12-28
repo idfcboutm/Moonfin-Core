@@ -82,7 +82,7 @@ class SeerrFacts extends StatelessWidget {
           ),
         if (show.contains(SeerrFactsPart.facts)) SeerrStatsCard(state: state),
         if (show.contains(SeerrFactsPart.streaming))
-          SeerrStreamingRow(providers: state.streamingProviders),
+          SeerrStreamingRow(providers: state.streamingProviders, mediaType: state.isTv ? 'tv' : 'movie'),
       ],
     );
   }

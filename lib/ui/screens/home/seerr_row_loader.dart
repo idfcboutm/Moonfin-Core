@@ -3,6 +3,7 @@ import 'package:get_it/get_it.dart';
 
 import '../../../data/models/aggregated_item.dart';
 import '../../../data/models/home_row.dart';
+import '../../../data/models/media_category.dart';
 import '../../../data/repositories/seerr_repository.dart';
 import '../../../data/services/seerr/seerr_api_models.dart';
 import '../../../data/services/seerr/seerr_discover_sliders.dart';
@@ -148,7 +149,7 @@ class SeerrRowLoader {
           slider.title,
           items,
           totalCount: page.totalPages > 1 ? items.length + 1 : items.length,
-        ),
+        ).copyWith(categoryTarget: MediaCategory.slider(slider)),
       ];
     } catch (e) {
       debugPrint('[SeerrHomeRow] Failed to load Seerr slider row: $e');

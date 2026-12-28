@@ -32,6 +32,8 @@ import '../../../widgets/seerr/seerr_genre_label.dart';
 import '../../../widgets/seerr/seerr_shortcuts.dart';
 import '../../../widgets/settings/settings_preview_scope.dart';
 import '../../home/home_backdrop.dart';
+import '../../home/category_header.dart';
+import '../../../util/category_labels.dart';
 import '../../home/home_row_card_image.dart';
 import '../../home/home_row_look.dart';
 import '../../home/home_view_model.dart';
@@ -478,7 +480,12 @@ class _PreviewRowOptionsHomeState extends State<PreviewRowOptionsHome> {
     final key = ValueKey('${plan.signature}|${frame.look(plan.rows!)}');
     final kept = _rows;
     if (kept != null && kept.key == key) return kept;
-    return _rows = _Rows(key: key, rows: plan.rows!, frame: frame);
+    final layout = frame.category;
+    final rows = layout == null ? plan.rows! : [
+      for (final row in plan.rows!.take(layout.limit ?? plan.rows!.length))
+        row.copyWith(categoryLayout: layout, followsAllRows: true),
+    ];
+    return _rows = _Rows(key: key, rows: rows, frame: frame);
   }
 
   /// Takes [plan] on, at once when it draws Home unchanged or nothing new,
@@ -970,6 +977,7 @@ class _HomeFrame {
   final bool cardExpansion;
   final bool infoArea;
   final HomeRowsSettings rowsSettings;
+  final CategoryLayout? category;
   final double rowLeftInset;
   final double infoTop;
   final double focusTop;
@@ -987,6 +995,7 @@ class _HomeFrame {
     required this.cardExpansion,
     required this.infoArea,
     required this.rowsSettings,
+    this.category,
     required this.rowLeftInset,
     required this.infoTop,
     required this.focusTop,
@@ -1007,7 +1016,15 @@ class _HomeFrame {
     final rowsSettings = tried is HomeRowsSettings
         ? tried
         : prefs.homeRowsSettings;
-    final allLook = HomeRowLook.forAll(rowsSettings);
+    final parts = key?.split(':');
+    final category = parts != null && parts.length >= 5 && parts[2] == 'category'
+        ? (rowsSettings.categories ?? const CategoryViews()).forKey(parts[3])
+        : null;
+    if (category != null) {
+      focusedRow = focusedRow.copyWith(categoryLayout: category, followsAllRows: true);
+    }
+    final allLook = category == null ? HomeRowLook.forAll(rowsSettings)
+        : HomeRowLook.of(focusedRow, prefs, settings: rowsSettings);
     final modern = allLook.modernSpacing;
     final desktopScale = prefs.get(UserPreferences.desktopUiScale).scaleFactor;
     final navbarTop =
@@ -1052,6 +1069,7 @@ class _HomeFrame {
       cardExpansion: prefs.get(UserPreferences.cardFocusExpansion),
       infoArea: infoArea,
       rowsSettings: rowsSettings,
+      category: category,
       rowLeftInset: rowLeftInset,
       infoTop: infoTop,
       focusTop: focusTop,
@@ -1076,6 +1094,7 @@ class _HomeFrame {
   /// built again once one of them changes.
   String look(List<HomeRow> rows) => [
     rowsSettings.encode(),
+    category?.toJson(),
     ThemeRegistry.active.compactHomeRows,
     prefs.get(UserPreferences.hideHomeMediaDescription),
     desktopScale,
@@ -1349,7 +1368,8 @@ class _FocusedHome extends StatelessWidget {
           return Stack(
             fit: StackFit.expand,
             children: [
-              if (backdrop != UserPreferences.homeBackdropOff)
+              if (backdrop != UserPreferences.homeBackdropOff &&
+                  rows.frame.category?.enabled(CategoryOption.background) != false)
                 HomeBackdrop(
                   url: _backdropUrl(focusedItem),
                   blurAmount: previewValue(
@@ -1387,7 +1407,10 @@ class _Rows extends StatelessWidget {
     final prefs = frame.prefs;
     final merge = prefs.effectiveMergeContinueWatchingNextUp;
     final children = <Widget>[];
-    var top = frame.focusTop;
+    final category = frame.category;
+    final header = category == null ? 0.0 :
+        CategoryHeader.extent(frame.size, category, 1);
+    var top = frame.focusTop + header;
     for (final (index, row) in rows.indexed) {
       if (top > frame.size.height) break;
       final focused = index == 0 && frame.focuses(row);
@@ -1415,9 +1438,18 @@ class _Rows extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
+        if (category != null)
+          PositionedDirectional(
+            top: frame.infoTop, start: frame.rowLeftInset + 16, end: 16,
+            height: header,
+            child: IgnorePointer(child: CategoryHeader(
+              name: l10n.categoryViews, layout: category, item: rows.first.items.first,
+              onDetails: () {}, onAll: () {}, onSettings: () {},
+            )),
+          ),
         if (frame.infoArea)
           PositionedDirectional(
-            top: frame.infoTop,
+            top: frame.infoTop + header,
             start: frame.rowLeftInset + 16,
             end: 16,
             child: InfoArea(item: rows.first.items.first),
@@ -1432,7 +1464,7 @@ class _Rows extends StatelessWidget {
                   // Home's last row can only scroll to just under the
                   // InfoArea, 8 lower than the others come to rest.
                   top:
-                      frame.focusTop +
+                      frame.focusTop + header +
                       (frame.infoArea && rows.length == 1 ? 8.0 : 0.0),
                   start: frame.rowLeftInset,
                 ),
@@ -1691,7 +1723,7 @@ class _Row extends StatelessWidget {
           )
           ? item.seerrMediaType
           : null,
-      seerrStatus: item.seerrStatus,
+      seerrStatus: frame.category?.enabled(CategoryOption.status) == false ? null : item.seerrStatus,
       focusColor: Color(
         previewValue(context, UserPreferences.focusColor).colorValue,
       ),

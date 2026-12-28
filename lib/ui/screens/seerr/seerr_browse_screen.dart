@@ -7,7 +7,16 @@ import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 
+import 'package:server_core/server_core.dart' show MediaServerClient;
+
+import '../../../data/models/aggregated_item.dart';
+import '../../../data/models/media_category.dart';
 import '../../../data/repositories/seerr_repository.dart';
+import '../../../data/services/category_catalog.dart';
+import '../../../data/services/row_data_source.dart';
+import '../home/category_home_screen.dart';
+import '../home/home_screen.dart';
+import '../home/seerr_row_loader.dart';
 import '../../../data/services/seerr/seerr_api_models.dart';
 import '../../../data/viewmodels/seerr_browse_view_model.dart';
 import '../../../preference/preference_constants.dart';
@@ -63,6 +72,8 @@ class _SeerrBrowseScreenState extends State<SeerrBrowseScreen> {
   bool _initializing = true;
   final _scrollController = ScrollController();
   final _prefs = GetIt.instance<UserPreferences>();
+  final _resolved = Expando<AggregatedItem>();
+  CategoryCatalog? _catalog;
 
   /// Its own notifier, so moving between cards leaves the grid alone.
   final _focusedItem = ValueNotifier<SeerrDiscoverItem?>(null);
@@ -84,8 +95,27 @@ class _SeerrBrowseScreenState extends State<SeerrBrowseScreen> {
 
   Future<void> _init() async {
     final repo = await GetIt.instance.getAsync<SeerrRepository>();
+    if (!mounted) return;
+    final category = MediaCategory.seerr({
+      'filterId': ?widget.filterId,
+      'filterType': ?widget.filterType,
+      'filterName': ?widget.filterName,
+      'mediaType': ?widget.mediaType,
+    });
+    if (category != null) {
+      final owner = _prefs.activeProfileScopeSuffix();
+      _catalog = CategoryCatalog(
+        category: category, client: GetIt.I<MediaServerClient>(),
+        library: GetIt.I<RowDataSource>(), seerr: repo,
+        loader: SeerrRowLoader(_prefs, combined: true),
+        blockNsfw: GetIt.I<SeerrPreferences>().blockNsfw,
+        active: () => mounted && owner == _prefs.activeProfileScopeSuffix() &&
+            !_prefs.get(UserPreferences.kidsModeEnabled),
+      );
+    }
     final vm = SeerrBrowseViewModel(
       repo,
+      resolvePage: category == null ? null : _resolvePage,
       filterId: widget.filterId,
       mediaType: widget.mediaType ?? 'movie',
       filterType: widget.filterType,
@@ -105,6 +135,28 @@ class _SeerrBrowseScreenState extends State<SeerrBrowseScreen> {
     vm.load();
   }
 
+  Future<List<SeerrDiscoverItem>> _resolvePage(List<SeerrDiscoverItem> items) async {
+    final catalog = _catalog!;
+    final typed = items.where((item) =>
+        item.mediaType == _vm?.mediaType && item.id > 0 &&
+        item.mediaInfo?.status4k != SeerrMediaStatus.blocklisted &&
+        (item.mediaInfo?.tmdbId ?? item.id) == item.id).toList();
+    final cards = await catalog.resolveCards(typed);
+    final byId = {
+      for (final card in cards) categoryItemKey(card): card,
+    };
+    return [
+      for (final item in typed)
+        if (byId['${item.mediaType == 'tv' ? 'Series' : 'Movie'}:${item.id}'] case final card?)
+          _remember(item, card),
+    ];
+  }
+
+  SeerrDiscoverItem _remember(SeerrDiscoverItem item, AggregatedItem card) {
+    _resolved[item] = card;
+    return item;
+  }
+
   void _onScroll() {
     final vm = _vm;
     if (vm == null) return;
@@ -116,6 +168,7 @@ class _SeerrBrowseScreenState extends State<SeerrBrowseScreen> {
 
   @override
   void dispose() {
+    _catalog?.close();
     _allLetterFocusNode.dispose();
     _vm?.removeListener(_onChanged);
     _vm?.dispose();
@@ -303,7 +356,7 @@ class _SeerrBrowseScreenState extends State<SeerrBrowseScreen> {
                     width: double.infinity,
                     aspectRatio: 2 / 3,
                     seerrMediaType: item.mediaType,
-                    seerrStatus: item.mediaInfo?.status,
+                    seerrStatus: _resolved[item]?.seerrStatus ?? item.mediaInfo?.status,
                     focusColor: resolvedFocusColor,
                     cardFocusExpansion: cardExpansion,
                     onKeyEvent: (_, event) {
@@ -336,6 +389,10 @@ class _SeerrBrowseScreenState extends State<SeerrBrowseScreen> {
                             ? null
                             : () => _focusedItem.value = null,
                     onTap: () {
+                      if (_resolved[item] case final card?) {
+                        context.push(homeDetailDestination(card));
+                        return;
+                      }
                       final mt = item.mediaType ?? _vm!.mediaType;
                       context.push(
                         Destinations.seerrMedia(
@@ -384,7 +441,7 @@ class _SeerrBrowseScreenState extends State<SeerrBrowseScreen> {
   }
 
   void _showSettingsDialog(BuildContext context) {
-    showFocusRestoringDialog(context: context, builder: (_) => _SeerrSettingsDialog(prefs: _prefs));
+    showFocusRestoringDialog(context: context, builder: (_) => _SeerrSettingsDialog(prefs: _prefs, category: CategoryEntry.settingsTile(context)));
   }
 }
 
@@ -1379,7 +1436,8 @@ class _SeerrSortDialogState extends State<_SeerrSortDialog> {
 class _SeerrSettingsDialog extends StatefulWidget {
   final UserPreferences prefs;
 
-  const _SeerrSettingsDialog({required this.prefs});
+  final Widget? category;
+  const _SeerrSettingsDialog({required this.prefs, this.category});
 
   @override
   State<_SeerrSettingsDialog> createState() => _SeerrSettingsDialogState();
@@ -1410,6 +1468,7 @@ class _SeerrSettingsDialogState extends State<_SeerrSettingsDialog> {
           shrinkWrap: true,
           padding: const EdgeInsets.symmetric(vertical: 20),
           children: [
+            ?widget.category,
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
               child: Text(

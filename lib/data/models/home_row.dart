@@ -2,6 +2,7 @@ import 'package:server_core/server_core.dart';
 
 import '../../preference/home_rows.dart';
 import 'aggregated_item.dart';
+import 'media_category.dart';
 
 enum HomeRowType {
   resume,
@@ -48,6 +49,7 @@ class HomeRow {
   /// Discover's rows do.
   final bool followsAllRows;
   final CategoryLayout? categoryLayout;
+  final MediaCategory? categoryTarget;
 
   const HomeRow({
     required this.id,
@@ -61,6 +63,7 @@ class HomeRow {
     this.serverSection,
     this.followsAllRows = false,
     this.categoryLayout,
+    this.categoryTarget,
   });
 
   HomeRow copyWith({
@@ -74,6 +77,8 @@ class HomeRow {
     bool? isAudio,
     ServerHomeSection? serverSection,
     bool? followsAllRows,
+    CategoryLayout? categoryLayout,
+    MediaCategory? categoryTarget,
   }) =>
       HomeRow(
         id: id ?? this.id,
@@ -86,7 +91,8 @@ class HomeRow {
         isAudio: isAudio ?? this.isAudio,
         serverSection: serverSection ?? this.serverSection,
         followsAllRows: followsAllRows ?? this.followsAllRows,
-        categoryLayout: categoryLayout,
+        categoryLayout: categoryLayout ?? this.categoryLayout,
+        categoryTarget: categoryTarget ?? this.categoryTarget,
       );
 
   bool get isEmpty => items.isEmpty && !isLoading;

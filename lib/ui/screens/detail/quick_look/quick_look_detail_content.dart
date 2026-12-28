@@ -316,7 +316,7 @@ class _QuickLookDetailContentState extends State<QuickLookDetailContent>
           if (facts != null) ...[const SizedBox(height: 14), facts],
           if (providers != null) ...[
             const SizedBox(height: 14),
-            SeerrStreamingRow(providers: providers),
+            SeerrStreamingRow(providers: providers, mediaType: seerrState?.isTv == true ? 'tv' : 'movie'),
           ],
         ],
       ),

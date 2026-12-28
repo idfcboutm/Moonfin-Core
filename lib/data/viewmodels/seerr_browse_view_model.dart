@@ -220,10 +220,11 @@ class SeerrBrowseViewModel extends ChangeNotifier {
   String get mediaType => _mediaType;
   final String? filterType;
   Future<String>? _region;
+  final Future<List<SeerrDiscoverItem>> Function(List<SeerrDiscoverItem>)? resolvePage;
 
   bool _requestLookupLoaded = false;
   final Map<int, List<SeerrRequest>> _requestsByMediaId = {};
-  final Map<int, List<SeerrRequest>> _requestsByTmdbId = {};
+  final Map<(String, int), List<SeerrRequest>> _requestsByTmdbId = {};
 
   SeerrBrowseState _state = const SeerrBrowseState();
   SeerrBrowseState get state => _state;
@@ -235,6 +236,7 @@ class SeerrBrowseViewModel extends ChangeNotifier {
     this.filterId,
     required this._mediaType,
     this.filterType,
+    this.resolvePage,
   }) {
     _state = SeerrBrowseState(sortBy: sortOptions.first);
   }
@@ -316,7 +318,10 @@ class SeerrBrowseViewModel extends ChangeNotifier {
     for (var pageNum = startPage; ; pageNum++) {
       final page = await _fetchPage(pageNum);
       if (gen != _loadGen) return null;
-      items.addAll(_applyFilter(_attachRequesters(page.results)));
+      final matches = _applyFilter(page.results);
+      final visible = resolvePage == null ? matches : await resolvePage!(matches);
+      if (gen != _loadGen) return null;
+      items.addAll(_attachRequesters(visible));
       final totalPages = page.totalPages.clamp(0, _maxPage);
       if (items.length >= _minMatchesPerLoad ||
           pageNum - startPage + 1 >= _maxPagesPerScan ||
@@ -474,7 +479,13 @@ class SeerrBrowseViewModel extends ChangeNotifier {
       if (id == null || id <= 0) return const SeerrDiscoverPage();
       final tv = mediaType == 'tv';
       final date = tv ? 'firstAirDate' : 'primaryReleaseDate';
-      final region = await (_region ??= _repo.streamingRegion());
+      final String region;
+      try {
+        region = await (_region ??= _repo.streamingRegion());
+      } catch (_) {
+        _region = null;
+        rethrow;
+      }
       if (!RegExp(r'^[A-Z]{2}$').hasMatch(region)) return const SeerrDiscoverPage();
       return _repo.discoverCategory(SeerrSliderQuery(
         tv ? 'discover/tv' : 'discover/movies',
@@ -557,7 +568,7 @@ class SeerrBrowseViewModel extends ChangeNotifier {
           _requestsByMediaId.putIfAbsent(media.id, () => []).add(req);
           final tmdbId = media.tmdbId;
           if (tmdbId != null) {
-            _requestsByTmdbId.putIfAbsent(tmdbId, () => []).add(req);
+            _requestsByTmdbId.putIfAbsent((req.type, tmdbId), () => []).add(req);
           }
         }
 
@@ -590,9 +601,9 @@ class SeerrBrowseViewModel extends ChangeNotifier {
       }
 
       final byMediaId = mediaInfo.id != null ? _requestsByMediaId[mediaInfo.id!] : null;
-      final byTmdbId = mediaInfo.tmdbId != null
-          ? _requestsByTmdbId[mediaInfo.tmdbId!]
-          : _requestsByTmdbId[item.id];
+      final byTmdbId = _requestsByTmdbId[(
+        item.mediaType ?? mediaType, mediaInfo.tmdbId ?? item.id,
+      )];
       final requests = byMediaId ?? byTmdbId;
 
       if (requests == null || requests.isEmpty) {
@@ -639,9 +650,11 @@ class SeerrBrowseViewModel extends ChangeNotifier {
 
       final matchesStatus = switch (_state.filter) {
         SeerrBrowseFilter.available =>
-          item.mediaInfo?.status == 4 || item.mediaInfo?.status == 5,
+          SeerrMediaStatus.isAvailable(item.mediaInfo?.status) ||
+          SeerrMediaStatus.isAvailable(item.mediaInfo?.status4k),
         SeerrBrowseFilter.requested =>
-          item.mediaInfo?.status == 2 || item.mediaInfo?.status == 3,
+          item.mediaInfo?.status == 2 || item.mediaInfo?.status == 3 ||
+          item.mediaInfo?.status4k == 2 || item.mediaInfo?.status4k == 3,
         SeerrBrowseFilter.all => true,
       };
 

@@ -194,7 +194,7 @@ class CategoryCatalog {
       }
     }
     return (
-      items: await _resolve(items),
+      items: await resolveCards(items),
       more:
           result.results.isNotEmpty &&
           number < result.totalPages &&
@@ -222,7 +222,7 @@ class CategoryCatalog {
     return candidates.firstOrNull;
   }
 
-  Future<List<AggregatedItem>> _resolve(List<SeerrDiscoverItem> items) async {
+  Future<List<AggregatedItem>> resolveCards(List<SeerrDiscoverItem> items) async {
     final cards = loader.categoryItems(items, blockNsfw: blockNsfw);
     if (!current) return [];
     if (client.serverType == ServerType.jellyfin &&
@@ -440,7 +440,7 @@ class CategoryCatalog {
             },
           )).nonNulls.toList();
     final extra = {
-      for (final item in await _resolve(verified)) categoryItemKey(item): item,
+      for (final item in await resolveCards(verified)) categoryItemKey(item): item,
     };
     return [
       for (final i in wanted)

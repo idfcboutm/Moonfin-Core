@@ -735,6 +735,18 @@ class SeerrHttpClient {
     return response.data as Map<String, dynamic>;
   }
 
+  Future<List<dynamic>> watchProviders({
+    required bool tv, required String region,
+  }) async {
+    final response = await _dio.get(
+      _apiUrl(tv ? 'watchproviders/tv' : 'watchproviders/movies'),
+      queryParameters: {'watchRegion': region},
+      options: _authOptions(),
+    );
+    _requireSuccess(response, 'watchProviders');
+    return response.data as List<dynamic>;
+  }
+
   Future<List<dynamic>> getGenreSliderMovies() async {
     final response = await _dio.get(
       _apiUrl('discover/genreslider/movie'),

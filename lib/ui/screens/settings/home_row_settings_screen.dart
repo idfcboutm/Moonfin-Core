@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
+
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:moonfin_design/moonfin_design.dart';
@@ -12,6 +14,7 @@ import '../../../preference/home_section_config.dart';
 import '../../../preference/preference_constants.dart';
 import '../../../preference/user_preferences.dart';
 import '../../../util/platform_detection.dart';
+import '../../util/category_labels.dart';
 import '../../widgets/adaptive/adaptive_list_section.dart';
 import '../../widgets/settings/clean_settings_typography.dart';
 import '../../widgets/settings/preference_tiles.dart';
@@ -20,6 +23,8 @@ import '../../widgets/settings/settings_section_header.dart';
 import '../home/home_view_model.dart';
 import 'live_preview/preview_row_options_home.dart';
 import 'settings_app_bar.dart';
+
+part 'category_views_settings.dart';
 
 String homeRowKindLabel(HomeRowKind kind, AppLocalizations l10n) =>
     switch (kind) {
@@ -109,9 +114,11 @@ String _detailsDescription(HomeRowKind kind, AppLocalizations l10n) =>
 /// Saves [next], sends it to the server and lets Home lay its rows out again.
 Future<void> _save(HomeRowsSettings next) async {
   final prefs = GetIt.instance<UserPreferences>();
-  if (next == prefs.homeRowsSettings) return;
+  final current = prefs.homeRowsSettings;
+  if (next == current) return;
+  final homeChanged = next.withCategories(current.categories) != current;
   await prefs.setHomeRows(next);
-  if (GetIt.instance.isRegistered<HomeViewModel>()) {
+  if (homeChanged && GetIt.instance.isRegistered<HomeViewModel>()) {
     GetIt.instance<HomeViewModel>().load(preserveExisting: true);
   }
   final sync = GetIt.instance<PluginSyncService>();

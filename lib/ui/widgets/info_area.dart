@@ -54,7 +54,8 @@ enum _MyMediaSummaryLabel {
 class InfoArea extends StatelessWidget {
   final AggregatedItem? item;
 
-  const InfoArea({super.key, this.item});
+  final bool showRatings;
+  const InfoArea({super.key, this.item, this.showRatings = true});
 
   static double fixedHeight({
     required bool isMobile,
@@ -92,7 +93,7 @@ class InfoArea extends StatelessWidget {
           key: ValueKey('${item.serverId}:${item.id}'),
           item: item,
           builder: (context, item, logoUrl) =>
-              _InfoAreaContent(item: item, logoUrl: logoUrl),
+              _InfoAreaContent(item: item, logoUrl: logoUrl, showRatings: showRatings),
         ),
       ),
     );
@@ -105,7 +106,8 @@ class _InfoAreaContent extends StatefulWidget {
   /// An outside title's logo, which has no server image to come from.
   final String? logoUrl;
 
-  const _InfoAreaContent({required this.item, this.logoUrl});
+  final bool showRatings;
+  const _InfoAreaContent({required this.item, this.logoUrl, required this.showRatings});
 
   @override
   State<_InfoAreaContent> createState() => _InfoAreaContentState();
@@ -145,7 +147,7 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
   }
 
   Future<void> _loadRatings() async {
-    if (!_prefs.get(UserPreferences.homeRowsEnableAdditionalRatings)) return;
+    if (!widget.showRatings || !_prefs.get(UserPreferences.homeRowsEnableAdditionalRatings)) return;
 
     final clientFactory = GetIt.instance<MediaServerClientFactory>();
     final resolveClient =
@@ -598,7 +600,7 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
               metadataSummary: _metadataSummary,
             ),
           ),
-          if (ratings != null) ...[
+          if (widget.showRatings && ratings != null) ...[
             SizedBox(height: box(12)),
             SizedBox(
               height: box(40),

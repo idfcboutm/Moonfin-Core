@@ -1,4 +1,6 @@
 import 'dart:async';
+
+import '../home/category_home_screen.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
@@ -2364,7 +2366,7 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
     showFocusRestoringDialog(
       context: context,
       useRootNavigator: false,
-      builder: (_) => _SettingsDialog(vm: _vm),
+      builder: (_) => _SettingsDialog(vm: _vm, category: CategoryEntry.settingsTile(context)),
     ).whenComplete(_restoreGridFocusAfterDialog);
   }
 
@@ -3592,7 +3594,8 @@ class _DialogActionTileState extends State<_DialogActionTile>
 class _SettingsDialog extends StatefulWidget {
   final LibraryBrowseViewModel vm;
 
-  const _SettingsDialog({required this.vm});
+  final Widget? category;
+  const _SettingsDialog({required this.vm, this.category});
 
   @override
   State<_SettingsDialog> createState() => _SettingsDialogState();
@@ -3641,6 +3644,7 @@ class _SettingsDialogState extends State<_SettingsDialog> {
           shrinkWrap: true,
           padding: const EdgeInsets.symmetric(vertical: 20),
           children: [
+            ?widget.category,
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
               child: Text(

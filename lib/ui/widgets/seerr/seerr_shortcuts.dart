@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../navigation/destinations.dart';
+import '../../util/category_labels.dart';
 
 /// Picks one backdrop per shortcut so the tiles carry artwork rather than a
 /// flat colour. Movies and Series get a still of their own kind, the rest take
@@ -56,9 +57,10 @@ enum SeerrShortcut {
   movies,
   series,
   requests,
-  issues;
+  issues,
+  providers;
 
-  bool get usesIcon => this == requests || this == issues;
+  bool get usesIcon => this == requests || this == issues || this == providers;
 
   /// What the discover screen's copy of the row offers, since that screen is
   /// the destination the Discover tile would point at.
@@ -78,6 +80,7 @@ enum SeerrShortcut {
     series => l10n.series,
     requests => l10n.seerrRequestsTitle,
     issues => l10n.seerrIssuesTitle,
+    providers => l10n.streamingProviders,
   };
 
   IconData get icon => switch (this) {
@@ -86,6 +89,7 @@ enum SeerrShortcut {
     series => Icons.tv,
     requests => Icons.playlist_add_check,
     issues => Icons.report_problem_outlined,
+    providers => Icons.live_tv_rounded,
   };
 
   void open(BuildContext context) {
@@ -100,6 +104,8 @@ enum SeerrShortcut {
         context.push(Destinations.seerrRequests);
       case issues:
         context.push('${Destinations.seerrRequests}?tab=issues');
+      case providers:
+        context.push(Destinations.seerrProviders);
     }
   }
 

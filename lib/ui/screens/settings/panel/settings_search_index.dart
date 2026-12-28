@@ -230,6 +230,12 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
     icon: Icons.reorder,
     open: () => push(const HomeSectionsScreen()),
   );
+  final categories = _SearchSection(
+    slug: 'category-views',
+    path: [l10n.homeScreen, l10n.categoryViews],
+    icon: Icons.dashboard_customize_outlined,
+    open: () => push(const CategoryViewsSettings()),
+  );
   final rowToggles = _SearchSection(
     slug: 'row-options',
     path: [l10n.homeScreen, l10n.rowOptions],
@@ -1244,6 +1250,7 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
         subtitle: l10n.topShelfDescription,
         keywords: ['apple tv', 'top shelf', 'banner', 'latest', 'launcher'],
       ),
+    categories.screen(keywords: [l10n.categorySummary, 'hero', 'tasterr', 'raster', 'grid']),
     homeSections.screen(
       keywords: [
         'reorder rows',

@@ -667,6 +667,22 @@ class SeerrRepository {
     );
   }
 
+  Future<List<SeerrWatchProvider>> watchProviders({
+    required bool tv, required String region,
+  }) => _withClient((client) async {
+    if (client is SiloSeerrHttpClient) return const <SeerrWatchProvider>[];
+    final data = await client.watchProviders(tv: tv, region: region);
+    final providers = <int, SeerrWatchProvider>{};
+    for (final entry in data.whereType<Map<String, dynamic>>()) {
+      if (entry['id'] is! int || entry['name'] is! String) continue;
+      final provider = SeerrWatchProvider.fromJson(entry);
+      if (provider.id > 0 && provider.name.trim().isNotEmpty) {
+        providers[provider.id] = provider;
+      }
+    }
+    return providers.values.toList();
+  });
+
   Future<String> streamingRegion() async {
     final user = (await getCurrentUser()).streamingRegion?.trim();
     if (user != null && user.isNotEmpty) return user.toUpperCase();
