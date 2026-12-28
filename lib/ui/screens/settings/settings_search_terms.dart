@@ -32,7 +32,7 @@ class SettingsSearchTerms {
     var worst = 2;
     for (final word in words) {
       if (title.contains(word)) continue;
-      if (aliases.contains(word)) {
+      if (aliases.startsWith(word) || aliases.contains(' $word')) {
         if (worst < 3) worst = 3;
       } else if (path.contains(word)) {
         if (worst < 4) worst = 4;

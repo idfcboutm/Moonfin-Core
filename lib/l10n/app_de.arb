@@ -2534,7 +2534,7 @@
     "@parentalControls": {
         "description": "Parental controls settings title"
     },
-    "contentRatingRestrictions": "Altersfreigabe-Einschränkungen",
+    "contentRatingRestrictions": "Altersfreigaben für dieses Profil festlegen",
     "@contentRatingRestrictions": {
         "description": "Parental controls description"
     },
@@ -4106,7 +4106,7 @@
     "@reorderToggleHomeRows": {
         "description": "Home sections settings subtitle"
     },
-    "featuredContentAppearance": "Empfohlene Inhalte, Erscheinungsbild",
+    "featuredContentAppearance": "Banner mit hervorgehobenen Inhalten anpassen",
     "@featuredContentAppearance": {
         "description": "Media bar settings subtitle"
     },
@@ -7020,7 +7020,7 @@
         }
     },
     "savedThemesDeleteTooltip": "Gespeichertes Thema löschen",
-    "savedThemesManageSubtitle": "Speichere dein aktuelles Aussehen oder wende ein gespeichertes Theme an.",
+    "savedThemesManageSubtitle": "Wende ein Theme auf dein Profil an. Zum Speichern auf dem Server brauchst du das Moonfin-Plugin und Adminrechte.",
     "themeEditor": "Theme-Editor",
     "themeEditorSubtitle": "Den Moonfin-Theme-Editor im Browser öffnen",
     "homeScreen": "Startseite",
@@ -14301,9 +14301,9 @@
     },
     "settingsDateFormat": "Datumsformat",
     "settingsDateFormatDescription": "Legt fest, ob bei Kalender- und Erscheinungsdaten der Tag oder der Monat zuerst steht.",
-    "dateFormatSystem": "Standard der Region",
-    "dateFormatMonthDay": "Monat / Tag (Nov 10)",
-    "dateFormatDayMonth": "Tag / Monat (10. Nov)",
+    "dateFormatSystem": "Regionale Vorgabe",
+    "dateFormatMonthDay": "Monat zuerst",
+    "dateFormatDayMonth": "Tag zuerst",
     "settingsShowLiveTvButtonInNavigation": "Die Live-TV-Schaltfläche in der Navigationsleiste anzeigen, wenn der Server eine Live-TV-Bibliothek hat",
     "settingsRedetectDisplay": "Display neu erkennen",
     "settingsRedetectDisplayDescription": "Den Fernseher erneut fragen, welche HDR-Formate er unterstützt. Verwende das, wenn Dolby-Vision- oder HDR10-Titel transkodiert werden, nachdem Fernseher oder Receiver spät eingeschaltet wurden.",
@@ -16535,7 +16535,7 @@
     "@navigationSpeedSubtitle": {
         "description": "Description for the navigation animation speed setting"
     },
-    "modernCardsTransitionSpeed": "Übergangsgeschwindigkeit der modernen Karten",
+    "modernCardsTransitionSpeed": "Tempo der Kartenanimation",
     "@modernCardsTransitionSpeed": {
         "description": "Setting title for adjusting animation speed of modern card expansions"
     },
@@ -21794,6 +21794,8 @@
     "settingsRowSizeBlocked": "Schalte „Eine Reihe pro Bildschirm“ aus, um die Größe zu ändern.",
     "settingsTrying": "Zur Vorschau",
     "settingsExamples": "Beispiele",
+    "settingsThemePluginRequired": "Du kannst Themes aus dem Theme-Store verwenden. Zum Speichern auf dem Server brauchst du das Moonfin-Plugin und Adminrechte.",
+    "settingsStatusAvailable": "Verfügbar",
     "settingsStatusUnavailable": "Nicht verfügbar",
     "settingsSeerrHelp": "Mit Seerr kannst du Filme und Serien anfragen. Prüfe bei Problemen die Einrichtung auf deinem Server.",
     "settingsTasterrHelp": "Tasterr liefert persönliche Empfehlungen. Sichtbare Reihen wählst du unter „Startseite“. Bei Problemen prüfe die Anmeldung bei Seerr.",
@@ -21812,7 +21814,7 @@
     "settingsHomeImages": "Vorschaubilder und Kartengröße",
     "settingsCardHelp": "Legt die Standardgröße der Medienkarten fest. Einzelne Reihen können eine eigene Größe verwenden.",
     "settingsSubFallbackHelp": "Steht deine bevorzugte Untertitelsprache nicht zur Verfügung, wird diese Sprache gesucht.",
-    "settingsSectionHelp": "Weitere Informationen",
+    "settingsSectionHelp": "Mehr erfahren",
     "settingsSearchLabel": "Einstellungen durchsuchen",
     "settingsSystemTitle": "Über und System",
     "settingsTokenPreview": "Vorschau",

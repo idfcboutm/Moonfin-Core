@@ -347,7 +347,7 @@ class _SavedThemesScreenState extends State<SavedThemesScreen> {
               Text(
                 _sync.pluginAvailable
                     ? l10n.presetScope
-                    : l10n.savedThemesListDescription,
+                    : l10n.settingsThemePluginRequired,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurface.withValues(alpha: 0.74),
                 ),

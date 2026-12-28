@@ -11,14 +11,14 @@ class SettingsSectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 6),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
       child: Text(
         text,
         style: TextStyle(
-          fontSize: 12,
+          fontSize: 14,
           fontWeight: FontWeight.bold,
           color: Theme.of(context).colorScheme.primary,
-          letterSpacing: 1.2,
+          letterSpacing: .35,
         ),
       ),
     );
@@ -60,8 +60,8 @@ String? settingsSectionAbove(BuildContext context) {
   final delegate = (sliver.widget as SliverMultiBoxAdaptorWidget).delegate;
   final first = (sliver.renderObject as RenderSliverMultiBoxAdaptor).firstChild;
   if (delegate is! SliverChildListDelegate || first == null) return null;
-  final firstBuilt = (first.parentData! as SliverMultiBoxAdaptorParentData)
-      .index!;
+  final firstBuilt =
+      (first.parentData! as SliverMultiBoxAdaptorParentData).index!;
   for (var i = firstBuilt - 1; i >= 0; i--) {
     final widget = delegate.children[i];
     if (widget is SettingsSectionHeader) return widget.text;

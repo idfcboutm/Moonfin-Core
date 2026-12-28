@@ -71,6 +71,7 @@ class SlidingPillTabs extends StatefulWidget {
   /// blur there, so a TV draws its veil alone, which looks the same and saves a
   /// blur on every frame. Apple TV is fast enough to keep the real glass.
   final bool overFlatColor;
+  final bool settingsStyle;
 
   const SlidingPillTabs({
     super.key,
@@ -84,6 +85,7 @@ class SlidingPillTabs extends StatefulWidget {
     this.onSelectCurrent,
     this.alignment = Alignment.centerLeft,
     this.overFlatColor = false,
+    this.settingsStyle = false,
   });
 
   @override
@@ -239,13 +241,16 @@ class _SlidingPillTabsState extends State<SlidingPillTabs> {
   void _onDragEnd(DragEndDetails details) {
     final track = _trackWidth;
     final centre = _dragLeft + _widths[_dragIndex] / 2;
-    final velocity =
-        track > 0 ? details.velocity.pixelsPerSecond.dx / track : 0.0;
+    final velocity = track > 0
+        ? details.velocity.pixelsPerSecond.dx / track
+        : 0.0;
     final current = _indexAt(centre);
     var target = current;
     if (velocity.abs() > _kFlickVelocity) {
-      final projected =
-          (centre + velocity * track * _kFlickProjection).clamp(0.0, track);
+      final projected = (centre + velocity * track * _kFlickProjection).clamp(
+        0.0,
+        track,
+      );
       target = _indexAt(projected);
       // A flick always moves at least one segment in its direction.
       final last = _widths.length - 1;
@@ -384,7 +389,15 @@ class _SlidingPillTabsState extends State<SlidingPillTabs> {
     final thumbColor = glass
         ? onSurface.withValues(alpha: 0.22)
         : AppColorScheme.buttonActive;
-    final selectedTextColor = glass ? onSurface : inkOnButtonActive();
+    final selectedTextColor = widget.settingsStyle
+        ? settingsInk(
+            thumbColor,
+            preferred: glass ? onSurface : AppColorScheme.onAccent,
+            backdrop: AppColorScheme.surfaceVariant,
+          )
+        : glass
+        ? onSurface
+        : inkOnButtonActive();
 
     // The thumb only renders once segments are measured, so its first frame is
     // already at the right geometry. Later selection changes animate from
@@ -407,8 +420,8 @@ class _SlidingPillTabsState extends State<SlidingPillTabs> {
               }
             },
             child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 15,
+              padding: EdgeInsets.symmetric(
+                horizontal: widget.settingsStyle ? 10 : 15,
                 vertical: 7,
               ),
               child: Text(
@@ -417,7 +430,7 @@ class _SlidingPillTabsState extends State<SlidingPillTabs> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: widget.settingsStyle ? 14 : 13,
                   fontWeight: i == selectedIndex
                       ? FontWeight.w600
                       : FontWeight.w500,
@@ -450,8 +463,9 @@ class _SlidingPillTabsState extends State<SlidingPillTabs> {
           Widget stack;
           if (hasThumb && jelly) {
             final targetLeft = _dragging ? _dragLeft : _leftOf(_restIndex);
-            final targetWidth =
-                _dragging ? _widths[_dragIndex] : _widths[_restIndex];
+            final targetWidth = _dragging
+                ? _widths[_dragIndex]
+                : _widths[_restIndex];
             stack = _jellyThumb(
               labels: labels,
               color: thumbColor,

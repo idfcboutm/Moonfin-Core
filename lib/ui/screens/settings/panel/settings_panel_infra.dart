@@ -43,6 +43,7 @@ class _TvSettingsListTile extends StatefulWidget {
   /// The preference the tile picks or opens an editor for, so the live
   /// preview can show it.
   final String? previewKey;
+  final String? help;
 
   const _TvSettingsListTile({
     super.key,
@@ -54,6 +55,7 @@ class _TvSettingsListTile extends StatefulWidget {
     this.trailing,
     this.onTap,
     this.previewKey,
+    this.help,
   });
 
   @override
@@ -96,7 +98,8 @@ class _TvSettingsListTileState extends State<_TvSettingsListTile> {
       describe: () => SettingsPreviewEntry(
         prefKey: widget.previewKey,
         title: _plainText(widget.title) ?? '',
-        description: _plainText(widget.subtitle),
+        description: widget.help ?? _plainText(widget.subtitle),
+        icon: widget.leading is Icon ? (widget.leading! as Icon).icon : null,
       ),
       child: _buildTile(resolvedTrailing),
     );
@@ -130,29 +133,41 @@ class _TvSettingsListTileState extends State<_TvSettingsListTile> {
                     icon: widget.leading!,
                     focused: focused,
                     iconColor: highlighted
-                        ? AppColors.black.withValues(alpha: 0.54)
+                        ? settingsFocusInk.withValues(alpha: .78)
                         : AppColorScheme.onSurface.withValues(alpha: 0.78),
                   )
                 : null,
             title: DefaultTextStyle.merge(
               style: TextStyle(
-                fontSize: 14,
+                fontSize: 16,
                 fontWeight: FontWeight.w600,
-                color: highlighted
-                    ? AppColors.black.withValues(alpha: 0.87)
-                    : settingsHeadlineColor(),
+                color: highlighted ? settingsFocusInk : settingsHeadlineColor(),
               ),
               child: widget.title,
             ),
-            subtitle: widget.subtitle != null
+            subtitle:
+                widget.subtitle != null &&
+                    (!PlatformDetection.isTV ||
+                        widget.onTap == null ||
+                        widget.key != null ||
+                        (_plainText(widget.subtitle)?.length ?? 0) <= 56)
                 ? DefaultTextStyle.merge(
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: 14,
                       color: highlighted
-                          ? AppColors.black.withValues(alpha: 0.54)
+                          ? settingsFocusInk.withValues(alpha: .78)
                           : AppColorScheme.onSurface.withValues(alpha: 0.7),
                     ),
-                    child: widget.subtitle!,
+                    child:
+                        PlatformDetection.useMobileUi &&
+                            _plainText(widget.subtitle) != null &&
+                            widget.key == null
+                        ? settingsHelpText(
+                            context,
+                            _plainText(widget.title) ?? '',
+                            widget.help ?? _plainText(widget.subtitle)!,
+                          )
+                        : widget.subtitle!,
                   )
                 : null,
             trailing: resolvedTrailing != null
@@ -160,13 +175,13 @@ class _TvSettingsListTileState extends State<_TvSettingsListTile> {
                     data: IconThemeData(
                       size: 20,
                       color: highlighted
-                          ? AppColors.black.withValues(alpha: 0.54)
+                          ? settingsFocusInk.withValues(alpha: .78)
                           : AppColorScheme.onSurface.withValues(alpha: 0.7),
                     ),
                     child: resolvedTrailing,
                   )
                 : null,
-            onTap: _invokeTap,
+            onTap: widget.onTap == null ? null : _invokeTap,
           );
         },
       ),

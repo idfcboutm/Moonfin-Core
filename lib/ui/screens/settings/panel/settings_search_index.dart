@@ -621,7 +621,7 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
 
     style.screen(keywords: ['appearance', 'look']),
     if (GamepadNavigationScope.isConfigurable)
-      style.leaf(
+      general.leaf(
         'pref_gamepad_navigation_enabled',
         l10n.gamepadNavigation,
         subtitle: l10n.gamepadNavigationDescription,
@@ -2733,11 +2733,19 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
         'reorder',
       ],
     ),
+    if (seerrOnAnyServer &&
+        GetIt.instance.isRegistered<SessionRepository>() &&
+        GetIt.instance<SessionRepository>().tasterr.status.value !=
+            TasterrStatus.inactive)
+      seerr.leaf(
+        'tasterr',
+        'Tasterr',
+        subtitle: l10n.settingsTasterrHelp,
+        keywords: [l10n.searchRecommendationAliases],
+      ),
     if (seerrOnAnyServer)
       seerr.screen(
         keywords: [
-          l10n.searchRecommendationAliases,
-          'tasterr',
           l10n.settingsSeerrHelp,
           'requests',
           'jellyseerr',

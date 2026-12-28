@@ -44,6 +44,7 @@ class _GeneralScreenState extends State<_GeneralScreen> {
         GamepadNavigationScope.isConfigurable && PlatformDetection.isAppleTV;
     final showInput =
         PlatformDetection.isTV ||
+        GamepadNavigationScope.isConfigurable ||
         showSiriSensitivity ||
         PlatformDetection.useDesktopUi;
 
@@ -104,6 +105,13 @@ class _GeneralScreenState extends State<_GeneralScreen> {
               _SectionHeader(l10n.settingsInputSection),
               adaptiveListSection(
                 children: [
+                  if (GamepadNavigationScope.isConfigurable)
+                    SwitchPreferenceTile(
+                      preference: UserPreferences.gamepadNavigationEnabled,
+                      title: l10n.gamepadNavigation,
+                      subtitle: l10n.gamepadNavigationDescription,
+                      icon: Icons.sports_esports_outlined,
+                    ),
                   if (PlatformDetection.isTV)
                     EnumPreferenceTile<KeyboardStyle>(
                       preference: UserPreferences.keyboardStyle,

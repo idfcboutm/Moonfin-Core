@@ -55,15 +55,17 @@ class _SettingsSearchField extends StatelessWidget {
             : active
             ? AppColorScheme.buttonActive
             : AppColorScheme.surfaceVariant;
-        final foreground = focused
-            ? AppColorScheme.onButtonFocused
-            : active
-            ? inkOnButtonActive()
-            : AppColorScheme.onSurface;
-        final hintColor = foreground.withValues(alpha: 0.55);
-        final iconColor = focused
-            ? foreground
-            : foreground.withValues(alpha: 0.7);
+        final foreground = settingsInk(
+          background,
+          preferred: focused
+              ? AppColorScheme.onButtonFocused
+              : AppColorScheme.onSurface,
+        );
+        final hintColor = settingsInk(
+          background,
+          preferred: foreground.withValues(alpha: .8),
+        );
+        final iconColor = foreground;
 
         if (!PlatformDetection.isTV) {
           // Watching the text as well, so the clear button comes and goes
@@ -77,7 +79,7 @@ class _SettingsSearchField extends StatelessWidget {
               style: TextStyle(color: foreground),
               decoration: InputDecoration(
                 hintText: hint,
-                hintStyle: TextStyle(color: hintColor),
+                hintStyle: TextStyle(color: hintColor, fontSize: 16),
                 filled: true,
                 fillColor: background,
                 border: _border,
@@ -92,6 +94,8 @@ class _SettingsSearchField extends StatelessWidget {
                 suffixIcon: controller.text.isEmpty
                     ? null
                     : IconButton(
+                        tooltip: MaterialLocalizations.of(context)
+                            .deleteButtonTooltip,
                         icon: Icon(Icons.close, color: iconColor, size: 20),
                         onPressed: onClear,
                       ),
@@ -113,8 +117,8 @@ class _SettingsSearchField extends StatelessWidget {
             keyboardStyle: prefs.get(UserPreferences.keyboardStyle),
             hint: hint,
             prefixIcon: Icon(Icons.search, color: iconColor, size: 24),
-            textStyle: TextStyle(color: foreground),
-            hintStyle: TextStyle(color: hintColor),
+            textStyle: TextStyle(color: foreground, fontSize: 16),
+            hintStyle: TextStyle(color: hintColor, fontSize: 16),
             filled: true,
             fillColor: background,
             borderRadius: _radius,

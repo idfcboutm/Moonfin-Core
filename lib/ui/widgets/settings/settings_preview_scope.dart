@@ -19,12 +19,22 @@ class SettingsPreviewEntry {
   /// Labels for a setting picked from a list, in the order the picker shows
   /// them, so the inspector can lay every choice out side by side.
   final List<String> options;
+  final String? defaultLabel;
+  final String Function()? currentLabel;
+  final IconData? icon;
+
+  bool get hasPreview =>
+      prefKey != 'pref_date_format' &&
+      SettingsPreviewController.sceneForKey(prefKey) != null;
   final int Function()? currentIndex;
 
   const SettingsPreviewEntry({
     required this.title,
     this.prefKey,
     this.description,
+    this.defaultLabel,
+    this.currentLabel,
+    this.icon,
     this.options = const [],
     this.currentIndex,
   });
@@ -386,9 +396,8 @@ class SettingsPreviewScope
 
   /// The controller without registering a rebuild dependency, for tiles that
   /// only report into it.
-  static SettingsPreviewController? maybeOf(BuildContext context) => context
-      .getInheritedWidgetOfExactType<SettingsPreviewScope>()
-      ?.notifier;
+  static SettingsPreviewController? maybeOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<SettingsPreviewScope>()?.notifier;
 }
 
 /// The way to a settings screen: its category, then the title of each tile

@@ -1,3 +1,6 @@
+import '../../theme/focus_foreground.dart';
+import '../../../l10n/app_localizations.dart';
+
 import 'package:flutter/cupertino.dart' show CupertinoSlider;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -61,13 +64,13 @@ Widget withBackClose(BuildContext dialogContext, Widget child) {
 }
 
 const TextStyle _kSettingsTitleTextStyle = TextStyle(
-  fontSize: 14,
+  fontSize: 16,
   fontWeight: FontWeight.w600,
 );
-const TextStyle _kSettingsSubtitleTextStyle = TextStyle(fontSize: 12);
-const TextStyle _kSettingsDescriptionTextStyle = TextStyle(fontSize: 11);
-const double _kSettingsTileRadius = 16;
-const double _kSettingsIconShellSize = 44;
+const TextStyle _kSettingsSubtitleTextStyle = TextStyle(fontSize: 14);
+const TextStyle _kSettingsDescriptionTextStyle = TextStyle(fontSize: 13);
+const double _kSettingsTileRadius = 12;
+const double _kSettingsIconShellSize = 36;
 const EdgeInsets _kSettingsTileContentPadding = EdgeInsets.symmetric(
   horizontal: 16,
   vertical: 8,
@@ -119,7 +122,6 @@ Widget buildSettingsLeadingIconShell(
       ),
     );
   }
-  final borderTokens = ThemeRegistry.active.borders;
   final glyph = icon is Icon ? icon.icon : null;
   final leadingChild = PlatformDetection.isAppleTV && glyph != null
       ? SfSymbol(material: glyph, size: 22, color: iconColor)
@@ -131,14 +133,10 @@ Widget buildSettingsLeadingIconShell(
     width: _kSettingsIconShellSize,
     height: _kSettingsIconShellSize,
     decoration: BoxDecoration(
-      color: AppColorScheme.accent.withValues(alpha: focused ? 0.22 : 0.14),
-      borderRadius: AppRadius.circular(14),
-      border: Border.fromBorderSide(
-        borderTokens.chipBorder.copyWith(
-          color: AppColorScheme.accent.withValues(alpha: focused ? 0.64 : 0.42),
-          width: 1,
-        ),
-      ),
+      color: focused
+          ? settingsFocusInk.withValues(alpha: .08)
+          : AppColorScheme.accent.withValues(alpha: .1),
+      borderRadius: AppRadius.circular(10),
     ),
     child: Center(child: leadingChild),
   );
@@ -159,7 +157,7 @@ EdgeInsets _settingsTileOuterPadding(BuildContext context) {
   if (inDialog) {
     return const EdgeInsets.symmetric(vertical: 2);
   }
-  return const EdgeInsets.fromLTRB(12, 4, 12, 4);
+  return const EdgeInsets.fromLTRB(12, 3, 12, 3);
 }
 
 /// Focused settings surfaces invert their content to dark only when
@@ -193,37 +191,55 @@ BoxDecoration _settingsTileDecoration(
       borderRadius: AppRadius.circular(12),
     );
   }
-  final colorScheme = Theme.of(context).colorScheme;
-  final borderTokens = ThemeRegistry.active.borders;
-  final baseBorder = borderTokens.cardBorder.color;
-  final unfocusedBorderColor = baseBorder.a == 0
-      ? AppColorScheme.onSurface.withValues(alpha: 0.16)
-      : baseBorder.withValues(alpha: 0.55);
-
   return BoxDecoration(
     color: focused
         ? AppColorScheme.buttonFocused
-        : colorScheme.surfaceContainerLow.withValues(alpha: 0.82),
+        : AppColorScheme.surfaceVariant.withValues(alpha: .46),
     borderRadius: AppRadius.circular(_kSettingsTileRadius),
-    border: Border.fromBorderSide(
-      (focused ? borderTokens.focusBorder : borderTokens.cardBorder).copyWith(
-        color: focused
-            ? AppColorScheme.accent.withValues(alpha: 0.72)
-            : unfocusedBorderColor,
-        width: 1.0,
-      ),
-    ),
-    boxShadow: focused
-        ? (borderTokens.focusGlow.isNotEmpty
-              ? borderTokens.focusGlow
-              : [
-                  BoxShadow(
-                    color: AppColorScheme.accent.withValues(alpha: 0.22),
-                    blurRadius: 14,
-                    spreadRadius: 0.5,
-                  ),
-                ])
+    border: focused
+        ? Border.all(color: settingsFocusInk.withValues(alpha: .42), width: 1.5)
         : null,
+  );
+}
+
+Color get settingsFocusInk => settingsInk(AppColorScheme.buttonFocused);
+
+/// Narrow layouts keep help in the list. On TV the inspector carries it.
+bool _inlineHelp(BuildContext context, String? help, {bool enabled = true}) =>
+    help != null &&
+    (!enabled ||
+        !PlatformDetection.isTV ||
+        SettingsPreviewScope.maybeOf(context) == null ||
+        help.length <= 48);
+
+Widget settingsHelpText(BuildContext context, String title, String help) {
+  if (!PlatformDetection.useMobileUi || help.length <= 56) {
+    return Text(help, style: _kSettingsDescriptionTextStyle);
+  }
+  final l = AppLocalizations.of(context);
+  return Align(
+    alignment: AlignmentDirectional.centerStart,
+    child: TextButton(
+      style: TextButton.styleFrom(
+        padding: EdgeInsets.zero,
+        alignment: AlignmentDirectional.centerStart,
+      ),
+      onPressed: () => showFocusRestoringDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          scrollable: true,
+          title: Text(title),
+          content: Text(help),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(l.close),
+            ),
+          ],
+        ),
+      ),
+      child: Text(l.settingsSectionHelp),
+    ),
   );
 }
 
@@ -233,28 +249,24 @@ Widget buildSettingsSelectionBubble(
   bool focused,
 ) {
   final theme = Theme.of(context);
-  final colorScheme = theme.colorScheme;
   final invert = focused && settingsTileInvertsOnFocus;
-  // ListTile hands its trailing whatever width it asks for and leaves the
-  // title the rest, so an uncapped long label crushes the title to a sliver.
-  final maxBubbleWidth = (MediaQuery.sizeOf(context).width * 0.42).clamp(
-    120.0,
-    280.0,
+  final maxBubbleWidth = (MediaQuery.sizeOf(context).width * .34).clamp(
+    104.0,
+    164.0,
+  );
+  final surface = invert
+      ? AppColorScheme.buttonFocused
+      : AppColorScheme.surfaceVariant;
+  final ink = settingsInk(
+    surface,
+    preferred: invert ? settingsFocusInk : AppColorScheme.onSurface,
   );
   return Container(
     constraints: BoxConstraints(maxWidth: maxBubbleWidth),
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
     decoration: BoxDecoration(
-      color: invert
-          ? AppColors.black.withValues(alpha: 0.12)
-          : colorScheme.primary.withValues(alpha: 0.1),
-      borderRadius: AppRadius.circular(12),
-      border: Border.all(
-        color: invert
-            ? AppColors.black.withValues(alpha: 0.35)
-            : colorScheme.primary.withValues(alpha: 0.35),
-        width: 1,
-      ),
+      color: ink.withValues(alpha: .08),
+      borderRadius: AppRadius.circular(8),
     ),
     child: Text(
       label,
@@ -262,20 +274,15 @@ Widget buildSettingsSelectionBubble(
       maxLines: 3,
       overflow: TextOverflow.ellipsis,
       style: theme.textTheme.labelMedium?.copyWith(
-        color: invert
-            ? AppColors.black.withValues(alpha: 0.87)
-            : colorScheme.primary,
+        color: ink,
         fontWeight: FontWeight.w600,
-        fontSize: 11,
+        fontSize: 13,
       ),
     ),
   );
 }
 
-void ensureSettingsTileVisible(
-  BuildContext context, {
-  double alignment = 0.9,
-}) {
+void ensureSettingsTileVisible(BuildContext context, {double alignment = 0.9}) {
   // Only a D-pad or keyboard scrolls here. On touch, autofocus fires again
   // whenever a lazy list rebuilds the tile and would pull the list back to it.
   if (FocusManager.instance.highlightMode != FocusHighlightMode.traditional) {
@@ -320,7 +327,7 @@ class SettingsListTypography extends StatelessWidget {
               _kSettingsSubtitleTextStyle,
           contentPadding: _kSettingsTileContentPadding,
           minLeadingWidth: _kSettingsIconShellSize,
-          horizontalTitleGap: 14,
+          horizontalTitleGap: 12,
         ),
         child: child,
       ),
@@ -399,11 +406,20 @@ class _SwitchPreferenceTileState extends State<SwitchPreferenceTile> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final inverted = widget.inverted;
+    String label(bool value) => value != inverted
+        ? l10n.settingsPreferenceOn
+        : l10n.settingsPreferenceOff;
+
     return SettingsPreviewReporter(
       describe: () => SettingsPreviewEntry(
         prefKey: widget.preference.key,
         title: widget.title,
         description: widget.subtitle,
+        currentLabel: () => label(_binding.value),
+        defaultLabel: label(widget.preference.defaultValue),
+        icon: widget.icon,
       ),
       child: _buildTile(context),
     );
@@ -414,7 +430,7 @@ class _SwitchPreferenceTileState extends State<SwitchPreferenceTile> {
       enabled: widget.enabled,
       builder: (context, focused) {
         final iconColor = focused && settingsTileInvertsOnFocus
-            ? AppColors.black.withValues(alpha: 0.54)
+            ? settingsFocusInk.withValues(alpha: .78)
             : (Theme.of(context).iconTheme.color ?? AppColorScheme.onSurface);
         final secondary = widget.iconBuilder != null
             ? buildSettingsLeadingIconShell(
@@ -438,10 +454,14 @@ class _SwitchPreferenceTileState extends State<SwitchPreferenceTile> {
             focusNode: widget.focusNode,
             secondary: secondary,
             title: Text(widget.title, style: _kSettingsTitleTextStyle),
-            subtitle: widget.subtitle != null
+            subtitle:
+                _inlineHelp(context, widget.subtitle, enabled: widget.enabled)
                 ? Text(widget.subtitle!, style: _kSettingsSubtitleTextStyle)
                 : null,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 4,
+            ),
             value: widget.inverted ? !value : value,
             onChanged: widget.enabled
                 ? (v) {
@@ -539,6 +559,10 @@ class _EnumPreferenceTileState<T extends Enum>
         prefKey: widget.preference.key,
         title: widget.title,
         description: widget.description,
+        defaultLabel: values.contains(widget.preference.defaultValue)
+            ? widget.labelOf(widget.preference.defaultValue)
+            : null,
+        icon: widget.icon,
         options: [for (final v in values) widget.labelOf(v)],
         // A value the tile no longer offers reads as its first option.
         currentIndex: () => values.contains(_binding.value)
@@ -567,21 +591,26 @@ class _EnumPreferenceTileState<T extends Enum>
                     icon: Icon(widget.icon),
                     focused: focused,
                     iconColor: focused && settingsTileInvertsOnFocus
-                        ? AppColors.black.withValues(alpha: 0.54)
+                        ? settingsFocusInk.withValues(alpha: .78)
                         : AppColorScheme.onSurface.withValues(alpha: 0.78),
                   )
                 : null,
             title: Text(widget.title, style: _kSettingsTitleTextStyle),
             trailing: buildSettingsSelectionBubble(context, label, focused),
-            subtitle: widget.description != null
-                ? Text(
-                    widget.description!,
-                    style: _kSettingsDescriptionTextStyle,
-                  )
+            subtitle:
+                _inlineHelp(
+                  context,
+                  widget.description,
+                  enabled: widget.enabled,
+                )
+                ? settingsHelpText(context, widget.title, widget.description!)
                 : null,
-            isThreeLine: widget.description != null,
+            isThreeLine: false,
             titleAlignment: ListTileTitleAlignment.center,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 4,
+            ),
             onTap: widget.enabled ? () => _showPicker(context, current) : null,
           );
         },
@@ -599,6 +628,7 @@ class _EnumPreferenceTileState<T extends Enum>
       title: widget.title,
       values: widget.values ?? widget.preference.values.toList(),
       current: current,
+      defaultValue: widget.preference.defaultValue,
       labelOf: widget.dialogLabelOf ?? widget.labelOf,
       subtitleOf: widget.dialogSubtitleOf,
       onTry: preview == null
@@ -629,6 +659,7 @@ Future<T?> showSettingsPicker<T>(
   required String title,
   required List<T> values,
   required T current,
+  T? defaultValue,
   required String Function(T value) labelOf,
   String? Function(T value)? subtitleOf,
   Widget Function(T value)? leadingOf,
@@ -651,7 +682,14 @@ Future<T?> showSettingsPicker<T>(
             onTry: onTry == null ? null : () => onTry(v, i),
             child: SettingsPickerOption(
               label: labelOf(v),
-              subtitle: subtitleOf?.call(v),
+              subtitle:
+                  subtitleOf?.call(v) ??
+                  (v == defaultValue
+                      ? Localizations.of<AppLocalizations>(
+                          ctx,
+                          AppLocalizations,
+                        )?.defaultLabel
+                      : null),
               leading: leadingOf?.call(v),
               selected: v == current,
               autofocus: i == autofocusIndex,
@@ -729,9 +767,7 @@ class SettingsPickerOption extends StatelessWidget {
         quiet: true,
         builder: (_, focused) {
           final invert = focused && settingsTileInvertsOnFocus;
-          final ink = invert
-              ? AppColors.black.withValues(alpha: 0.87)
-              : AppColorScheme.onSurface;
+          final ink = invert ? settingsFocusInk : AppColorScheme.onSurface;
           final leadingParts = [
             if (!appleCheck) _PickerRadio(selected: selected, invert: invert),
             ?leading,
@@ -743,7 +779,7 @@ class SettingsPickerOption extends StatelessWidget {
             contentPadding: const EdgeInsets.symmetric(horizontal: 14),
             minVerticalPadding: 12,
             minLeadingWidth: 0,
-            horizontalTitleGap: 14,
+            horizontalTitleGap: 12,
             leading: leadingParts.isEmpty
                 ? null
                 : Row(
@@ -764,8 +800,8 @@ class SettingsPickerOption extends StatelessWidget {
                 : Text(
                     subtitle!,
                     style: TextStyle(
-                      fontSize: 12,
-                      color: ink.withValues(alpha: invert ? 0.6 : 0.65),
+                      fontSize: 14,
+                      color: ink.withValues(alpha: .80),
                     ),
                   ),
             trailing: appleCheck && selected
@@ -788,7 +824,7 @@ class _PickerRadio extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = invert
-        ? AppColors.black.withValues(alpha: selected ? 0.87 : 0.5)
+        ? settingsFocusInk.withValues(alpha: selected ? 1 : .68)
         : selected
         ? AppColorScheme.accent
         : AppColorScheme.onSurface.withValues(alpha: 0.45);
@@ -941,14 +977,21 @@ class _SliderPreferenceTileState extends State<SliderPreferenceTile> {
   Widget build(BuildContext context) {
     final invert =
         widget.enabled && _outerFocused && settingsTileInvertsOnFocus;
+    final labelOf = widget.labelOf;
     return SettingsPreviewReporter(
       describe: () => SettingsPreviewEntry(
         prefKey: widget.preference.key,
         title: widget.title,
+        currentLabel: () =>
+            labelOf?.call(_binding.value) ?? _binding.value.toString(),
+        defaultLabel:
+            labelOf?.call(widget.preference.defaultValue) ??
+            widget.preference.defaultValue.toString(),
+        icon: widget.icon,
         description: widget.description,
       ),
       child: Opacity(
-        opacity: widget.enabled ? 1.0 : 0.4,
+        opacity: widget.enabled ? 1.0 : 0.78,
         child: _buildTile(context, invert: invert),
       ),
     );
@@ -972,16 +1015,12 @@ class _SliderPreferenceTileState extends State<SliderPreferenceTile> {
       },
       child: Padding(
         padding: _settingsTileOuterPadding(context),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 90),
-          curve: Curves.easeOut,
+        child: Container(
           decoration: _settingsTileDecoration(context, focused: _outerFocused),
           child: ListTileTheme.merge(
-            textColor: invert
-                ? AppColors.black.withValues(alpha: 0.87)
-                : AppColorScheme.onSurface,
+            textColor: invert ? settingsFocusInk : AppColorScheme.onSurface,
             iconColor: invert
-                ? AppColors.black.withValues(alpha: 0.54)
+                ? settingsFocusInk.withValues(alpha: .78)
                 : AppColorScheme.onSurface.withValues(alpha: 0.7),
             titleTextStyle: _kSettingsTitleTextStyle,
             subtitleTextStyle: _kSettingsSubtitleTextStyle,
@@ -994,7 +1033,7 @@ class _SliderPreferenceTileState extends State<SliderPreferenceTile> {
                         icon: Icon(widget.icon),
                         focused: _outerFocused,
                         iconColor: invert
-                            ? AppColors.black.withValues(alpha: 0.54)
+                            ? settingsFocusInk.withValues(alpha: .78)
                             : AppColorScheme.onSurface.withValues(alpha: 0.78),
                       )
                     : null,
@@ -1002,13 +1041,17 @@ class _SliderPreferenceTileState extends State<SliderPreferenceTile> {
                 subtitle: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (widget.description != null)
+                    if (_inlineHelp(
+                      context,
+                      widget.description,
+                      enabled: widget.enabled,
+                    ))
                       Text(
                         widget.description!,
                         style: TextStyle(
                           fontSize: _kSettingsSubtitleTextStyle.fontSize,
                           color: invert
-                              ? AppColors.black.withValues(alpha: 0.54)
+                              ? settingsFocusInk.withValues(alpha: .78)
                               : AppColorScheme.onSurface.withValues(alpha: 0.7),
                         ),
                       ),
@@ -1018,7 +1061,7 @@ class _SliderPreferenceTileState extends State<SliderPreferenceTile> {
                         style: TextStyle(
                           fontSize: _kSettingsSubtitleTextStyle.fontSize,
                           color: invert
-                              ? AppColors.black.withValues(alpha: 0.54)
+                              ? settingsFocusInk.withValues(alpha: .78)
                               : AppColorScheme.onSurface.withValues(alpha: 0.7),
                         ),
                       ),
@@ -1133,14 +1176,16 @@ class _StringPickerPreferenceTileState
 
   @override
   Widget build(BuildContext context) {
+    final options = widget.options;
     return SettingsPreviewReporter(
       describe: () => SettingsPreviewEntry(
         prefKey: widget.preference.key,
         title: widget.title,
         description: widget.description,
-        options: widget.options.values.toList(),
-        currentIndex: () =>
-            widget.options.keys.toList().indexOf(_binding.value),
+        defaultLabel: options[widget.preference.defaultValue],
+        icon: widget.icon,
+        options: options.values.toList(),
+        currentIndex: () => options.keys.toList().indexOf(_binding.value),
       ),
       child: _buildTile(context),
     );
@@ -1159,19 +1204,16 @@ class _StringPickerPreferenceTileState
                     icon: Icon(widget.icon),
                     focused: focused,
                     iconColor: focused && settingsTileInvertsOnFocus
-                        ? AppColors.black.withValues(alpha: 0.54)
+                        ? settingsFocusInk.withValues(alpha: .78)
                         : AppColorScheme.onSurface.withValues(alpha: 0.78),
                   )
                 : null,
             title: Text(widget.title, style: _kSettingsTitleTextStyle),
             trailing: buildSettingsSelectionBubble(context, label, focused),
-            subtitle: widget.description != null
-                ? Text(
-                    widget.description!,
-                    style: _kSettingsDescriptionTextStyle,
-                  )
+            subtitle: _inlineHelp(context, widget.description)
+                ? settingsHelpText(context, widget.title, widget.description!)
                 : null,
-            isThreeLine: widget.description != null,
+            isThreeLine: false,
             titleAlignment: ListTileTitleAlignment.center,
             onTap: () => _showPicker(context, value),
           );
@@ -1190,6 +1232,7 @@ class _StringPickerPreferenceTileState
       title: widget.title,
       values: widget.options.keys.toList(),
       current: current,
+      defaultValue: widget.preference.defaultValue,
       labelOf: (v) => widget.options[v]!,
       onTry: preview == null
           ? null
@@ -1297,19 +1340,16 @@ class _MultiSelectPreferenceTileState extends State<MultiSelectPreferenceTile> {
                     icon: Icon(widget.icon),
                     focused: focused,
                     iconColor: focused && settingsTileInvertsOnFocus
-                        ? AppColors.black.withValues(alpha: 0.54)
+                        ? settingsFocusInk.withValues(alpha: .78)
                         : AppColorScheme.onSurface.withValues(alpha: 0.78),
                   )
                 : null,
             title: Text(widget.title, style: _kSettingsTitleTextStyle),
             trailing: buildSettingsSelectionBubble(context, label, focused),
-            subtitle: widget.description != null
-                ? Text(
-                    widget.description!,
-                    style: _kSettingsDescriptionTextStyle,
-                  )
+            subtitle: _inlineHelp(context, widget.description)
+                ? settingsHelpText(context, widget.title, widget.description!)
                 : null,
-            isThreeLine: widget.description != null,
+            isThreeLine: false,
             titleAlignment: ListTileTitleAlignment.center,
             onTap: () => _showPicker(context, picked),
           );
@@ -1382,7 +1422,7 @@ class ActionPreferenceTile extends StatelessWidget {
           icon: icon,
           focused: focused,
           iconColor: focused && settingsTileInvertsOnFocus
-              ? AppColors.black.withValues(alpha: 0.54)
+              ? settingsFocusInk.withValues(alpha: .78)
               : AppColorScheme.onSurface.withValues(alpha: 0.78),
         ),
         title: Text(title),
@@ -1452,14 +1492,16 @@ class _IntPickerPreferenceTileState extends State<IntPickerPreferenceTile> {
 
   @override
   Widget build(BuildContext context) {
+    final options = widget.options;
     return SettingsPreviewReporter(
       describe: () => SettingsPreviewEntry(
         prefKey: widget.preference.key,
         title: widget.title,
         description: widget.description,
-        options: widget.options.values.toList(),
-        currentIndex: () =>
-            widget.options.keys.toList().indexOf(_binding.value),
+        defaultLabel: options[widget.preference.defaultValue],
+        icon: widget.icon,
+        options: options.values.toList(),
+        currentIndex: () => options.keys.toList().indexOf(_binding.value),
       ),
       child: _buildTile(context),
     );
@@ -1478,19 +1520,16 @@ class _IntPickerPreferenceTileState extends State<IntPickerPreferenceTile> {
                     icon: Icon(widget.icon),
                     focused: focused,
                     iconColor: focused && settingsTileInvertsOnFocus
-                        ? AppColors.black.withValues(alpha: 0.54)
+                        ? settingsFocusInk.withValues(alpha: .78)
                         : AppColorScheme.onSurface.withValues(alpha: 0.78),
                   )
                 : null,
             title: Text(widget.title, style: _kSettingsTitleTextStyle),
             trailing: buildSettingsSelectionBubble(context, label, focused),
-            subtitle: widget.description != null
-                ? Text(
-                    widget.description!,
-                    style: _kSettingsDescriptionTextStyle,
-                  )
+            subtitle: _inlineHelp(context, widget.description)
+                ? settingsHelpText(context, widget.title, widget.description!)
                 : null,
-            isThreeLine: widget.description != null,
+            isThreeLine: false,
             titleAlignment: ListTileTitleAlignment.center,
             onTap: () => _showPicker(context, value),
           );
@@ -1509,6 +1548,7 @@ class _IntPickerPreferenceTileState extends State<IntPickerPreferenceTile> {
       title: widget.title,
       values: widget.options.keys.toList(),
       current: current,
+      defaultValue: widget.preference.defaultValue,
       labelOf: (v) => widget.dialogOptions?[v] ?? widget.options[v]!,
       onTry: preview == null
           ? null
@@ -1595,10 +1635,8 @@ class _TvFocusHighlightState extends State<TvFocusHighlight> {
                 ? const EdgeInsets.symmetric(vertical: 1)
                 : _settingsTileOuterPadding(context)),
         child: Opacity(
-          opacity: widget.enabled ? 1.0 : 0.45,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 90),
-            curve: Curves.easeOut,
+          opacity: widget.enabled ? 1.0 : 0.78,
+          child: Container(
             decoration: widget.quiet && settingsTileInvertsOnFocus
                 ? BoxDecoration(
                     color: focusVisible ? AppColorScheme.buttonFocused : null,
@@ -1607,10 +1645,10 @@ class _TvFocusHighlightState extends State<TvFocusHighlight> {
                 : _settingsTileDecoration(context, focused: focusVisible),
             child: ListTileTheme.merge(
               textColor: highlighted
-                  ? AppColors.black.withValues(alpha: 0.87)
+                  ? settingsFocusInk
                   : settingsHeadlineColor(),
               iconColor: highlighted
-                  ? AppColors.black.withValues(alpha: 0.54)
+                  ? settingsFocusInk.withValues(alpha: .78)
                   : AppColorScheme.onSurface.withValues(alpha: 0.7),
               titleTextStyle: _kSettingsTitleTextStyle,
               subtitleTextStyle: _kSettingsSubtitleTextStyle,
@@ -1625,7 +1663,7 @@ class _TvFocusHighlightState extends State<TvFocusHighlight> {
                   fillColor: WidgetStateProperty.resolveWith((states) {
                     if (states.contains(WidgetState.selected)) {
                       return highlighted
-                          ? AppColors.black.withValues(alpha: 0.87)
+                          ? settingsFocusInk
                           : Theme.of(context).colorScheme.primary;
                     }
                     return Colors.transparent;

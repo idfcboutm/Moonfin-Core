@@ -12944,7 +12944,7 @@
         }
     },
     "savedThemesDeleteTooltip": "Delete saved theme",
-    "savedThemesManageSubtitle": "Save your appearance and switch themes",
+    "savedThemesManageSubtitle": "Apply a theme to your profile. Saving to the server requires the Moonfin plugin and administrator access.",
     "themePreview": "Preview",
     "@themePreview": {
         "description": "Button that draws a theme on screen without saving it"
@@ -21166,6 +21166,8 @@
     "settingsRowSizeBlocked": "Disable full-screen rows to change the size.",
     "settingsTrying": "Previewing",
     "settingsExamples": "Examples",
+    "settingsThemePluginRequired": "You can use themes from the Theme Store. Saving to the server requires the Moonfin plugin and administrator access.",
+    "settingsStatusAvailable": "Available",
     "settingsStatusUnavailable": "Unavailable",
     "settingsSeerrHelp": "Use Seerr to request movies and shows. If unavailable, check your server setup.",
     "settingsTasterrHelp": "Tasterr provides personal recommendations. Choose rows under Home. If unavailable, check your Seerr sign-in.",

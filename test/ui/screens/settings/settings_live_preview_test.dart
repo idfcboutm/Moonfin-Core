@@ -136,20 +136,21 @@ class _Connectivity extends Mock implements ConnectivityService {}
 /// Two films in a library called Films, whatever the call asks for.
 class _Items implements ItemsApi {
   @override
-  dynamic noSuchMethod(Invocation invocation) => switch (invocation.memberName) {
-    #getItems => Future.value(<String, dynamic>{
-      'Items': [
-        for (final name in ['First Film', 'Second Film'])
-          {'Id': name, 'Name': name, 'Type': 'Movie', 'ServerId': 'server'},
-      ],
-      'TotalRecordCount': 2,
-    }),
-    #getItem => Future.value(<String, dynamic>{
-      'Name': 'Films',
-      'CollectionType': 'movies',
-    }),
-    _ => super.noSuchMethod(invocation),
-  };
+  dynamic noSuchMethod(Invocation invocation) =>
+      switch (invocation.memberName) {
+        #getItems => Future.value(<String, dynamic>{
+          'Items': [
+            for (final name in ['First Film', 'Second Film'])
+              {'Id': name, 'Name': name, 'Type': 'Movie', 'ServerId': 'server'},
+          ],
+          'TotalRecordCount': 2,
+        }),
+        #getItem => Future.value(<String, dynamic>{
+          'Name': 'Films',
+          'CollectionType': 'movies',
+        }),
+        _ => super.noSuchMethod(invocation),
+      };
 }
 
 /// Items with no artwork URLs, so images fall back to drawn placeholders and
@@ -478,64 +479,67 @@ void main() {
     }
   });
 
-  test('navbar, row, loading, trickplay and screensaver settings have a scene', () {
-    for (final pref in [
-      UserPreferences.showShuffleButton,
-      UserPreferences.showGenresButton,
-      UserPreferences.showFavoritesButton,
-      UserPreferences.showLiveTvButton,
-      UserPreferences.showSyncPlayButton,
-      UserPreferences.showDownloadsButton,
-      UserPreferences.showLibrariesInToolbar,
-      UserPreferences.showLibrariesIndividually,
-      UserPreferences.showSeerrButton,
-      UserPreferences.showServerMessagesButton,
-      UserPreferences.showFriendsButton,
-      UserPreferences.fullScreenRows,
-      UserPreferences.screensaverEnabled,
-      UserPreferences.screensaverDimming,
-      UserPreferences.screensaverLibraryIds,
-      UserPreferences.screensaverRequireRating,
-    ]) {
-      expect(
-        SettingsPreviewController.sceneForKey(pref.key),
-        SettingsPreviewScene.home,
-        reason: pref.key,
-      );
-    }
-    for (final key in [
-      UserPreferences.topNavbarStyle.key,
-      UserPreferences.sidebarStyle.key,
-    ]) {
-      expect(
-        SettingsPreviewController.sceneForKey(key),
-        SettingsPreviewScene.home,
-        reason: key,
-      );
-    }
-    for (final key in [
-      UserPreferences.loadingAnimationImage.key,
-      UserPreferences.loadingAnimationSize.key,
-      UserPreferences.loadingAnimationPosition.key,
-      UserPreferences.loadingAnimationSpeed.key,
-      UserPreferences.showLoadingAnimationText.key,
-      UserPreferences.trickPlayMode.key,
-      UserPreferences.trickPlayPreviewScalePercent.key,
-      UserPreferences.trickPlayVerticalPositionPercent.key,
-      UserPreferences.trickPlayFollowScrubPosition.key,
-      UserPreferences.trickPlayPauseWhileScrubbing.key,
-      UserPreferences.mediaSegmentCountdown.key,
-      UserPreferences.nextUpTimeout.key,
-      UserPreferences.showNextAirDate.key,
-      UserPreferences.replaceSkipOutroWithNextUp.key,
-    ]) {
-      expect(
-        SettingsPreviewController.sceneForKey(key),
-        SettingsPreviewScene.player,
-        reason: key,
-      );
-    }
-  });
+  test(
+    'navbar, row, loading, trickplay and screensaver settings have a scene',
+    () {
+      for (final pref in [
+        UserPreferences.showShuffleButton,
+        UserPreferences.showGenresButton,
+        UserPreferences.showFavoritesButton,
+        UserPreferences.showLiveTvButton,
+        UserPreferences.showSyncPlayButton,
+        UserPreferences.showDownloadsButton,
+        UserPreferences.showLibrariesInToolbar,
+        UserPreferences.showLibrariesIndividually,
+        UserPreferences.showSeerrButton,
+        UserPreferences.showServerMessagesButton,
+        UserPreferences.showFriendsButton,
+        UserPreferences.fullScreenRows,
+        UserPreferences.screensaverEnabled,
+        UserPreferences.screensaverDimming,
+        UserPreferences.screensaverLibraryIds,
+        UserPreferences.screensaverRequireRating,
+      ]) {
+        expect(
+          SettingsPreviewController.sceneForKey(pref.key),
+          SettingsPreviewScene.home,
+          reason: pref.key,
+        );
+      }
+      for (final key in [
+        UserPreferences.topNavbarStyle.key,
+        UserPreferences.sidebarStyle.key,
+      ]) {
+        expect(
+          SettingsPreviewController.sceneForKey(key),
+          SettingsPreviewScene.home,
+          reason: key,
+        );
+      }
+      for (final key in [
+        UserPreferences.loadingAnimationImage.key,
+        UserPreferences.loadingAnimationSize.key,
+        UserPreferences.loadingAnimationPosition.key,
+        UserPreferences.loadingAnimationSpeed.key,
+        UserPreferences.showLoadingAnimationText.key,
+        UserPreferences.trickPlayMode.key,
+        UserPreferences.trickPlayPreviewScalePercent.key,
+        UserPreferences.trickPlayVerticalPositionPercent.key,
+        UserPreferences.trickPlayFollowScrubPosition.key,
+        UserPreferences.trickPlayPauseWhileScrubbing.key,
+        UserPreferences.mediaSegmentCountdown.key,
+        UserPreferences.nextUpTimeout.key,
+        UserPreferences.showNextAirDate.key,
+        UserPreferences.replaceSkipOutroWithNextUp.key,
+      ]) {
+        expect(
+          SettingsPreviewController.sceneForKey(key),
+          SettingsPreviewScene.player,
+          reason: key,
+        );
+      }
+    },
+  );
 
   group('the settings path', () {
     Widget screen(List<Widget> children) => Builder(
@@ -548,10 +552,8 @@ void main() {
             describe: () => SettingsPreviewEntry(title: title),
             child: ListTile(
               title: Text(title),
-              onTap: () => context.pushSettingsScreen(
-                opens(),
-                previewPath: path,
-              ),
+              onTap: () =>
+                  context.pushSettingsScreen(opens(), previewPath: path),
             ),
           ),
         );
@@ -657,7 +659,7 @@ void main() {
       controller.dispose();
     });
 
-    testWidgets('the inspector shows the path in place of the description', (
+    testWidgets('the inspector shows both the path and its description', (
       tester,
     ) async {
       final controller = SettingsPreviewController()
@@ -673,7 +675,7 @@ void main() {
         host(controller, const SettingsPreviewInspector()),
       );
       expect(find.text('General › Clock'), findsOneWidget);
-      expect(find.text('Shows the time in 24-hour format'), findsNothing);
+      expect(find.text('Shows the time in 24-hour format'), findsOneWidget);
 
       // A category has no path, so it keeps its description.
       controller.focus(
@@ -712,9 +714,8 @@ void main() {
           controller,
           Builder(
             builder: (context) => MediaQuery(
-              data: MediaQuery.of(
-                context,
-              ).copyWith(textScaler: TextScaler.linear(scale)),
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.linear(scale)),
               child: Align(
                 alignment: Alignment.topLeft,
                 child: SizedBox(
@@ -764,8 +765,10 @@ void main() {
         );
         expect(label.right, lessThanOrEqualTo(strip.left));
         expect(strip.right, lessThanOrEqualTo(622));
-        expect(scene(tester, SettingsPreviewScene.home).left,
-            greaterThanOrEqualTo(row.left));
+        expect(
+          scene(tester, SettingsPreviewScene.home).left,
+          greaterThanOrEqualTo(row.left),
+        );
         debugDefaultTargetPlatformOverride = null;
       });
     }
@@ -1010,14 +1013,12 @@ void main() {
         await pump();
       }
       // Each of the shared fixture's details trees, as the theme's global one.
-      final fixture =
-          jsonDecode(
-                File(
-                  'packages/design/test/fixtures/themes/good/'
-                  'fixture_v2_screens.theme.json',
-                ).readAsStringSync(),
-              )
-              as Map<String, dynamic>;
+      final fixture = jsonDecode(
+        File(
+          'packages/design/test/fixtures/themes/good/'
+          'fixture_v2_screens.theme.json',
+        ).readAsStringSync(),
+      ) as Map<String, dynamic>;
       final trees = fixture['screens']['details'] as Map<String, dynamic>;
       addTearDown(() => ThemeRegistry.setActiveById(ThemeRegistry.moonfinId));
       controller.tryValue('pref_theme_screen_layouts', true);
@@ -1282,17 +1283,21 @@ void main() {
         (decoration.border! as Border).top.width == 3.0;
   });
 
-  Rect globalRect(RenderBox box) =>
-      MatrixUtils.transformRect(box.getTransformTo(null), Offset.zero & box.size);
+  Rect globalRect(RenderBox box) => MatrixUtils.transformRect(
+    box.getTransformTo(null),
+    Offset.zero & box.size,
+  );
 
   /// Every box that clips on the way up from [finder], the stage among them,
   /// holds all of it.
   void expectUnclipped(WidgetTester tester, Finder finder, {String? reason}) {
     final rect = globalRect(tester.renderObject<RenderBox>(finder));
     var clips = 0;
-    for (RenderObject? node = tester.renderObject(finder).parent;
-        node != null;
-        node = node.parent) {
+    for (
+      RenderObject? node = tester.renderObject(finder).parent;
+      node != null;
+      node = node.parent
+    ) {
       if (node is! RenderBox ||
           !(node is RenderClipRect ||
               node is RenderClipRRect ||
@@ -1410,9 +1415,8 @@ void main() {
         ..tryValue('navbarOpacity', 80);
       await pumpPreview(tester, controller);
 
-      final tried = OverlayColorPalette.resolveColor(
-        'dark_red',
-      ).withValues(alpha: 0.8);
+      final tried = OverlayColorPalette.resolveColor('dark_red')
+          .withValues(alpha: 0.8);
       bool paints(Widget widget) =>
           widget is Container &&
           (widget.decoration as BoxDecoration?)?.color == tried;
@@ -1863,47 +1867,48 @@ void main() {
       debugDefaultTargetPlatformOverride = null;
     });
 
-    testWidgets('Hide Media Description hides the focused card\'s description', (
-      tester,
-    ) async {
-      final prefs = GetIt.instance<UserPreferences>();
-      await prefs.setHomeRows(_modernRows);
-      expect(
-        SettingsPreviewController.sceneForKey(
-          UserPreferences.hideHomeMediaDescription.key,
-        ),
-        SettingsPreviewScene.home,
-      );
-      final controller = SettingsPreviewController()
-        ..showScene(SettingsPreviewScene.details)
-        ..focus(
-          const SettingsPreviewEntry(
-            title: 'Hide Media Description',
-            prefKey: 'pref_hide_home_media_description',
+    testWidgets(
+      'Hide Media Description hides the focused card\'s description',
+      (tester) async {
+        final prefs = GetIt.instance<UserPreferences>();
+        await prefs.setHomeRows(_modernRows);
+        expect(
+          SettingsPreviewController.sceneForKey(
+            UserPreferences.hideHomeMediaDescription.key,
           ),
+          SettingsPreviewScene.home,
         );
-      final overview = find.text(_fakeItems().first.overview!);
-      await pumpPreview(tester, controller);
-      expect(controller.scene, SettingsPreviewScene.home);
-      expect(focusRing, findsOneWidget);
-      expect(overview, findsOneWidget);
+        final controller = SettingsPreviewController()
+          ..showScene(SettingsPreviewScene.details)
+          ..focus(
+            const SettingsPreviewEntry(
+              title: 'Hide Media Description',
+              prefKey: 'pref_hide_home_media_description',
+            ),
+          );
+        final overview = find.text(_fakeItems().first.overview!);
+        await pumpPreview(tester, controller);
+        expect(controller.scene, SettingsPreviewScene.home);
+        expect(focusRing, findsOneWidget);
+        expect(overview, findsOneWidget);
 
-      // A switch saves at once, and the preview follows the saved value.
-      await prefs.set(UserPreferences.hideHomeMediaDescription, true);
-      await pumpPreview(tester, controller);
-      expect(overview, findsNothing);
-      expect(find.byType(RatingsRow), findsOneWidget);
+        // A switch saves at once, and the preview follows the saved value.
+        await prefs.set(UserPreferences.hideHomeMediaDescription, true);
+        await pumpPreview(tester, controller);
+        expect(overview, findsNothing);
+        expect(find.byType(RatingsRow), findsOneWidget);
 
-      await prefs.set(UserPreferences.hideHomeMediaDescription, false);
-      await pumpPreview(tester, controller);
-      expect(overview, findsOneWidget);
+        await prefs.set(UserPreferences.hideHomeMediaDescription, false);
+        await pumpPreview(tester, controller);
+        expect(overview, findsOneWidget);
 
-      // A value being tried stands in the same way.
-      controller.tryValue('pref_hide_home_media_description', true);
-      await pumpPreview(tester, controller);
-      expect(overview, findsNothing);
-      debugDefaultTargetPlatformOverride = null;
-    });
+        // A value being tried stands in the same way.
+        controller.tryValue('pref_hide_home_media_description', true);
+        await pumpPreview(tester, controller);
+        expect(overview, findsNothing);
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
 
     testWidgets('the navbar shows the user\'s own avatar', (tester) async {
       final users = _Users();
@@ -1921,17 +1926,18 @@ void main() {
         ..tryValue('pref_navbar_position', NavbarPosition.top);
 
       await pumpPreview(tester, controller);
-      expect(tester.widget<UserAvatarImage>(find.byType(UserAvatarImage)).url,
-          isNull);
+      expect(
+        tester.widget<UserAvatarImage>(find.byType(UserAvatarImage)).url,
+        isNull,
+      );
       // With no picture to show, the letter stands in.
       expect(find.text('M'), findsOneWidget);
 
       final client = _Client();
       final images = _Images();
       when(() => client.imageApi).thenReturn(images);
-      when(
-        () => images.getUserImageUrl('user'),
-      ).thenReturn('http://server/Users/user/Images/Primary');
+      when(() => images.getUserImageUrl('user'))
+          .thenReturn('http://server/Users/user/Images/Primary');
       GetIt.instance.registerSingleton<MediaServerClient>(client);
       controller.showScene(SettingsPreviewScene.home);
       await pumpPreview(tester, controller);
@@ -2528,9 +2534,8 @@ void main() {
           SettingsPreviewController(),
           Builder(
             builder: (context) => MediaQuery(
-              data: MediaQuery.of(
-                context,
-              ).copyWith(textScaler: TextScaler.linear(scale.scaleFactor)),
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.linear(scale.scaleFactor)),
               child: const SizedBox(
                 width: 960,
                 height: 600,
@@ -2790,9 +2795,8 @@ void main() {
         SettingsPreviewController(),
         Builder(
           builder: (context) => MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(textScaler: const TextScaler.linear(2)),
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(2)),
             child: const SizedBox(
               width: 960,
               height: 600,
@@ -3130,7 +3134,8 @@ void main() {
     }
 
     Finder line(String word) => find.byWidgetPredicate(
-      (widget) => widget is RichText && widget.text.toPlainText().contains(word),
+      (widget) =>
+          widget is RichText && widget.text.toPlainText().contains(word),
     );
 
     TextStyle lineStyle(WidgetTester tester, String word) =>
@@ -3275,7 +3280,10 @@ void main() {
         ..tryValue('playback_time_above_left', PlaybackTimeSlot.elapsed)
         ..tryValue('playback_time_above_right', PlaybackTimeSlot.none)
         ..tryValue('playback_time_below_left', PlaybackTimeSlot.none)
-        ..tryValue('playback_time_below_center', PlaybackTimeSlot.timeRemaining);
+        ..tryValue(
+          'playback_time_below_center',
+          PlaybackTimeSlot.timeRemaining,
+        );
       await pumpPlayer(tester, controller);
       expect(controller.scene, SettingsPreviewScene.player);
 
@@ -3320,7 +3328,10 @@ void main() {
             prefKey: 'subtitles_text_size',
           ),
         )
-        ..tryValue('playback_engine_preference', PlaybackEnginePreference.media3)
+        ..tryValue(
+          'playback_engine_preference',
+          PlaybackEnginePreference.media3,
+        )
         ..tryValue('subtitles_text_size', 32.0)
         ..tryValue('subtitles_text_color', 0xFFFFFF00)
         ..tryValue('subtitles_background_color', 0x80000000)
@@ -3398,7 +3409,10 @@ void main() {
       tester,
     ) async {
       final controller = SettingsPreviewController()
-        ..tryValue('playback_engine_preference', PlaybackEnginePreference.media3)
+        ..tryValue(
+          'playback_engine_preference',
+          PlaybackEnginePreference.media3,
+        )
         ..tryValue('subtitles_hdr_separate', true)
         ..tryValue('subtitles_hdr_text_size', 36.0)
         ..focus(
@@ -3442,7 +3456,10 @@ void main() {
       tester,
     ) async {
       final controller = SettingsPreviewController()
-        ..tryValue('playback_engine_preference', PlaybackEnginePreference.media3)
+        ..tryValue(
+          'playback_engine_preference',
+          PlaybackEnginePreference.media3,
+        )
         ..tryValue('pref_secondary_subtitles_enabled', true)
         ..tryValue('pref_secondary_subtitle_language', 'spa')
         ..tryValue('secondary_subtitle_size_adjustment', -25.0)
@@ -3460,7 +3477,8 @@ void main() {
       expect(secondary.fontSize, closeTo(primary.fontSize! * 0.75, 0.001));
       expect(secondary.color, const Color(0xFF00FFFF));
       double gap() =>
-          tester.getRect(line('hear')).top - tester.getRect(line('oíste')).bottom;
+          tester.getRect(line('hear')).top -
+          tester.getRect(line('oíste')).bottom;
       final close = gap();
       expect(close, greaterThan(0));
 
@@ -3512,7 +3530,9 @@ void main() {
             (tester.getRect(finder).top - tester.getRect(text).bottom) /
             (tester.getRect(text).width / tester.getSize(text).width);
         final height = tester
-            .getSize(find.ancestor(of: text, matching: find.byType(Stack)).first)
+            .getSize(
+              find.ancestor(of: text, matching: find.byType(Stack)).first,
+            )
             .height;
         final endsAt = find.byWidgetPredicate(
           (widget) => widget is PlaybackTimeRow && widget.bold,
@@ -3582,9 +3602,7 @@ void main() {
       debugDefaultTargetPlatformOverride = null;
     });
 
-    testWidgets('the line follows the stroke width and shadow', (
-      tester,
-    ) async {
+    testWidgets('the line follows the stroke width and shadow', (tester) async {
       final controller = SettingsPreviewController()
         ..focus(
           const SettingsPreviewEntry(
@@ -4212,7 +4230,10 @@ void main() {
 
     test('the chip waits on a video, music or book library', () {
       SetupPreviewData.libraries.value = [library('photos', 'homevideos')];
-      expect(settingsPreviewScenes, isNot(contains(SettingsPreviewScene.library)));
+      expect(
+        settingsPreviewScenes,
+        isNot(contains(SettingsPreviewScene.library)),
+      );
       SetupPreviewData.libraries.value = [library('books', 'books')];
       expect(settingsPreviewScenes.last, SettingsPreviewScene.library);
       SetupPreviewData.libraries.value = [library('music', 'music')];
@@ -4442,16 +4463,22 @@ void main() {
   testWidgets('the seasonal settings draw their effect over Home and pause '
       'the one behind Settings meanwhile', (tester) async {
     expect(
-      SettingsPreviewController.sceneForKey(UserPreferences.seasonalSurprise.key),
+      SettingsPreviewController.sceneForKey(
+        UserPreferences.seasonalSurprise.key,
+      ),
       SettingsPreviewScene.home,
     );
     expect(
-      SettingsPreviewController.sceneForKey(UserPreferences.seasonalDensity.key),
+      SettingsPreviewController.sceneForKey(
+        UserPreferences.seasonalDensity.key,
+      ),
       SettingsPreviewScene.home,
     );
     // The follower follows focus, which the preview doesn't have.
     expect(
-      SettingsPreviewController.sceneForKey(UserPreferences.seasonalFollower.key),
+      SettingsPreviewController.sceneForKey(
+        UserPreferences.seasonalFollower.key,
+      ),
       isNull,
     );
 
@@ -4472,7 +4499,10 @@ void main() {
           prefKey: UserPreferences.seasonalSurprise.key,
         ),
       )
-      ..tryValue(UserPreferences.seasonalSurprise.key, UserPreferences.seasonalSnow)
+      ..tryValue(
+        UserPreferences.seasonalSurprise.key,
+        UserPreferences.seasonalSnow,
+      )
       ..tryValue(
         UserPreferences.seasonalDensity.key,
         UserPreferences.seasonalDensityHeavy,
@@ -4505,7 +4535,10 @@ void main() {
 
     // Any other setting takes the effect away and lets Home's run again.
     controller.focus(
-      const SettingsPreviewEntry(title: 'Clock', prefKey: 'pref_clock_behavior'),
+      const SettingsPreviewEntry(
+        title: 'Clock',
+        prefKey: 'pref_clock_behavior',
+      ),
     );
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.byType(SeasonalEffectsHost), findsNothing);
@@ -5285,8 +5318,10 @@ void main() {
         ),
       ]);
       final key = homeRowsPreviewKey(_row(HomeSectionType.resume), 'imageType');
-      HomeRowsSettings trying(ImageType type) => prefs.homeRowsSettings
-          .withRow(_row(HomeSectionType.resume), HomeRowEntry(imageType: type));
+      HomeRowsSettings trying(ImageType type) => prefs.homeRowsSettings.withRow(
+        _row(HomeSectionType.resume),
+        HomeRowEntry(imageType: type),
+      );
       final controller = SettingsPreviewController()
         ..focus(SettingsPreviewEntry(title: 'Image Type', prefKey: key))
         ..tryValue(key, trying(ImageType.poster));
@@ -5303,7 +5338,9 @@ void main() {
       debugDefaultTargetPlatformOverride = null;
     });
 
-    testWidgets('TV previews a smaller network card before saving', (tester) async {
+    testWidgets('TV previews a smaller network card before saving', (
+      tester,
+    ) async {
       tv();
       final prefs = GetIt.instance<UserPreferences>();
       await prefs.setHomeRows(_modernRows);
@@ -5324,20 +5361,29 @@ void main() {
       serve(controller, (_) async => throw StateError('Home has every row'));
       await show(tester, controller);
       // A scrolling title may draw twice inside a single narrow card.
-      double networkWidth() => tester.widget<MediaCard>(find.byType(MediaCard)).width;
+      double networkWidth() =>
+          tester.widget<MediaCard>(find.byType(MediaCard)).width;
       final width = networkWidth();
-      controller.tryValue(key, prefs.homeRowsSettings.withRow(
-        section, const HomeRowEntry(tileSizePercent: 50),
-      ));
+      controller.tryValue(
+        key,
+        prefs.homeRowsSettings.withRow(
+          section,
+          const HomeRowEntry(tileSizePercent: 50),
+        ),
+      );
       await show(tester, controller);
       expect(networkWidth(), closeTo(width / 2, 0.001));
       expect(prefs.homeRowsSettings.entryFor(section).tileSizePercent, 100);
       controller.clearTry(key);
       await show(tester, controller);
       expect(networkWidth(), width);
-      controller.tryValue(key, prefs.homeRowsSettings.withRow(
-        section, const HomeRowEntry(type: HomeRowKind.compact),
-      ));
+      controller.tryValue(
+        key,
+        prefs.homeRowsSettings.withRow(
+          section,
+          const HomeRowEntry(type: HomeRowKind.compact),
+        ),
+      );
       await show(tester, controller);
       final logo = tester.widget<MediaCard>(find.byType(MediaCard));
       expect(logo.width, closeTo(width * 0.65, 0.001));
@@ -5386,7 +5432,10 @@ void main() {
           items: [item('Severance', 'Series')],
         ),
       ]);
-      final key = homeRowsPreviewKey(_row(HomeSectionType.latestMovies), 'type');
+      final key = homeRowsPreviewKey(
+        _row(HomeSectionType.latestMovies),
+        'type',
+      );
       final controller = SettingsPreviewController()
         ..focus(SettingsPreviewEntry(title: 'Row Type', prefKey: key))
         ..tryValue(

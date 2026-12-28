@@ -31,6 +31,10 @@ import '../../../../playback/subtitle_view_config.dart';
 import '../../../../preference/preference_constants.dart';
 import '../../../../preference/user_preferences.dart';
 import '../../../../util/device_performance.dart';
+import '../../../../util/clock_format.dart';
+import '../../../../util/date_format_util.dart';
+import '../../../../util/language_codes.dart';
+import '../../../theme/focus_foreground.dart';
 import '../../../../util/game_library.dart' show isGameLibrary;
 import '../../../../util/platform_detection.dart';
 import '../../../../util/playback_time_label.dart';
@@ -113,7 +117,8 @@ AggregatedLibrary? _firstLibrary(Set<String> types) => SetupPreviewData
     )
     .firstOrNull;
 
-AggregatedLibrary? get _videoLibrary => _firstLibrary(const {'movies', 'tvshows'});
+AggregatedLibrary? get _videoLibrary =>
+    _firstLibrary(const {'movies', 'tvshows'});
 
 AggregatedLibrary? get _musicLibrary => _firstLibrary(const {'music'});
 
@@ -170,29 +175,30 @@ Widget _libraryScene(String? focusedKey) => Builder(
             (video == null && music == null))) {
       final type = books.collectionType;
       return settingsNavbarPreviewOver(
-        _onCanvas(
+        _onCanvas(context, switch (previewValue(
           context,
-          switch (previewValue(context, UserPreferences.bookLibraryStyle)) {
-            BookLibraryStyle.classic => ClassicBookBrowseScreen(
-              libraryId: books.id,
-              collectionType: type,
-            ),
-            BookLibraryStyle.readingRoom => ReadingRoomBookScreen(
-              libraryId: books.id,
-              collectionType: type,
-            ),
-            BookLibraryStyle.bookstore => BookCategoryScreen(
-              libraryId: books.id,
-              kind: BookCategoryKind.titles,
-              collectionType: type,
-              root: true,
-            ),
-          },
-        ),
+          UserPreferences.bookLibraryStyle,
+        )) {
+          BookLibraryStyle.classic => ClassicBookBrowseScreen(
+            libraryId: books.id,
+            collectionType: type,
+          ),
+          BookLibraryStyle.readingRoom => ReadingRoomBookScreen(
+            libraryId: books.id,
+            collectionType: type,
+          ),
+          BookLibraryStyle.bookstore => BookCategoryScreen(
+            libraryId: books.id,
+            kind: BookCategoryKind.titles,
+            collectionType: type,
+            root: true,
+          ),
+        }),
       );
     }
     if (music != null &&
-        (focusedKey == UserPreferences.musicLibraryStyle.key || video == null)) {
+        (focusedKey == UserPreferences.musicLibraryStyle.key ||
+            video == null)) {
       final style = previewValue(context, UserPreferences.musicLibraryStyle);
       final screen = _onCanvas(context, switch (style) {
         MusicLibraryStyle.classic => MusicBrowseScreen(libraryId: music.id),
@@ -414,8 +420,8 @@ class _SettingsLivePreviewState extends State<SettingsLivePreview> {
             previewValue(context, UserPreferences.bottomNavbarStyle),
           ),
         ),
-        'seasonal_surprise' || 'seasonal_density' =>
-          const SettingsSeasonalPreview(),
+        'seasonal_surprise' ||
+        'seasonal_density' => const SettingsSeasonalPreview(),
         // Drawn on its own rather than over the media bar's items, so the
         // rows still show when the bar has nothing to give.
         final key? when RowOptionsGroup.forKey(key) != null =>
@@ -423,8 +429,9 @@ class _SettingsLivePreviewState extends State<SettingsLivePreview> {
             group: RowOptionsGroup.forKey(key)!,
             focusedKey: key,
           ),
-        final key? when drawsHomeRows(key) =>
-          PreviewRowOptionsHome(focusedKey: key),
+        final key? when drawsHomeRows(key) => PreviewRowOptionsHome(
+          focusedKey: key,
+        ),
         final key? when key.startsWith('pref_screensaver_') => Builder(
           builder: (context) =>
               previewValue(context, UserPreferences.screensaverEnabled)
@@ -440,9 +447,7 @@ class _SettingsLivePreviewState extends State<SettingsLivePreview> {
       SettingsPreviewScene.details => Builder(builder: detailPagePreview),
       SettingsPreviewScene.player => SettingsPlayerPreview(focusedKey: key),
       SettingsPreviewScene.search => const SettingsSearchPreview(),
-      SettingsPreviewScene.calendar => SettingsCalendarPreview(
-        focusedKey: key,
-      ),
+      SettingsPreviewScene.calendar => SettingsCalendarPreview(focusedKey: key),
       SettingsPreviewScene.library => _libraryScene(key),
     };
   }
@@ -492,6 +497,7 @@ class SettingsPreviewScenes extends StatelessWidget {
     Widget pills = MediaQuery.withClampedTextScaling(
       maxScaleFactor: DesktopUiScale.large.scaleFactor,
       child: SlidingPillTabs(
+        settingsStyle: true,
         key: ValueKey(MediaQuery.textScalerOf(context)),
         labels: [
           for (final scene in scenes) settingsPreviewSceneName(l10n, scene),
@@ -572,150 +578,202 @@ class SettingsPreviewInspector extends StatelessWidget {
     if (entry == null) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     final scene = SettingsPreviewController.sceneForKey(entry.prefKey);
-    final muted = AppColorScheme.onSurface.withValues(alpha: 0.6);
+    final ink = settingsInk(
+      AppColorScheme.surface,
+      preferred: AppColorScheme.onSurface,
+    );
+    final muted = settingsInk(
+      AppColorScheme.surface,
+      preferred: ink.withValues(alpha: .78),
+    );
     final key = entry.prefKey;
     final saved = entry.currentIndex?.call() ?? -1;
     final live = (key == null ? null : controller.tryingIndex(key)) ?? saved;
     final trying = key != null && controller.isTrying(key) && live != saved;
     final path = controller.focusedPath;
-    final detail = path == null ? entry.description : path.join(' › ');
-    // A Row Options setting whose rows are all off can't change Home, so the
-    // line says what it needs rather than that it shows.
     final blocked = rowOptionsBlockedReason(context, key);
+    final visual = entry.hasPreview;
+    final current =
+        entry.currentLabel?.call() ??
+        entry.options.elementAtOrNull(saved < 0 ? entry.options.length : saved);
+    final compact = visual || PlatformDetection.useMobileUi;
+    final body = TextStyle(
+      color: muted,
+      fontSize: compact ? 14 : 16,
+      height: 1.4,
+    );
+    final accent = settingsInk(
+      AppColorScheme.surface,
+      preferred: AppColorScheme.accent,
+    );
 
+    Widget value(String label, String text, IconData icon) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 18, color: accent),
+        const SizedBox(width: 8),
+        Flexible(
+          child: Wrap(
+            spacing: 8,
+            children: [
+              Text(label, style: body),
+              Text(
+                text,
+                style: body.copyWith(color: ink, fontWeight: FontWeight.w600),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+    final details = entry.description;
+    final isDefault = current != null && current == entry.defaultLabel;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        // A link opens a screen of its own settings, so it has no status to
-        // report.
-        if (key != null) ...[
-          Row(
-            children: [
-              Container(
-                width: 7,
-                height: 7,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: blocked != null
-                      ? Colors.amber
-                      : scene != null
-                      ? AppColorScheme.accent
-                      : muted,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  blocked ??
-                      (scene != null
-                          ? l10n.settingsPreviewShowsOn(
-                              settingsPreviewSceneName(l10n, scene),
-                            )
-                          : l10n.settingsPreviewNotShown),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: scene != null ? AppColorScheme.onSurface : muted,
-                  ),
-                ),
-              ),
-            ],
+        if (!compact) ...[
+          Icon(
+            entry.icon ?? (key == null ? Icons.info_outline : Icons.tune),
+            color: accent,
+            size: 32,
           ),
+          const SizedBox(height: 20),
+        ],
+        if (path != null && path.isNotEmpty) ...[
+          Text(path.join(' › '), style: body),
           const SizedBox(height: 8),
         ],
         Text(
           entry.title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            fontSize: 19,
+            fontSize: compact ? 19 : 26,
+            height: 1.2,
             fontWeight: FontWeight.w600,
-            color: AppColorScheme.onSurface,
+            color: ink,
           ),
         ),
-        if (detail != null && detail.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          Text(
-            detail,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 13.5, height: 1.4, color: muted),
+        if (blocked != null ||
+            (details != null &&
+                details.isNotEmpty &&
+                details != entry.title)) ...[
+          SizedBox(height: compact ? 5 : 12),
+          Text(blocked ?? details!, style: body),
+        ],
+        if (current != null || entry.defaultLabel != null || trying) ...[
+          SizedBox(height: compact ? 10 : 24),
+          Wrap(
+            spacing: 20,
+            runSpacing: 8,
+            children: [
+              if (current != null)
+                value(
+                  trying
+                      ? l10n.settingsPreviewSaved.toUpperCase()
+                      : l10n.settingsValue,
+                  isDefault &&
+                          !trying &&
+                          !current.toLowerCase().contains(
+                            l10n.defaultLabel.toLowerCase(),
+                          )
+                      ? '$current (${l10n.defaultLabel})'
+                      : current,
+                  Icons.check_circle_outline,
+                ),
+              if (trying && live >= 0 && live < entry.options.length)
+                value(
+                  l10n.settingsTrying,
+                  entry.options[live],
+                  Icons.visibility_outlined,
+                ),
+              if (entry.defaultLabel != null && (!isDefault || trying))
+                value(l10n.defaultLabel, entry.defaultLabel!, Icons.restore),
+            ],
           ),
         ],
-        if (entry.options.isNotEmpty && entry.options.length <= 8) ...[
+        if (key == UserPreferences.defaultAudioLanguage.key ||
+            key == UserPreferences.fallbackAudioLanguage.key) ...[
           const SizedBox(height: 12),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (var i = 0; i < entry.options.length; i++) ...[
-                  if (i > 0) const SizedBox(width: 6),
-                  _OptionChip(
-                    label: entry.options[i],
-                    live: i == live,
-                    savedTag: trying && i == saved
-                        ? l10n.settingsPreviewSaved
-                        : null,
-                  ),
-                ],
-              ],
-            ),
+          Builder(
+            builder: (context) {
+              final prefs = GetIt.instance<UserPreferences>();
+              final primary = key == UserPreferences.defaultAudioLanguage.key;
+              final code = prefs.get(
+                primary
+                    ? UserPreferences.fallbackAudioLanguage
+                    : UserPreferences.defaultAudioLanguage,
+              );
+              final label = switch (code) {
+                '' => l10n.none,
+                'auto' => l10n.autoServerDefault,
+                'originallanguage' => l10n.originalLanguageLabel,
+                _ => supportedLanguageOptions[code] ?? code,
+              };
+              return value(
+                primary
+                    ? l10n.fallbackAudioLanguage
+                    : l10n.defaultAudioLanguage,
+                label,
+                Icons.audiotrack,
+              );
+            },
           ),
         ],
-      ],
-    );
-  }
-}
-
-class _OptionChip extends StatelessWidget {
-  final String label;
-  final bool live;
-  final String? savedTag;
-
-  const _OptionChip({required this.label, required this.live, this.savedTag});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-      decoration: BoxDecoration(
-        color: live ? Colors.white : Colors.white.withValues(alpha: 0.06),
-        borderRadius: AppRadius.circular(999),
-        border: Border.all(
-          color: live
-              ? Colors.white
-              : savedTag != null
-              ? AppColorScheme.accent
-              : Colors.white.withValues(alpha: 0.14),
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w600,
-              color: live ? AppColors.black : AppColorScheme.onSurface,
-            ),
-          ),
-          if (savedTag != null) ...[
-            const SizedBox(width: 6),
-            Text(
-              savedTag!.toUpperCase(),
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-                color: AppColorScheme.onSurface.withValues(alpha: 0.7),
+        if (key == UserPreferences.clockBehavior.key ||
+            key == UserPreferences.use24HourClock.key) ...[
+          const SizedBox(height: 8),
+          value(
+            l10n.settingsExamples,
+            formatClockTime(
+              DateTime(2026, 12, 28, 18, 30),
+              use24Hour: GetIt.instance<UserPreferences>().get(
+                UserPreferences.use24HourClock,
               ),
             ),
-          ],
+            Icons.schedule,
+          ),
         ],
-      ),
+        if (key == UserPreferences.dateFormat.key) ...[
+          const SizedBox(height: 24),
+          Text(
+            l10n.settingsExamples,
+            style: body.copyWith(fontWeight: FontWeight.w600, color: ink),
+          ),
+          const SizedBox(height: 8),
+          for (final option in DateFormatSetting.values)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: value(
+                switch (option) {
+                  DateFormatSetting.system => l10n.dateFormatSystem,
+                  DateFormatSetting.monthDay => l10n.dateFormatMonthDay,
+                  DateFormatSetting.dayMonth => l10n.dateFormatDayMonth,
+                },
+                formatMediumDate(
+                  DateTime(2026, 12, 28),
+                  locale: l10n.localeName,
+                  setting: option,
+                ),
+                Icons.calendar_today_outlined,
+              ),
+            ),
+        ],
+        if (visual && scene != null && blocked == null) ...[
+          const SizedBox(height: 8),
+          Text(
+            l10n.settingsPreviewShowsOn(settingsPreviewSceneName(l10n, scene)),
+            style: body.copyWith(fontSize: 13),
+          ),
+        ],
+        if (!compact &&
+            PlatformDetection.isTV &&
+            path == null &&
+            key == null &&
+            entry.title != l10n.settingsSearchLabel) ...[
+          const SizedBox(height: 28),
+          Text(l10n.settingsRemoteHelp, style: body.copyWith(fontSize: 14)),
+        ],
+      ],
     );
   }
 }
@@ -894,7 +952,8 @@ class SettingsPlayerPreview extends StatelessWidget {
         !paused;
     final subtitles =
         !paused &&
-        previewValue(context, UserPreferences.subtitleMode) != SubtitleMode.none;
+        previewValue(context, UserPreferences.subtitleMode) !=
+            SubtitleMode.none;
     final position = switch (moment) {
       _PlayerMoment.intro =>
         skipSegment == null && introAction == MediaSegmentAction.skip
@@ -1172,8 +1231,7 @@ class _PlayerSubtitles extends StatelessWidget {
           );
     // Media3 drops the sample's italics along with the rest of a subtitle's
     // own styling when embedded styles are off.
-    final italic =
-        !media3 || read(UserPreferences.subtitlesUseEmbeddedStyles);
+    final italic = !media3 || read(UserPreferences.subtitlesUseEmbeddedStyles);
     final larger =
         ownSize &&
         media3 &&
@@ -1211,10 +1269,8 @@ class _PlayerSubtitles extends StatelessWidget {
     final secondaryColor = read(UserPreferences.secondarySubtitleTextColor);
     final secondaryGap =
         (mpv ? mpvSecondarySubtitleGap * height : 8) +
-        read(UserPreferences.secondarySubtitleOffsetPosition).clamp(
-              secondarySubtitleMinOffset,
-              secondarySubtitleMaxOffset,
-            ) *
+        read(UserPreferences.secondarySubtitleOffsetPosition)
+                .clamp(secondarySubtitleMinOffset, secondarySubtitleMaxOffset) *
             height;
     return Positioned(
       left: view.padding.left,
@@ -1233,9 +1289,8 @@ class _PlayerSubtitles extends StatelessWidget {
               read(UserPreferences.preferredSecondarySubtitleLanguage),
               fontSize *
                   (1 +
-                      read(
-                            UserPreferences.secondarySubtitleSizeAdjustment,
-                          ).clamp(-50.0, 50.0) /
+                      read(UserPreferences.secondarySubtitleSizeAdjustment)
+                              .clamp(-50.0, 50.0) /
                           100),
               secondaryColor == -1 ? style.textColor : secondaryColor,
             ),
@@ -1320,9 +1375,9 @@ class _PlayerControls extends StatelessWidget {
         AppSpacing.spaceXs +
         timeRow() +
         // The slider is as tall as its thumb's overlay.
-        osdSeekBarTheme(
-          thumbFocused: true,
-        ).overlayShape!.getPreferredSize(true, false).height +
+        osdSeekBarTheme(thumbFocused: true).overlayShape!
+            .getPreferredSize(true, false)
+            .height +
         (above ? AppSpacing.spaceXs + timeRow(bold: true) : 0);
   }
 
@@ -1336,27 +1391,30 @@ class _PlayerControls extends StatelessWidget {
     final landscape =
         MediaQuery.orientationOf(context) == Orientation.landscape;
 
-    Widget button(IconData icon, double size, double extent) =>
-        SizedBox.square(
-          dimension: extent,
-          child: Center(
-            child: AdaptiveIcon(icon, color: Colors.white, size: size),
-          ),
-        );
+    Widget button(IconData icon, double size, double extent) => SizedBox.square(
+      dimension: extent,
+      child: Center(
+        child: AdaptiveIcon(icon, color: Colors.white, size: size),
+      ),
+    );
 
     Widget transport(OsdTransportButton which, double size, double extent) =>
-        button(switch (which) {
-          OsdTransportButton.previous => Icons.skip_previous_rounded,
-          OsdTransportButton.seekBack => seekBackIcon(
-            previewValue(context, UserPreferences.skipBackLength),
-          ),
-          OsdTransportButton.playPause =>
-            playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-          OsdTransportButton.seekForward => seekForwardIcon(
-            previewValue(context, UserPreferences.skipForwardLength),
-          ),
-          OsdTransportButton.next => Icons.skip_next_rounded,
-        }, size, extent);
+        button(
+          switch (which) {
+            OsdTransportButton.previous => Icons.skip_previous_rounded,
+            OsdTransportButton.seekBack => seekBackIcon(
+              previewValue(context, UserPreferences.skipBackLength),
+            ),
+            OsdTransportButton.playPause =>
+              playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+            OsdTransportButton.seekForward => seekForwardIcon(
+              previewValue(context, UserPreferences.skipForwardLength),
+            ),
+            OsdTransportButton.next => Icons.skip_next_rounded,
+          },
+          size,
+          extent,
+        );
 
     final rowSize = osdRowButtonSize(landscape: landscape);
     final iconSize = rowSize.icon * scale;
@@ -1837,8 +1895,7 @@ class _PlayerLoadingPreview extends StatelessWidget {
           ? BouncingPositionWrapper(
               speed: speed,
               safePadding: const EdgeInsets.all(40.0),
-              builder: (context, movingLeft) =>
-                  overlay(movingLeft: movingLeft),
+              builder: (context, movingLeft) => overlay(movingLeft: movingLeft),
             )
           : Align(
               alignment: position.alignment,

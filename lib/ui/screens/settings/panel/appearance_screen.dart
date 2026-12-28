@@ -48,51 +48,32 @@ class _AppearanceScreenState extends State<_AppearanceScreen> {
           builder: (context, _) => ListView(
             padding: EdgeInsets.only(bottom: bottomPad),
             children: [
-              _SectionHeader(l10n.navigation),
+              _SectionHeader(l10n.theme),
               adaptiveListSection(
                 children: [
                   _TvSettingsListTile(
                     autofocus: true,
-                    leading: const Icon(Icons.view_sidebar),
-                    title: Text(l10n.navigationBar),
-                    subtitle: Text(l10n.navbarStyleToolbarAppearance),
+                    leading: const Icon(Icons.palette_outlined),
+                    title: Text(l10n.settingsAppearanceTheme),
+                    subtitle: Text(l10n.settingsAppearanceThemeSubtitle),
                     onTap: () => context.pushSettingsScreen(
-                      const _NavigationCategoryScreen(),
-                    ),
-                  ),
-                  if (GamepadNavigationScope.isConfigurable)
-                    SwitchPreferenceTile(
-                      preference: UserPreferences.gamepadNavigationEnabled,
-                      title: l10n.gamepadNavigation,
-                      subtitle: l10n.gamepadNavigationDescription,
-                      icon: Icons.sports_esports_outlined,
-                    ),
-                ],
-              ),
-              _SectionHeader(l10n.layout),
-              adaptiveListSection(
-                children: [
-                  _TvSettingsListTile(
-                    leading: const Icon(Icons.video_library),
-                    title: Text(l10n.libraries),
-                    subtitle: Text(l10n.settingsLibrariesEntrySubtitle),
-                    onTap: () => context.pushSettingsScreen(
-                      const _LibrariesCategoryScreen(),
+                      const AppearanceThemeScreen(),
                     ),
                   ),
                   _TvSettingsListTile(
-                    leading: const Icon(Icons.article_outlined),
-                    title: Text(l10n.detailsPage),
-                    subtitle: Text(l10n.settingsDetailsPageSubtitle),
-                    onTap: () => context.pushSettingsScreen(
-                      const _DetailsScreenSettingsScreen(),
-                    ),
+                    leading: const Icon(Icons.storefront_outlined),
+                    title: Text(l10n.themeStore),
+                    subtitle: Text(l10n.themeStoreSubtitle),
+                    onTap: () =>
+                        context.pushSettingsScreen(const ThemeStoreScreen()),
                   ),
-                ],
-              ),
-              _SectionHeader(l10n.theme),
-              adaptiveListSection(
-                children: [
+                  _TvSettingsListTile(
+                    leading: const Icon(Icons.download_outlined),
+                    title: Text(l10n.savedThemesTitle),
+                    subtitle: Text(l10n.savedThemesManageSubtitle),
+                    onTap: () =>
+                        context.pushSettingsScreen(const SavedThemesScreen()),
+                  ),
                   EnumPreferenceTile<InterfaceStyle>(
                     preference: UserPreferences.interfaceStyle,
                     title: l10n.interfaceStyle,
@@ -105,14 +86,6 @@ class _AppearanceScreenState extends State<_AppearanceScreen> {
                     },
                   ),
                   if (AppIconService.isAvailable) const _AppIconPickerTile(),
-                  _TvSettingsListTile(
-                    leading: const Icon(Icons.palette_outlined),
-                    title: Text(l10n.settingsAppearanceTheme),
-                    subtitle: Text(l10n.settingsAppearanceThemeSubtitle),
-                    onTap: () => context.pushSettingsScreen(
-                      const AppearanceThemeScreen(),
-                    ),
-                  ),
                   if (AppColorScheme.isGlass ||
                       AppColorScheme.navSurface == ThemeNavSurface.glass)
                     EnumPreferenceTile<GlassQualityMode>(
@@ -134,20 +107,6 @@ class _AppearanceScreenState extends State<_AppearanceScreen> {
                         ? l10n.focusColorThemeDefault
                         : _formatCamelCaseLabel(v.name),
                   ),
-                  _TvSettingsListTile(
-                    leading: const Icon(Icons.storefront_outlined),
-                    title: Text(l10n.themeStore),
-                    subtitle: Text(l10n.themeStoreSubtitle),
-                    onTap: () =>
-                        context.pushSettingsScreen(const ThemeStoreScreen()),
-                  ),
-                  _TvSettingsListTile(
-                    leading: const Icon(Icons.download_outlined),
-                    title: Text(l10n.savedThemesTitle),
-                    subtitle: Text(l10n.savedThemesManageSubtitle),
-                    onTap: () =>
-                        context.pushSettingsScreen(const SavedThemesScreen()),
-                  ),
                   if (_showThemeEditorEntry)
                     _TvSettingsListTile(
                       leading: const Icon(Icons.brush),
@@ -155,6 +114,40 @@ class _AppearanceScreenState extends State<_AppearanceScreen> {
                       subtitle: Text(l10n.themeEditorSubtitle),
                       onTap: () => unawaited(_openThemeEditor(context)),
                     ),
+                ],
+              ),
+              _SectionHeader(l10n.navigation),
+              adaptiveListSection(
+                children: [
+                  _TvSettingsListTile(
+                    leading: const Icon(Icons.view_sidebar),
+                    title: Text(l10n.navigationBar),
+                    subtitle: Text(l10n.navbarStyleToolbarAppearance),
+                    onTap: () => context.pushSettingsScreen(
+                      const _NavigationCategoryScreen(),
+                    ),
+                  ),
+                ],
+              ),
+              _SectionHeader(l10n.layout),
+              adaptiveListSection(
+                children: [
+                  _TvSettingsListTile(
+                    leading: const Icon(Icons.video_library),
+                    title: Text(l10n.libraries),
+                    subtitle: Text(l10n.settingsLibrariesEntrySubtitle),
+                    onTap: () => context.pushSettingsScreen(
+                      const _LibrariesCategoryScreen(),
+                    ),
+                  ),
+                  _TvSettingsListTile(
+                    leading: const Icon(Icons.article_outlined),
+                    title: Text(l10n.detailsPage),
+                    subtitle: Text(l10n.settingsDetailsPageSubtitle),
+                    onTap: () => context.pushSettingsScreen(
+                      const _DetailsScreenSettingsScreen(),
+                    ),
+                  ),
                 ],
               ),
               _SectionHeader(l10n.display),

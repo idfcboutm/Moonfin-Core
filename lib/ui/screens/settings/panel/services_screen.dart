@@ -64,8 +64,8 @@ class _ServicesScreenState extends State<_ServicesScreen> {
     );
     final seerrShown = seerrOnAnySignedInServer();
     final calendarShown = GetIt.instance<PluginSyncService>().calendarAvailable;
-    final notificationsShown = GetIt.instance<PluginSyncService>()
-        .notificationsOffered;
+    final notificationsShown =
+        GetIt.instance<PluginSyncService>().notificationsOffered;
     return ListView(
       children: [
         adaptiveListSection(
@@ -79,11 +79,41 @@ class _ServicesScreenState extends State<_ServicesScreen> {
                   'assets/icons/seerr.png',
                   width: 24,
                   height: 24,
+                  frameBuilder: (_, child, frame, _) => frame == null
+                      ? SeerrIcon(color: AppColorScheme.onSurface)
+                      : child,
+                  errorBuilder: (_, _, _) =>
+                      SeerrIcon(color: AppColorScheme.onSurface),
                 ),
                 title: Text(seerrLabel),
-                subtitle: Text(l10n.mediaRequestIntegration),
+                subtitle: Text(
+                  GetIt.instance<PluginSyncService>().seerrAvailable
+                      ? l10n.settingsStatusAvailable
+                      : l10n.settingsStatusUnavailable,
+                ),
+                help: seerrBrand(l10n.settingsSeerrHelp),
                 onTap: () =>
                     context.pushSettingsScreen(const SeerrConfigScreen()),
+              ),
+            if (seerrShown && GetIt.instance.isRegistered<SessionRepository>())
+              ValueListenableBuilder<TasterrStatus>(
+                valueListenable:
+                    GetIt.instance<SessionRepository>().tasterr.status,
+                builder: (_, status, _) => status == TasterrStatus.inactive
+                    ? const SizedBox.shrink()
+                    : _TvSettingsListTile(
+                        leading: Icon(
+                          status == TasterrStatus.connected
+                              ? Icons.check_circle_outline
+                              : Icons.link,
+                        ),
+                        title: const Text('Tasterr'),
+                        subtitle: Text(tasterrStatusLabel(l10n, status)),
+                        help: l10n.settingsTasterrHelp,
+                        onTap: () => context.pushSettingsScreen(
+                          const SeerrConfigScreen(),
+                        ),
+                      ),
               ),
             if (calendarShown)
               _TvSettingsListTile(
@@ -91,9 +121,8 @@ class _ServicesScreenState extends State<_ServicesScreen> {
                 leading: const Icon(Icons.calendar_month),
                 title: Text(l10n.calendar),
                 subtitle: Text(l10n.calendarSettingsSubtitle),
-                onTap: () => context.pushSettingsScreen(
-                  const _CalendarSettingsScreen(),
-                ),
+                onTap: () =>
+                    context.pushSettingsScreen(const _CalendarSettingsScreen()),
               ),
             if (achievements.available)
               _TvSettingsListTile(
@@ -104,9 +133,8 @@ class _ServicesScreenState extends State<_ServicesScreen> {
                 ),
                 title: Text(l10n.achievementBadges),
                 subtitle: Text(l10n.achievementBadgesSubtitle),
-                onTap: () => context.pushSettingsScreen(
-                  const AchievementsScreen(),
-                ),
+                onTap: () =>
+                    context.pushSettingsScreen(const AchievementsScreen()),
               ),
             if (notificationsShown)
               _TvSettingsListTile(

@@ -19,6 +19,7 @@ import '../../../preference/user_preferences.dart';
 import '../../../util/focus/scroll_utils.dart';
 import '../../../util/focus/dpad_keys.dart';
 import '../../../util/platform_detection.dart';
+
 import 'package:moonfin_design/moonfin_design.dart';
 
 import '../../util/home_row_title_localizer.dart';
@@ -30,8 +31,11 @@ import '../../widgets/settings/settings_preview_scope.dart';
 import 'notification_settings_screen.dart';
 import 'settings_app_bar.dart';
 
-typedef _SeerrSignInAction =
-    Future<String?> Function(String username, String password, String authType);
+typedef _SeerrSignInAction = Future<String?> Function(
+  String username,
+  String password,
+  String authType,
+);
 typedef _SeerrAction = Future<String?> Function();
 
 class SeerrConfigScreen extends StatefulWidget {
@@ -61,7 +65,8 @@ class _SeerrConfigScreenState extends State<SeerrConfigScreen> {
     _syncService = GetIt.instance<PluginSyncService>();
     _seerrPrefs = GetIt.instance<SeerrPreferences>();
     _userPreferences = GetIt.instance<UserPreferences>();
-    _rows = List.of(_seerrPrefs.rowsConfig)..sort((a, b) => a.order.compareTo(b.order));
+    _rows = List.of(_seerrPrefs.rowsConfig)
+      ..sort((a, b) => a.order.compareTo(b.order));
     _rebuildFocusNodes();
     _syncService.addListener(_onSyncStateChanged);
     _loadSeerrStatus(showLoading: true);
@@ -114,7 +119,8 @@ class _SeerrConfigScreenState extends State<SeerrConfigScreen> {
   void _onSyncStateChanged() {
     if (!mounted) return;
     setState(() {
-      _rows = List.of(_seerrPrefs.rowsConfig)..sort((a, b) => a.order.compareTo(b.order));
+      _rows = List.of(_seerrPrefs.rowsConfig)
+        ..sort((a, b) => a.order.compareTo(b.order));
       _rebuildFocusNodes();
     });
     _loadSeerrStatus();
@@ -363,19 +369,16 @@ class _SeerrConfigScreenState extends State<SeerrConfigScreen> {
           ValueListenableBuilder<TasterrStatus>(
             valueListenable: GetIt.instance<SessionRepository>().tasterr.status,
             builder: (_, status, _) {
-              if (status == TasterrStatus.inactive) return const SizedBox.shrink();
+              if (status == TasterrStatus.inactive)
+                return const SizedBox.shrink();
               return ListTile(
-                leading: Icon(status == TasterrStatus.connected
-                    ? Icons.check_circle_outline
-                    : Icons.link),
+                leading: Icon(
+                  status == TasterrStatus.connected
+                      ? Icons.check_circle_outline
+                      : Icons.link,
+                ),
                 title: const Text('Tasterr'),
-                subtitle: Text(switch (status) {
-                  TasterrStatus.connected => l10n.pluginConnected,
-                  TasterrStatus.connecting => l10n.connectingToServerEllipsis,
-                  TasterrStatus.unavailable =>
-                    '${l10n.loginFailed} (${GetIt.instance<SessionRepository>().tasterr.failure})',
-                  _ => l10n.loginFailed,
-                }),
+                subtitle: Text(tasterrStatusLabel(l10n, status)),
               );
             },
           ),
@@ -396,7 +399,17 @@ class _SeerrConfigScreenState extends State<SeerrConfigScreen> {
           ),
         if (showSeerrSettings)
           SettingsPreviewReporter(
-            describe: () => SettingsPreviewEntry(title: seerrBrand(l10n.seerr)),
+            describe: () => SettingsPreviewEntry(
+              title: seerrBrand(l10n.seerr),
+              description: seerrBrand(l10n.settingsSeerrHelp),
+              currentLabel: () => _statusLoading
+                  ? l10n.connectingToServerEllipsis
+                  : _seerrStatus?.authenticated == true
+                  ? l10n.pluginConnected
+                  : _seerrStatus == null || !_seerrStatus!.enabled
+                  ? l10n.settingsStatusUnavailable
+                  : l10n.signIn,
+            ),
             child: _SeerrLoginCard(
               status: _seerrStatus,
               statusLoading: _statusLoading,
@@ -1341,10 +1354,13 @@ class _SeerrLoginCardState extends State<_SeerrLoginCard> {
                         children: [
                           Text(
                             seerrBrand(l10n.seerrAccountType),
-                            style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                              color: colorScheme.onSurface.withValues(alpha: 0.82),
-                              fontWeight: FontWeight.w600,
-                            ),
+                            style: Theme.of(context).textTheme.labelLarge
+                                ?.copyWith(
+                                  color: colorScheme.onSurface.withValues(
+                                    alpha: 0.82,
+                                  ),
+                                  fontWeight: FontWeight.w600,
+                                ),
                           ),
                           const SizedBox(height: 8),
                           Row(
@@ -1770,7 +1786,9 @@ class _SeerrReorderableTileState extends State<_SeerrReorderableTile> {
             child: ListTile(
               onTap: () => widget.onToggle(!widget.enabled),
               leading: Icon(
-                widget.enabled ? Icons.check_box : Icons.check_box_outline_blank,
+                widget.enabled
+                    ? Icons.check_box
+                    : Icons.check_box_outline_blank,
                 color: widget.enabled
                     ? (_focused ? AppColors.black : colorScheme.primary)
                     : iconColor,
@@ -1795,3 +1813,11 @@ class _SeerrReorderableTileState extends State<_SeerrReorderableTile> {
     );
   }
 }
+
+String tasterrStatusLabel(AppLocalizations l, TasterrStatus status) =>
+    switch (status) {
+      TasterrStatus.connected => l.pluginConnected,
+      TasterrStatus.connecting => l.connectingToServerEllipsis,
+      TasterrStatus.unavailable => l.settingsStatusUnavailable,
+      TasterrStatus.inactive => l.disabled,
+    };

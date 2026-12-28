@@ -302,9 +302,10 @@ class _SubtitleCustomizationScreenState
             ),
             ListenableBuilder(
               listenable: GetIt.instance<UserPreferences>(),
-              builder: (context, _) => GetIt.instance<UserPreferences>().get(
-                UserPreferences.subtitlesHdrSeparate,
-              )
+              builder: (context, _) =>
+                  GetIt.instance<UserPreferences>().get(
+                    UserPreferences.subtitlesHdrSeparate,
+                  )
                   ? Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -427,7 +428,7 @@ class _SubtitleCustomizationScreenState
             curve: Curves.easeOut,
             decoration: BoxDecoration(
               color: activeFocusStyling
-                  ? AppColorScheme.onSurface
+                  ? AppColorScheme.buttonFocused
                   : colorScheme.surfaceContainerLow,
               borderRadius: AppRadius.circular(12),
               border: Border.fromBorderSide(
@@ -442,10 +443,10 @@ class _SubtitleCustomizationScreenState
             ),
             child: ListTileTheme.merge(
               textColor: activeFocusStyling
-                  ? AppColors.black.withValues(alpha: 0.87)
+                  ? settingsFocusInk
                   : AppColorScheme.onSurface,
               iconColor: activeFocusStyling
-                  ? AppColors.black.withValues(alpha: 0.54)
+                  ? settingsFocusInk.withValues(alpha: .78)
                   : AppColorScheme.onSurface.withValues(alpha: 0.7),
               child: ListTile(
                 focusColor: Colors.transparent,
@@ -492,7 +493,19 @@ class _SubtitleCustomizationScreenState
       ),
     );
     return SettingsPreviewReporter(
-      describe: () => SettingsPreviewEntry(prefKey: previewKey, title: label),
+      describe: () => SettingsPreviewEntry(
+        prefKey: previewKey,
+        title: label,
+        currentLabel: () => labelBuilder(binding.value),
+        defaultLabel: previewKey == UserPreferences.subtitlesTextSize.key
+            ? labelBuilder(UserPreferences.subtitlesTextSize.defaultValue)
+            : null,
+        description:
+            previewKey == UserPreferences.subtitlesTextSize.key ||
+                previewKey == UserPreferences.subtitlesHdrTextSize.key
+            ? AppLocalizations.of(context).settingsSubtitleSizeHelp
+            : null,
+      ),
       child: tile,
     );
   }

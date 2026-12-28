@@ -23,6 +23,11 @@ AppBar? buildSettingsAppBar(
   }
   return AppBar(
     title: title,
+    titleTextStyle: Theme.of(context).textTheme.titleLarge?.copyWith(
+      fontSize: PlatformDetection.isTV ? 26 : 20,
+      fontWeight: FontWeight.w600,
+    ),
+    leadingWidth: PlatformDetection.isTV ? 0 : null,
     actions: actions,
     automaticallyImplyLeading: !PlatformDetection.isTV,
     leading: PlatformDetection.isTV ? const SizedBox.shrink() : leading,

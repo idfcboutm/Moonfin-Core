@@ -15,15 +15,6 @@ class _AboutCategoryScreen extends StatelessWidget {
           Center(
             child: Image.asset('assets/images/logo_and_text.png', height: 72),
           ),
-          const SizedBox(height: 8),
-          Center(
-            child: Text(
-              l10n.versionValue(appVersion),
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-          ),
-          const SizedBox(height: 16),
-          const Divider(),
           _SectionHeader(l10n.settingsAppInfo),
           adaptiveListSection(
             children: [
@@ -41,6 +32,7 @@ class _AboutCategoryScreen extends StatelessWidget {
                 leading: const Icon(Icons.code),
                 title: Text(l10n.sourceCode),
                 subtitle: Text(l10n.sourceCodeUrl),
+                trailing: const Icon(Icons.open_in_new),
                 onTap: () => showQrOrLaunch(
                   context,
                   url: 'https://github.com/Moonfin-Client/Moonfin-Core',
@@ -51,6 +43,7 @@ class _AboutCategoryScreen extends StatelessWidget {
                 leading: const Icon(Icons.bug_report),
                 title: Text(l10n.settingsReportAnIssue),
                 subtitle: Text(l10n.settingsReportAnIssueSubtitle),
+                trailing: const Icon(Icons.open_in_new),
                 onTap: () => showQrOrLaunch(
                   context,
                   url: 'https://github.com/Moonfin-Client/Moonfin-Core/issues',
@@ -88,6 +81,7 @@ class _AboutCategoryScreen extends StatelessWidget {
                 leading: const Icon(Icons.forum),
                 title: Text(l10n.settingsJoinDiscord),
                 subtitle: Text(l10n.settingsJoinDiscordSubtitle),
+                trailing: const Icon(Icons.open_in_new),
                 onTap: () => showQrOrLaunch(
                   context,
                   url: 'https://discord.gg/moonfin',
@@ -109,6 +103,7 @@ class _AboutCategoryScreen extends StatelessWidget {
                 leading: const Icon(Icons.description),
                 title: Text(l10n.settingsLicenses),
                 subtitle: Text(l10n.settingsOpenSourceLicenseNotices),
+                trailing: const Icon(Icons.open_in_new),
                 onTap: () => showQrOrLaunch(
                   context,
                   url: 'https://github.com/Moonfin-Client/Moonfin-Core/blob/main/LICENSE',
@@ -119,6 +114,7 @@ class _AboutCategoryScreen extends StatelessWidget {
                 leading: const Icon(Icons.privacy_tip),
                 title: Text(l10n.settingsPrivacyPolicy),
                 subtitle: Text(l10n.settingsPrivacyPolicySubtitle),
+                trailing: const Icon(Icons.open_in_new),
                 onTap: () => showQrOrLaunch(
                   context,
                   url: 'https://moonfin.io/privacy',
@@ -162,6 +158,7 @@ class _CheckForUpdatesTileState extends State<_CheckForUpdatesTile> {
             )
           : const Icon(Icons.system_update_alt),
       title: Text(l10n.settingsCheckForUpdates),
+      trailing: const Icon(Icons.refresh),
       subtitle: Text(l10n.settingsCheckForUpdatesSubtitle),
       onTap: _checking ? null : _check,
     );

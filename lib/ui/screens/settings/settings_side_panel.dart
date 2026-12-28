@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:async';
 import 'dart:convert';
 
@@ -40,6 +41,7 @@ import '../../../playback/display_hdr_probe.dart';
 import '../../../util/focus/dpad_keys.dart';
 import '../../../util/focus/gamepad/gamepad_navigation_scope.dart';
 import '../../../util/language_codes.dart';
+import '../../widgets/seerr_icons.dart';
 import '../../../util/live_tv_library.dart';
 import '../../../util/locale_names.dart';
 import '../../../util/original_title.dart';
@@ -65,6 +67,7 @@ import '../../../auth/repositories/server_repository.dart';
 import '../../../data/services/client_certificate_service.dart';
 import '../../../util/server_url.dart';
 import '../../../auth/repositories/session_repository.dart';
+import '../../../auth/services/tasterr_session.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../util/error_message.dart';
 import '../../../playback/audio_capability_profile.dart';
@@ -146,6 +149,7 @@ import '../../../watch_party/silo_watch_party_manager.dart';
 
 part 'panel/settings_panel_infra.dart';
 part 'panel/settings_search_field.dart';
+part 'panel/search_landing.dart';
 part 'panel/settings_search_index.dart';
 part 'panel/account_screen.dart';
 part 'panel/general_screen.dart';
@@ -248,11 +252,6 @@ Future<void> _openThemeEditor(BuildContext context) async {
 /// at. Past Large their descenders get cut off.
 final _pillMaxTextScale = DesktopUiScale.large.scaleFactor;
 
-/// The inspector's height at the default scale, split into the share its text
-/// takes, which grows with the user's scale, and its padding and gaps.
-const _inspectorTextHeight = 90.0;
-const _inspectorFixedHeight = 90.0;
-
 const _pageRest = Duration(milliseconds: 150);
 
 /// One pill segment of Settings and the page it opens in the list column.
@@ -264,12 +263,14 @@ class _SettingsCategory {
   /// Off for a category whose settings never change the live preview, so the
   /// phone gives that room to the list.
   final bool preview;
+  final IconData icon;
 
   const _SettingsCategory(
     this.title,
     this.subtitle,
     this.screen, {
     this.preview = true,
+    this.icon = Icons.info_outline,
   });
 }
 
@@ -526,8 +527,9 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
     // is up so it cannot pull key events away from the keyboard grid.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      if (_query.isEmpty || CustomTVTextField.isKeyboardVisibleNotifier.value)
+      if (_query.isEmpty || CustomTVTextField.isKeyboardVisibleNotifier.value) {
         return;
+      }
       final primary = FocusManager.instance.primaryFocus;
       if (primary == null || primary.context == null) {
         _searchFieldFocus.requestFocus();
@@ -601,6 +603,10 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
     if (up) {
       _focusCurrentTab();
     } else {
+      if (!(_preview.focused?.hasPreview ?? false) ||
+          _scenesFocus.context == null) {
+        return KeyEventResult.handled;
+      }
       _scenesReturnFocus = primary;
       _scenesFocus.requestFocus();
     }
@@ -689,6 +695,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
       SettingsPreviewEntry(
         title: category.title,
         description: category.subtitle,
+        icon: category.icon,
       ),
     );
   }
@@ -753,33 +760,39 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
         l10n.account,
         l10n.settingsAccountSubtitle,
         () => const _AccountScreen(),
+        icon: Icons.person_outline,
         preview: false,
       ),
       _SettingsCategory(
         l10n.general,
         l10n.settingsGeneralSubtitle,
         () => const _GeneralScreen(),
+        icon: Icons.settings_outlined,
       ),
       _SettingsCategory(
         l10n.appearance,
         l10n.settingsAppearanceSubtitle,
         () => const _AppearanceScreen(),
+        icon: Icons.palette_outlined,
       ),
       _SettingsCategory(
         l10n.homeScreen,
         l10n.settingsHomeScreenSubtitle,
         () => const _HomeScreenCategoryScreen(),
+        icon: Icons.home_outlined,
       ),
       _SettingsCategory(
         l10n.playback,
         l10n.settingsPlaybackSubtitle,
         () => const _PlaybackCategoryScreen(),
+        icon: Icons.play_circle_outline,
       ),
       if (PlatformDetection.offersOfflineDownloads)
         _SettingsCategory(
           l10n.storage,
           l10n.settingsStorageSubtitle,
           () => const DownloadSettingsScreen(),
+          icon: Icons.storage,
           preview: false,
         ),
       if (_integrationsOffered)
@@ -787,12 +800,14 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
           l10n.integrations,
           seerrBrand(l10n.settingsServicesSubtitle),
           () => const _ServicesScreen(),
+          icon: Icons.extension_outlined,
           preview: false,
         ),
       _SettingsCategory(
         l10n.settingsSystemTitle,
         l10n.settingsAboutSubtitle,
         () => const _AboutCategoryScreen(),
+        icon: Icons.info_outline,
         preview: false,
       ),
     ];
@@ -840,6 +855,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
     final pill = MediaQuery.withClampedTextScaling(
       maxScaleFactor: _pillMaxTextScale,
       child: SlidingPillTabs(
+        settingsStyle: true,
         key: ValueKey(MediaQuery.textScalerOf(context)),
         labels: [for (final category in _categories) category.title],
         selectedIndex: _searchTab ? -1 : _categoryIndex,
@@ -939,6 +955,8 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
     Widget search,
     Widget list,
   ) {
+    final width = MediaQuery.sizeOf(context).width;
+    final scaledWidth = width / MediaQuery.textScalerOf(context).scale(1);
     final topBar = Focus(
       canRequestFocus: false,
       skipTraversal: true,
@@ -959,19 +977,20 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
               ),
               const SizedBox(width: 8),
             ],
-            Text(
-              l10n.settings,
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.w600,
-                color: AppColorScheme.onSurface,
+            if (scaledWidth >= 1100)
+              Text(
+                l10n.settings,
+                style: TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.w600,
+                  color: AppColorScheme.onSurface,
+                ),
               ),
-            ),
-            const SizedBox(width: 24),
+            if (scaledWidth >= 1100) const SizedBox(width: 16),
             Expanded(child: Center(child: pill)),
             const SizedBox(width: 16),
             SizedBox(
-              width: 230,
+              width: width < 900 ? 164 : 202,
               child: _tv
                   ? Focus(
                       canRequestFocus: false,
@@ -991,18 +1010,18 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
       color: AppColorScheme.background.withValues(alpha: 1),
       child: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(32, 20, 32, 24),
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               topBar,
-              const SizedBox(height: 18),
+              const SizedBox(height: 12),
               Expanded(
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     SizedBox(
-                      width: 440,
+                      width: (width * .42).clamp(320.0, 600.0),
                       child: ClipRRect(
                         borderRadius: AppRadius.circular(20),
                         child: ColoredBox(
@@ -1011,7 +1030,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
                         ),
                       ),
                     ),
-                    const SizedBox(width: 24),
+                    const SizedBox(width: 20),
                     Expanded(
                       // A frame after the list, so opening Settings doesn't
                       // wait on both.
@@ -1043,42 +1062,53 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
         return true;
       },
     );
-    Widget inspector({double? height, ScrollPhysics? physics}) => Container(
-      height: height,
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-      decoration: BoxDecoration(
-        color: AppColorScheme.surface,
-        borderRadius: AppRadius.circular(18),
-      ),
-      child: SingleChildScrollView(
-        physics: physics,
-        child: const SettingsPreviewInspector(),
-      ),
-    );
-    if (sideBySide) {
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(flex: 3, child: preview),
-          const SizedBox(width: 16),
-          Expanded(flex: 2, child: inspector()),
-        ],
-      );
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(child: preview),
-        const SizedBox(height: 16),
-        // A fixed height, so the preview above doesn't resize as
-        // descriptions get longer or shorter.
-        inspector(
-          height:
-              _inspectorFixedHeight +
-              MediaQuery.textScalerOf(context).scale(_inspectorTextHeight),
-          physics: const NeverScrollableScrollPhysics(),
-        ),
-      ],
+    return ListenableBuilder(
+      listenable: _preview.focusedListenable,
+      child: preview,
+      builder: (context, preview) {
+        final entry = _preview.focused;
+        final visual = entry?.hasPreview ?? false;
+        final inspector = Container(
+          padding: EdgeInsets.all(visual ? 16 : 28),
+          decoration: BoxDecoration(
+            color: AppColorScheme.surface,
+            borderRadius: AppRadius.circular(16),
+          ),
+          child: SingleChildScrollView(
+            key: ValueKey(entry?.title),
+            primary: false,
+            child: const SettingsPreviewInspector(),
+          ),
+        );
+        if (!visual) return inspector;
+        if (sideBySide) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(flex: 3, child: preview!),
+              const SizedBox(width: 16),
+              Expanded(flex: 2, child: inspector),
+            ],
+          );
+        }
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: preview!),
+                const SizedBox(height: 12),
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: constraints.maxHeight * .45,
+                  ),
+                  child: inspector,
+                ),
+              ],
+            );
+          },
+        );
+      },
     );
   }
 
@@ -1109,7 +1139,27 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
       if (_categories.length > 1)
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: pill,
+          child: Row(
+            children: [
+              Expanded(child: pill),
+              PopupMenuButton<int>(
+                tooltip: l10n.settings,
+                icon: const Icon(Icons.expand_more),
+                onSelected: (index) {
+                  if (searching) _leaveSearch();
+                  _selectCategory(index);
+                },
+                itemBuilder: (_) => [
+                  for (int i = 0; i < _categories.length; i++)
+                    CheckedPopupMenuItem(
+                      value: i,
+                      checked: i == _categoryIndex,
+                      child: Text(_categories[i].title),
+                    ),
+                ],
+              ),
+            ],
+          ),
         ),
     ];
     return Scaffold(
@@ -1174,7 +1224,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
                       ),
                     )
                   else ...[
-                    if (!searching && category.preview)
+                    if ((!searching || _searchResultOpen) && category.preview)
                       Padding(
                         padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                         child: _PhoneLivePreview(
@@ -1230,7 +1280,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
     }
     // Set by the result being opened, so its screen keeps its real place in
     // Settings rather than the category it was searched from.
-    List<String>? openingPath;
+    _SettingsSearchEntry? opening;
     final index = _buildSettingsSearchIndex(
       l10n: l10n,
       showAdmin: showAdmin,
@@ -1240,7 +1290,9 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
         if (navigatorContext == null || _searchResultOpen) return;
         final opener = FocusManager.instance.primaryFocus;
         final before = _searchedCategory;
-        final title = openingPath?.firstOrNull;
+        final result = opening;
+        if (result == null) return;
+        final title = result.path.firstOrNull;
         setState(() {
           _searchResultOpen = true;
           _searchedCategory = _categories
@@ -1250,7 +1302,11 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
         // Switching tabs removes the screen, which also completes this future.
         unawaited(
           navigatorContext
-              .pushSettingsScreen(screen, previewPath: openingPath)
+              .pushSettingsScreen(
+                _SearchLanding(result, screen),
+                previewPath: result.path,
+                autofocus: false,
+              )
               .then((_) {
                 if (!mounted) return;
                 setState(() {
@@ -1259,8 +1315,12 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
                 });
                 // The result only becomes focusable once Visibility rebuilds.
                 WidgetsBinding.instance.addPostFrameCallback((_) {
-                  if (!mounted || _phone || _query.isEmpty || _searchResultOpen)
+                  if (!mounted ||
+                      _phone ||
+                      _query.isEmpty ||
+                      _searchResultOpen) {
                     return;
+                  }
                   if (opener?.context != null && opener!.canRequestFocus) {
                     opener.requestFocus();
                   }
@@ -1294,6 +1354,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
         final result = results[index];
         return _TvSettingsListTile(
           key: ValueKey(result.id),
+          help: result.description,
           leading: Icon(result.icon),
           title: Text(result.title),
           subtitle: result.subtitle.isEmpty ? null : Text(result.subtitle),
@@ -1301,7 +1362,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
             if (_phone) {
               _searchFieldFocus.unfocus();
             }
-            openingPath = result.path;
+            opening = result;
             result.onOpen();
           },
         );

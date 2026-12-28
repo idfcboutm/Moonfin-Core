@@ -38,3 +38,20 @@ Color inkOnButtonActive({Color? builtIn}) {
       ? AppColors.white
       : AppColors.black;
 }
+
+/// Text on a settings surface, including translucent user theme fills.
+Color settingsInk(Color surface, {Color? preferred, Color? backdrop}) {
+  final base = Color.alphaBlend(AppColorScheme.background, AppColors.black);
+  final fill = Color.alphaBlend(
+    surface,
+    Color.alphaBlend(backdrop ?? AppColorScheme.surface, base),
+  );
+  if (preferred != null &&
+      contrastRatio(Color.alphaBlend(preferred, fill), fill) >= 4.5) {
+    return preferred;
+  }
+  return contrastRatio(AppColors.black, fill) >=
+          contrastRatio(AppColors.white, fill)
+      ? AppColors.black
+      : AppColors.white;
+}
