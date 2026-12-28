@@ -4468,6 +4468,9 @@
     "adminRestartServer": "Server neu starten",
     "adminShutdownServer": "Server herunterfahren",
     "adminScanLibraries": "Bibliotheken scannen",
+    "libraryScanRunning": "Scan läuft …",
+    "libraryScanCompleted": "Bibliotheksscan abgeschlossen",
+    "libraryScanUnknown": "Scanstatus konnte nicht abgerufen werden",
     "adminLibraryScanStarted": "Bibliotheksscan gestartet",
     "errorGeneric": "Fehler: {error}",
     "@errorGeneric": {

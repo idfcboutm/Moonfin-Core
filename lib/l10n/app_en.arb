@@ -9931,6 +9931,9 @@
     "adminServerActions": "Server Actions",
     "adminRestartServer": "Restart Server",
     "adminShutdownServer": "Shutdown Server",
+    "libraryScanRunning": "Scanning libraries…",
+    "libraryScanCompleted": "Library scan completed",
+    "libraryScanUnknown": "Could not check library scan status",
     "adminLibraryScanStarted": "Library scan started",
     "errorGeneric": "Error: {error}",
     "@errorGeneric": {

@@ -6,7 +6,10 @@ import 'package:get_it/get_it.dart';
 import 'package:intl/intl.dart';
 import 'package:go_router/go_router.dart';
 import 'package:moonfin_design/moonfin_design.dart';
+import 'package:server_core/server_core.dart' show MediaServerClient, ServerType;
 
+import '../../../auth/repositories/user_repository.dart';
+import 'seerr_request_actions.dart';
 import '../../../data/repositories/seerr_repository.dart';
 import '../../../data/services/seerr/seerr_api_models.dart';
 import '../../../data/services/seerr/arr_queue.dart';
@@ -278,6 +281,12 @@ class _SeerrRequestsScreenState extends State<SeerrRequestsScreen>
     final tabsLeft = navbarIsTop ? _leftInset : _leftInset + 56;
 
     final openIssues = _issuesVm!.state.counts?.open;
+    final requests = _requestsVm!;
+    final state = requests.state;
+    final client = GetIt.instance<MediaServerClient>();
+    final canScan = client.serverType == ServerType.jellyfin &&
+        !prefs.get(UserPreferences.kidsModeEnabled) &&
+        GetIt.instance<UserRepository>().currentUser?.isAdministrator == true;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -290,23 +299,38 @@ class _SeerrRequestsScreenState extends State<SeerrRequestsScreen>
             16,
             0,
           ),
-          child: Row(
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 20,
             children: [
-              if (!_issuesOnly) ...[
-                _HubTab(
-                  label: l10n.seerrRequestsTitle,
-                  count: _tab == 0 ? null : _requestsVm!.state.counts?.pending,
-                  selected: _tab == 0,
-                  onTap: () => _selectTab(0),
-                ),
-                const SizedBox(width: 20),
-              ],
-              _HubTab(
-                label: l10n.seerrIssuesTitle,
-                count: openIssues != null && openIssues > 0 ? openIssues : null,
-                selected: _tab == 1,
-                onTap: () => _selectTab(1),
+              Wrap(
+                spacing: 20,
+                children: [
+                  if (!_issuesOnly)
+                    _HubTab(
+                      label: l10n.seerrRequestsTitle,
+                      count: _tab == 0 ? null : state.counts?.pending,
+                      selected: _tab == 0,
+                      onTap: () => _selectTab(0),
+                    ),
+                  _HubTab(
+                    label: l10n.seerrIssuesTitle,
+                    count: openIssues != null && openIssues > 0 ? openIssues : null,
+                    selected: _tab == 1,
+                    onTap: () => _selectTab(1),
+                  ),
+                ],
               ),
+              if (!_issuesOnly)
+                SeerrRequestActions(
+                  key: ValueKey((client, canScan)),
+                  visible: _tab == 0,
+                  tasks: canScan ? client.adminTasksApi : null,
+                  busy: state.isLoading || state.isRefreshing || state.isLoadingMore,
+                  refreshing: state.isRefreshing,
+                  onRefresh: requests.refresh,
+                ),
             ],
           ),
         ),
