@@ -78,7 +78,7 @@ class _CalendarAgendaViewState extends State<CalendarAgendaView>
           ? l10n.calendarNothingRecent
           : l10n.calendarNothingUpcoming,
     );
-    final header = _Header(recent: _recent, onTab: _setTab, mobile: mobile);
+    final header = CalendarAgendaHeader(recent: _recent, onTab: _setTab, mobile: mobile);
     final shownEntry = calendarShownEntry(list, _selectedEntry);
     if (mobile) {
       // The settings preview draws this in a small frame but keeps the
@@ -259,8 +259,9 @@ class _CalendarAgendaViewState extends State<CalendarAgendaView>
   }
 }
 
-class _Header extends StatelessWidget {
-  const _Header({
+class CalendarAgendaHeader extends StatelessWidget {
+  const CalendarAgendaHeader({
+    super.key,
     required this.recent,
     required this.onTab,
     required this.mobile,
@@ -299,15 +300,15 @@ class _Header extends StatelessWidget {
             onNavigateRight: () {},
             onPressed: () => context.push(Destinations.calendarMonth),
           );
-    final tabs = Row(
-      mainAxisSize: MainAxisSize.min,
+    final tabs = Wrap(
+      spacing: 8,
+      runSpacing: 8,
       children: [
         _TabChip(
           label: l10n.calendarUpcoming,
           selected: !recent,
           onTap: () => onTab(false),
         ),
-        const SizedBox(width: 8),
         _TabChip(
           label: l10n.calendarRecentlyAired,
           selected: recent,
@@ -331,9 +332,15 @@ class _Header extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 10),
-        // On TV the button shares the tabs' row, so Right from the tabs
-        // reaches it instead of skipping up to the top bar.
-        if (mobile) tabs else Row(children: [tabs, const Spacer(), full]),
+        if (mobile)
+          tabs
+        else
+          OverflowBar(
+            alignment: MainAxisAlignment.spaceBetween,
+            spacing: 8,
+            overflowSpacing: 8,
+            children: [tabs, full],
+          ),
       ],
     );
   }
