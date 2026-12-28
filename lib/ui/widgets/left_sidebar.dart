@@ -20,6 +20,7 @@ import '../../data/services/plugin_sync_service.dart';
 import '../../preference/media_bar_style.dart';
 import '../../preference/preference_constants.dart';
 import '../../preference/seerr_preferences.dart';
+import '../../preference/button_layout.dart';
 import '../../preference/user_preferences.dart';
 import '../../l10n/app_localizations.dart';
 import '../../util/audio_artwork_url.dart';
@@ -561,15 +562,17 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
           }
         }
       }
-      if (PlatformDetection.isTV && event.logicalKey.isUpKey && _homeFocusNode.hasFocus) {
+      final customOrder = PlatformDetection.isTV &&
+          _prefs.get(UserPreferences.tvSidebarOrder).isNotEmpty;
+      if (!customOrder && PlatformDetection.isTV && event.logicalKey.isUpKey && _homeFocusNode.hasFocus) {
         _searchFocusNode.requestFocus();
         return KeyEventResult.handled;
       }
-      if (PlatformDetection.isTV && event.logicalKey.isDownKey && _searchFocusNode.hasFocus) {
+      if (!customOrder && PlatformDetection.isTV && event.logicalKey.isDownKey && _searchFocusNode.hasFocus) {
         _homeFocusNode.requestFocus();
         return KeyEventResult.handled;
       }
-      if (event.logicalKey == LogicalKeyboardKey.arrowUp &&
+      if (!customOrder && event.logicalKey == LogicalKeyboardKey.arrowUp &&
           (PlatformDetection.isTV ? _searchFocusNode : _homeFocusNode).hasFocus) {
         if (_profileFocusNode.context != null) {
           _profileFocusNode.requestFocus();
@@ -1415,6 +1418,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
     required String label,
   }) {
     return ServerMessagesNavSlot(
+      key: const ValueKey('sidebar-server-messages'),
       builder: (context, unread) => _SidebarItem(
         key: const ValueKey('sidebar-server-messages'),
         icon: Icons.info_outline_rounded,
@@ -1439,6 +1443,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
     required String label,
   }) {
     return FriendsNavSlot(
+      key: const ValueKey('sidebar-friends'),
       builder: (context, badge) => _SidebarItem(
         key: const ValueKey('sidebar-friends'),
         icon: Icons.people_alt_rounded,
@@ -1788,7 +1793,19 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
                   ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
-                    children: items,
+                    children: PlatformDetection.isTV
+                        ? ButtonLayout.sortByOrder(items, (item) {
+                            final key = item.key;
+                            // Library children travel with their parent.
+                            if (key is ObjectKey ||
+                                key == const ValueKey('sidebar-libraries-children')) {
+                              return 'libraries';
+                            }
+                            return key is ValueKey<String>
+                                ? key.value.replaceFirst('sidebar-', '')
+                                : '';
+                          }, _prefs.get(UserPreferences.tvSidebarOrder))
+                        : items,
                   ),
                 ),
               );
@@ -1906,7 +1923,9 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
               showUserMenu(context);
               return KeyEventResult.handled;
             }
-            if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
+            if (event.logicalKey == LogicalKeyboardKey.arrowDown &&
+                (!PlatformDetection.isTV ||
+                    _prefs.get(UserPreferences.tvSidebarOrder).isEmpty)) {
               (PlatformDetection.isTV ? _searchFocusNode : _homeFocusNode).requestFocus();
               return KeyEventResult.handled;
             }

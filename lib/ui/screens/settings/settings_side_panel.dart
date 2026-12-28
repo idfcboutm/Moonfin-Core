@@ -168,6 +168,7 @@ part 'panel/quality_decoding_screen.dart';
 part 'panel/playback_time_layout_screen.dart';
 part 'panel/osd_buttons_screen.dart';
 part 'panel/detail_buttons_screen.dart';
+part 'panel/sidebar_order_screen.dart';
 part 'panel/navigation_libraries_screen.dart';
 part 'panel/detail_metadata_screen.dart';
 part 'panel/detail_sections_screen.dart';

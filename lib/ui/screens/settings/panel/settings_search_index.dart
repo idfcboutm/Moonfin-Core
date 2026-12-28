@@ -983,6 +983,13 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
     ),
 
     navigation.screen(keywords: ['navbar', 'toolbar', 'sidebar']),
+    if (PlatformDetection.isTV)
+      _SearchSection(
+        slug: 'sidebar-order',
+        path: [...navigation.path, l10n.sidebarOrder],
+        icon: Icons.swap_vert,
+        open: () => push(const _SidebarOrderScreen()),
+      ).screen(keywords: [l10n.navButtons]),
     navigation.leaf('pref_navbar_position', l10n.navigationStyle, keywords: [
       'navbar position',
       'top',

@@ -273,6 +273,13 @@ void main() {
     final search = find.byKey(const ValueKey('sidebar-search'));
     final home = find.byKey(const ValueKey('sidebar-home'));
     expect(tester.getCenter(search).dy, lessThan(tester.getCenter(home).dy));
+    final prefs = GetIt.instance<UserPreferences>();
+    await prefs.set(UserPreferences.tvSidebarOrder, 'home,search,settings');
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(home).dy, lessThan(tester.getCenter(search).dy));
+    expect(_focusedLabel(), 'LeftSidebarHome');
+    await prefs.set(UserPreferences.tvSidebarOrder, '');
+    await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
     await tester.pumpAndSettle();
     expect(_focusedLabel(), 'LeftSidebarSearch');

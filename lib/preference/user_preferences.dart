@@ -582,6 +582,7 @@ class UserPreferences extends ChangeNotifier {
     'detailButtonsMaxVisible',
     'detailButtonsPerRowTv',
     'hiddenNavigationLibraries',
+    'tvSidebarOrder',
     'detailMetadataOrderDesktop',
     'detailMetadataOrderMobile',
     'detailMetadataOrderTv',
@@ -3771,6 +3772,10 @@ class UserPreferences extends ChangeNotifier {
   static final detailButtonsPerRowTv = Preference(
     key: 'detailButtonsPerRowTv',
     defaultValue: 0,
+  );
+  static final tvSidebarOrder = Preference(
+    key: 'tvSidebarOrder',
+    defaultValue: '',
   );
   static final hiddenNavigationLibraries = Preference(
     key: 'hiddenNavigationLibraries',

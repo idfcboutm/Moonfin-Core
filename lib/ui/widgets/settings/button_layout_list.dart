@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
+import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 
 import '../../../l10n/app_localizations.dart';
@@ -41,12 +42,19 @@ class ButtonLayoutEntry {
 class ButtonLayoutList extends StatefulWidget {
   const ButtonLayoutList({
     super.key,
-    required this.layout,
+    required ButtonLayout this.layout,
     required this.entries,
     this.groupHiddenAtEnd = true,
-  });
+  }) : orderOnly = null;
 
-  final ButtonLayout layout;
+  const ButtonLayoutList.orderOnly({
+    super.key,
+    required Preference<String> this.orderOnly,
+    required this.entries,
+  }) : layout = null, groupHiddenAtEnd = false;
+
+  final ButtonLayout? layout;
+  final Preference<String>? orderOnly;
   final List<ButtonLayoutEntry> entries;
   final bool groupHiddenAtEnd;
 
@@ -74,15 +82,16 @@ class _ButtonLayoutListState extends State<ButtonLayoutList> {
   // Read straight from the store on every build and every write. The rows
   // share one preference, so a copy taken when a row was built goes stale as
   // soon as a neighbour writes, and the next write would undo the neighbour.
-  Set<String> get _hidden => widget.layout.hidden(_prefs);
+  Set<String> get _hidden => widget.layout?.hidden(_prefs) ?? const {};
 
-  bool get _reorderable => widget.layout.isReorderable;
+  bool get _reorderable => widget.layout?.isReorderable ?? true;
+  Preference<String> get _order => widget.orderOnly ?? widget.layout!.orderPreference;
 
   bool get _groupHidden => _reorderable && widget.groupHiddenAtEnd;
 
   List<ButtonLayoutEntry> _rows(Set<String> hidden) {
     if (!_reorderable) return widget.entries;
-    final ordered = widget.layout.ordered(widget.entries, (e) => e.id, _prefs);
+    final ordered = ButtonLayout.sortByOrder(widget.entries, (e) => e.id, _prefs.get(_order));
     if (!_groupHidden) return ordered;
     return ordered.sortedEnabledAboveDisabled((e) => !hidden.contains(e.id));
   }
@@ -94,7 +103,7 @@ class _ButtonLayoutListState extends State<ButtonLayoutList> {
     } else if (!ids.contains(entry.id)) {
       ids.add(entry.id);
     }
-    final saved = _prefs.set(widget.layout.hiddenPreference, ids.join(','));
+    final saved = _prefs.set(widget.layout!.hiddenPreference, ids.join(','));
     if (_groupHidden) {
       unawaited(saved.then((_) => _keepUpWith(entry.id, movingUp: shown)));
     } else {
@@ -108,7 +117,7 @@ class _ButtonLayoutListState extends State<ButtonLayoutList> {
     ids.insert(to, ids.removeAt(from));
     unawaited(
       _prefs
-          .set(widget.layout.orderPreference, ids.join(','))
+          .set(_order, ids.join(','))
           .then((_) => _keepUpWith(rows[from].id, movingUp: to < from)),
     );
   }
@@ -158,6 +167,7 @@ class _ButtonLayoutListState extends State<ButtonLayoutList> {
     return _ButtonLayoutRow(
       key: ValueKey(entry.id),
       entry: entry,
+      orderOnly: widget.orderOnly != null,
       focusNode: _focusNodeFor(entry.id),
       shown: isShown,
       reorderable: _reorderable,
@@ -193,6 +203,7 @@ class _ButtonLayoutListState extends State<ButtonLayoutList> {
 
 class _ButtonLayoutRow extends StatelessWidget {
   const _ButtonLayoutRow({
+    required this.orderOnly,
     super.key,
     required this.entry,
     required this.focusNode,
@@ -206,6 +217,7 @@ class _ButtonLayoutRow extends StatelessWidget {
   });
 
   final ButtonLayoutEntry entry;
+  final bool orderOnly;
   final FocusNode focusNode;
   final bool shown;
   final bool reorderable;
@@ -216,7 +228,7 @@ class _ButtonLayoutRow extends StatelessWidget {
   final VoidCallback onMoveDown;
 
   void _toggle() {
-    if (entry.canHide) onShownChanged(!shown);
+    if (!orderOnly && entry.canHide) onShownChanged(!shown);
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
@@ -288,7 +300,9 @@ class _ButtonLayoutRow extends StatelessWidget {
                       onPressed: isLast ? null : onMoveDown,
                     ),
                   ],
-                  if (entry.canHide)
+                  if (orderOnly)
+                    const SizedBox.shrink()
+                  else if (entry.canHide)
                     Switch.adaptive(value: shown, onChanged: onShownChanged)
                   else
                     Padding(

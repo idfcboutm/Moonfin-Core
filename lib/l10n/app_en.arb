@@ -12913,7 +12913,15 @@
             }
         }
     },
-    "savedThemesTitle": "Saved Themes",
+    "savedThemesTitle": "Theme manager",
+    "sidebarOrder": "Sidebar order",
+    "sidebarOrderHint": "Classic TV sidebar. Move a row with Left and Right. The menu always opens on Home.",
+    "saveAppearance": "Save current appearance",
+    "presetName": "Theme name",
+    "presetScope": "Everyone on this server can use these themes. Applying one changes only your active profile. Only admins can save themes to the server.",
+    "presetError": "Could not sync themes. Check the Moonbase connection and your permissions.",
+    "presetApplied": "Theme applied to the active profile.",
+    "presetSaved": "Theme saved on the server.",
     "savedThemesEmpty": "No saved themes were found for this server.",
     "savedThemesListDescription": "Themes from your server and the ones you saved from the Theme Store. Only Theme Store themes can be deleted here.",
     "@savedThemesListDescription": {
@@ -12929,7 +12937,7 @@
         }
     },
     "savedThemesDeleteTooltip": "Delete saved theme",
-    "savedThemesManageSubtitle": "Manage downloaded plugin themes on this device",
+    "savedThemesManageSubtitle": "Save your appearance and switch themes",
     "themePreview": "Preview",
     "@themePreview": {
         "description": "Button that draws a theme on screen without saving it"

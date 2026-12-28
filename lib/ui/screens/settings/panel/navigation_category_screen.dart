@@ -170,6 +170,13 @@ class _NavigationCategoryScreenState extends State<_NavigationCategoryScreen> {
             ],
           ),
           _SectionHeader(l10n.navButtons),
+          if (PlatformDetection.isTV)
+            _TvSettingsListTile(
+              leading: const Icon(Icons.swap_vert),
+              title: Text(l10n.sidebarOrder),
+              subtitle: Text(l10n.sidebarOrderHint),
+              onTap: () => context.pushSettingsScreen(const _SidebarOrderScreen()),
+            ),
           ListenableBuilder(
             listenable: prefs,
             builder: (context, _) {

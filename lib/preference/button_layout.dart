@@ -56,7 +56,15 @@ class ButtonLayout {
     String? order,
   }) {
     if (!isReorderable) return all;
-    final stored = _ids(order ?? prefs.get(orderPreference));
+    return sortByOrder(all, idOf, order ?? prefs.get(orderPreference));
+  }
+
+  static List<T> sortByOrder<T>(
+    List<T> all,
+    String Function(T) idOf,
+    String order,
+  ) {
+    final stored = _ids(order);
     if (stored.isEmpty) return all;
 
     final placed = <String, int>{

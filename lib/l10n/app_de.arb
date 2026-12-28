@@ -6996,7 +6996,15 @@
             }
         }
     },
-    "savedThemesTitle": "Gespeicherte Themes",
+    "savedThemesTitle": "Theme-Manager",
+    "sidebarOrder": "Reihenfolge der Seitenleiste",
+    "sidebarOrderHint": "Klassische TV-Seitenleiste. Mit Links und Rechts verschiebst du den markierten Eintrag. Das Menü öffnet sich immer auf der Startseite.",
+    "saveAppearance": "Aktuelles Erscheinungsbild speichern",
+    "presetName": "Name des Themes",
+    "presetScope": "Alle Profile auf diesem Server können diese Themes nutzen. Anwenden ändert nur dein aktives Profil. Nur Admins können Themes auf dem Server speichern.",
+    "presetError": "Theme-Abgleich fehlgeschlagen. Prüfe die Moonbase-Verbindung und deine Berechtigungen.",
+    "presetApplied": "Theme für das aktive Profil übernommen.",
+    "presetSaved": "Theme auf dem Server gespeichert.",
     "savedThemesDescription": "Dabei handelt es sich um Themes, die vom Moonfin-Plugin für den aktuellen Server heruntergeladen wurden. Beim Löschen wird nur diese lokale Kopie entfernt.",
     "savedThemesEmpty": "Für diesen Server wurden keine gespeicherten Themes gefunden.",
     "savedThemesCurrentThemeId": "{themeId} • Derzeit aktiv",
@@ -7009,7 +7017,7 @@
         }
     },
     "savedThemesDeleteTooltip": "Gespeichertes Thema löschen",
-    "savedThemesManageSubtitle": "Heruntergeladene Plugin-Themes auf diesem Gerät verwalten",
+    "savedThemesManageSubtitle": "Erscheinungsbild speichern und Themes wechseln",
     "themeEditor": "Theme-Editor",
     "themeEditorSubtitle": "Den Moonfin-Theme-Editor im Browser öffnen",
     "homeScreen": "Startbildschirm",
