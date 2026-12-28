@@ -120,7 +120,10 @@ extension AppearancePresets on PluginSyncService {
               'style': ?rows.rows[row.stableId]?.toJson(),
             },
         },
-        'all': (jsonDecode(rows.encode()) as Map)[HomeRowsSettings.allKey],
+        'all': {
+          ...(jsonDecode(rows.encode()) as Map)[HomeRowsSettings.allKey] as Map,
+          'categories': (rows.categories ?? const CategoryViews()).toJson(),
+        },
       },
     };
   }
@@ -214,7 +217,11 @@ extension AppearancePresets on PluginSyncService {
         HomeSectionConfig.numbered(sections),
       );
       final rows = HomeRowsSettings.decode(jsonEncode(styles));
-      if (rows != null) values[UserPreferences.homeRows] = rows.encode();
+      if (rows != null) {
+        values[UserPreferences.homeRows] = rows.withCategories(
+          rows.categories ?? _prefs.homeRowsSettings.categories,
+        ).encode();
+      }
     }
     // Resolve every key before the first await. Even a profile switch during
     // disk I/O cannot redirect later writes to a different account.

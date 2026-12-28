@@ -2830,7 +2830,10 @@ class PluginSyncService extends ChangeNotifier {
     final legacy = sections is List &&
         sections.any((s) => s is Map && s['type'] == 'latestmedia') &&
         !sections.any((s) => s is Map && s['type'] == 'latest_movies');
-    await _prefs.setHomeRows(legacy ? rows.splitLatest() : rows);
+    final merged = rows.withCategories(
+      rows.categories ?? _prefs.homeRowsSettings.categories,
+    );
+    await _prefs.setHomeRows(legacy ? merged.splitLatest() : merged);
   }
 
   void _applyBool(

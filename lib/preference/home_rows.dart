@@ -1,9 +1,12 @@
 import 'dart:convert';
 
+import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 
 import 'home_section_config.dart';
 import 'preference_constants.dart';
+
+part 'category_views.dart';
 
 /// The row types a Home row can pick. Each is a preset for the row's look,
 /// see `HomeRowLook`.
@@ -171,6 +174,7 @@ class HomeRowsSettings {
     required this.allDetails,
     this.allImageType,
     this.rows = const {},
+    this.categories,
   });
 
   final HomeRowKind allType;
@@ -179,6 +183,18 @@ class HomeRowsSettings {
   /// Null leaves each row on its own default image type.
   final ImageType? allImageType;
   final Map<String, HomeRowEntry> rows;
+
+  // Absence means an older client saved the layout. An explicit empty
+  // configuration, on the other hand, resets individual choices on sync.
+  final CategoryViews? categories;
+
+  HomeRowsSettings withCategories(CategoryViews? value) => HomeRowsSettings(
+    allType: allType,
+    allDetails: allDetails,
+    allImageType: allImageType,
+    rows: rows,
+    categories: value,
+  );
 
   static const allKey = 'all';
 
@@ -266,6 +282,7 @@ class HomeRowsSettings {
       allDetails: details ?? allDetails,
       allImageType: imageType ?? allImageType,
       rows: newRows,
+      categories: categories,
     );
   }
 
@@ -293,6 +310,7 @@ class HomeRowsSettings {
       allDetails: allDetails,
       allImageType: allImageType,
       rows: newRows,
+      categories: categories,
     );
   }
 
@@ -438,6 +456,7 @@ class HomeRowsSettings {
       'type': allType.name,
       'details': allDetails,
       'imageType': ?allImageType?.name,
+      'categories': ?categories?.toJson(),
     },
     for (final entry in rows.entries)
       if (!entry.value.isEmpty) entry.key: entry.value.toJson(),
@@ -467,6 +486,7 @@ class HomeRowsSettings {
     return HomeRowsSettings(
       allType: allType,
       allDetails: all.details ?? true,
+      categories: CategoryViews.parse((json[allKey] as Map)['categories']),
       allImageType: all.imageType,
       rows: rows,
     );
@@ -478,6 +498,7 @@ class HomeRowsSettings {
       other.allType == allType &&
       other.allDetails == allDetails &&
       other.allImageType == allImageType &&
+      other.categories == categories &&
       mapEquals(other.rows, rows);
 
   @override
@@ -485,6 +506,7 @@ class HomeRowsSettings {
     allType,
     allDetails,
     allImageType,
+    categories,
     Object.hashAllUnordered(rows.entries.map((e) => Object.hash(e.key, e.value))),
   );
 }
