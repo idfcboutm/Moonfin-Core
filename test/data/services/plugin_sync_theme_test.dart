@@ -323,6 +323,12 @@ void main() {
           UserPreferences.skipForwardLength: 15000,
           UserPreferences.controlsHideDelay: 8000,
           UserPreferences.osdButtonOrderTv: 'audio,subtitles,chapters',
+          UserPreferences.suggestionButtonOrderTv: 'trailer,seerrWatchlist',
+          UserPreferences.hiddenSuggestionButtonsTv: 'seerrManage',
+          UserPreferences.suggestionButtonOrderMobile: 'seerrWatchlist,trailer',
+          UserPreferences.hiddenSuggestionButtonsMobile: 'trailer',
+          UserPreferences.suggestionButtonOrderDesktop: 'seerrManage,trailer',
+          UserPreferences.hiddenSuggestionButtonsDesktop: 'seerrReportIssue',
           UserPreferences.defaultAudioLanguage: 'deu',
           UserPreferences.subtitlesTextSize: 33.5,
           UserPreferences.subtitlesHdrSeparate: true,
@@ -346,6 +352,35 @@ void main() {
         expect(seerr.rowsConfig.first.enabled, isFalse);
       },
     );
+
+    test('only an explicit reset in a preset clears suggestion actions', () async {
+      final order = UserPreferences.suggestionButtonOrderTv;
+      final hidden = UserPreferences.hiddenSuggestionButtonsTv;
+      await prefs.set(order, 'trailer,seerrWatchlist');
+      await prefs.set(hidden, 'seerrWatchlist');
+      await service.saveAppearancePreset(client, base, 'Cinema');
+      final original = ThemeRegistry.customThemes.single;
+
+      await prefs.set(order, '');
+      await prefs.set(hidden, '');
+      await service.overwriteAppearancePreset(client, original, base);
+      final updated = ThemeRegistry.customThemes.single;
+      await service.applyAppearancePreset(original);
+      expect(prefs.get(order), 'trailer,seerrWatchlist');
+      expect(prefs.get(hidden), 'seerrWatchlist');
+
+      final legacy = service.captureAppearance(base, 'Legacy');
+      final extra = legacy[AppearancePresets.marker]['extra'] as Map;
+      extra.remove(order.key);
+      extra.remove(hidden.key);
+      await service.applyAppearancePreset(ThemeSpec.fromJson(legacy));
+      expect(prefs.get(order), 'trailer,seerrWatchlist');
+      expect(prefs.get(hidden), 'seerrWatchlist');
+
+      await service.applyAppearancePreset(updated);
+      expect(prefs.get(order), isEmpty);
+      expect(prefs.get(hidden), isEmpty);
+    });
 
     test('local row sources and device settings stay private and require the matching revision', () async {
       final row = HomeSectionConfig.pluginDynamic(

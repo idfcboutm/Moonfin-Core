@@ -361,6 +361,12 @@ const _profileKeys = {
 
 // Profile settings without a corresponding server sync codec.
 final _extraProfileFields = <Preference<dynamic>>[
+  UserPreferences.suggestionButtonOrderTv,
+  UserPreferences.hiddenSuggestionButtonsTv,
+  UserPreferences.suggestionButtonOrderMobile,
+  UserPreferences.hiddenSuggestionButtonsMobile,
+  UserPreferences.suggestionButtonOrderDesktop,
+  UserPreferences.hiddenSuggestionButtonsDesktop,
   UserPreferences.favoritesPosterSize,
   UserPreferences.allGenresPosterSize,
   UserPreferences.seerrPosterSize,
