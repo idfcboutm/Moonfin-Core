@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 import 'package:moonfin_design/moonfin_design.dart';
-import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:server_core/server_core.dart';
 
 import '../../../data/models/aggregated_item.dart';
@@ -456,18 +455,6 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
         type == HomeSectionType.audioPlaylists;
   }
 
-  /// Every music section, the audio rows and the music favorites alike.
-  static bool _isMusicSectionType(HomeSectionType type) => const {
-    HomeSectionType.resumeAudio,
-    HomeSectionType.audioArtists,
-    HomeSectionType.audioAlbums,
-    HomeSectionType.audioPlaylists,
-    HomeSectionType.favoriteArtists,
-    HomeSectionType.favoriteMusicVideos,
-    HomeSectionType.favoriteAlbums,
-    HomeSectionType.favoriteSongs,
-  }.contains(type);
-
   bool _isSinceYouWatchedSectionType(HomeSectionType type) {
     return type == HomeSectionType.sinceYouWatched1 ||
         type == HomeSectionType.sinceYouWatched2 ||
@@ -591,7 +578,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
     // Every signed-in server lacks music (all Silo, say): its rows could never
     // show anything.
     final hiddenByMusic =
-        _isMusicSectionType(section.type) && !_musicOnAnyServer;
+        UserPreferences.isMusicHomeSection(section.type) && !_musicOnAnyServer;
 
     final hiddenByPlaylistSupport =
         section.type == HomeSectionType.playlists && !_playlistsOnAnyServer;
@@ -1346,42 +1333,8 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
   // Older app versions still show or hide these rows by their own switches,
   // so each switch keeps following its row.
   void _syncIndividualPreferences() {
-    Preference<bool>? mapToPref(HomeSectionType type) {
-      final tmdb = UserPreferences.tmdbSectionEnabled[type];
-      if (tmdb != null) return tmdb;
-      return switch (type) {
-        HomeSectionType.imdbTop250Movies =>
-          UserPreferences.imdbTop250MoviesEnabled,
-        HomeSectionType.imdbTop250TvShows =>
-          UserPreferences.imdbTop250TvShowsEnabled,
-        HomeSectionType.imdbMostPopularMovies =>
-          UserPreferences.imdbMostPopularMoviesEnabled,
-        HomeSectionType.imdbMostPopularTvShows =>
-          UserPreferences.imdbMostPopularTvShowsEnabled,
-        HomeSectionType.imdbLowestRatedMovies =>
-          UserPreferences.imdbLowestRatedMoviesEnabled,
-        HomeSectionType.rewatch => UserPreferences.displayRewatchRow,
-        HomeSectionType.seasonal => UserPreferences.seasonalRowEnabled,
-        HomeSectionType.sinceYouWatched1 =>
-          UserPreferences.sinceYouWatched1Enabled,
-        HomeSectionType.sinceYouWatched2 =>
-          UserPreferences.sinceYouWatched2Enabled,
-        HomeSectionType.sinceYouWatched3 =>
-          UserPreferences.sinceYouWatched3Enabled,
-        HomeSectionType.sinceYouWatched4 =>
-          UserPreferences.sinceYouWatched4Enabled,
-        HomeSectionType.sinceYouWatched5 =>
-          UserPreferences.sinceYouWatched5Enabled,
-        HomeSectionType.mdblistWatchingNow =>
-          UserPreferences.mdblistWatchingNowEnabled,
-        HomeSectionType.radarrCalendar => UserPreferences.enableRadarrCalendar,
-        HomeSectionType.sonarrCalendar => UserPreferences.enableSonarrCalendar,
-        _ => null,
-      };
-    }
-
     for (final section in _sections) {
-      final prefKey = mapToPref(section.type);
+      final prefKey = UserPreferences.homeSectionSwitch(section.type);
       if (prefKey != null && _prefs.get(prefKey) != section.enabled) {
         _prefs.set(prefKey, section.enabled);
       }

@@ -4630,6 +4630,54 @@ class UserPreferences extends ChangeNotifier {
     return _parsedHomeSections;
   }
 
+  /// Every music section, the audio rows and the music favorites alike.
+  static bool isMusicHomeSection(HomeSectionType type) => const {
+    HomeSectionType.resumeAudio,
+    HomeSectionType.audioArtists,
+    HomeSectionType.audioAlbums,
+    HomeSectionType.audioPlaylists,
+    HomeSectionType.favoriteArtists,
+    HomeSectionType.favoriteMusicVideos,
+    HomeSectionType.favoriteAlbums,
+    HomeSectionType.favoriteSongs,
+  }.contains(type);
+
+  /// Legacy visibility switch kept in sync by both row management and
+  /// the Add row button on Home.
+  static Preference<bool>? homeSectionSwitch(HomeSectionType type) {
+    final tmdb = tmdbSectionEnabled[type];
+    if (tmdb != null) return tmdb;
+    return switch (type) {
+      HomeSectionType.imdbTop250Movies =>
+        imdbTop250MoviesEnabled,
+      HomeSectionType.imdbTop250TvShows =>
+        imdbTop250TvShowsEnabled,
+      HomeSectionType.imdbMostPopularMovies =>
+        imdbMostPopularMoviesEnabled,
+      HomeSectionType.imdbMostPopularTvShows =>
+        imdbMostPopularTvShowsEnabled,
+      HomeSectionType.imdbLowestRatedMovies =>
+        imdbLowestRatedMoviesEnabled,
+      HomeSectionType.rewatch => displayRewatchRow,
+      HomeSectionType.seasonal => seasonalRowEnabled,
+      HomeSectionType.sinceYouWatched1 =>
+        sinceYouWatched1Enabled,
+      HomeSectionType.sinceYouWatched2 =>
+        sinceYouWatched2Enabled,
+      HomeSectionType.sinceYouWatched3 =>
+        sinceYouWatched3Enabled,
+      HomeSectionType.sinceYouWatched4 =>
+        sinceYouWatched4Enabled,
+      HomeSectionType.sinceYouWatched5 =>
+        sinceYouWatched5Enabled,
+      HomeSectionType.mdblistWatchingNow =>
+        mdblistWatchingNowEnabled,
+      HomeSectionType.radarrCalendar => enableRadarrCalendar,
+      HomeSectionType.sonarrCalendar => enableSonarrCalendar,
+      _ => null,
+    };
+  }
+
   Future<void> setHomeSectionsConfig(List<HomeSectionConfig> configs) =>
       set(homeSectionsJson, HomeSectionConfig.toJsonString(configs));
 

@@ -118,6 +118,7 @@ import 'home_row_prefetch.dart';
 import 'home_row_shift.dart';
 import 'home_row_selection.dart';
 import 'home_row_source.dart';
+import 'home_add_row.dart';
 import 'home_view_model.dart';
 import '../../../watch_party/silo_watch_party_manager.dart';
 import '../../../l10n/current_app_localizations.dart';
@@ -838,6 +839,12 @@ class HomeRowListState extends State<HomeRowList>
     milliseconds: 200,
   );
   final _scrollController = WheelScrollController();
+  final _addRowNode = FocusNode(debugLabel: 'homeAddRow');
+  final _addRowKey = GlobalKey();
+  bool _pickingRow = false;
+  HomeSectionConfig? _addedRow;
+  bool _hasAddRow = false;
+
   final _mediaBarFocusNode = FocusNode(debugLabel: 'home_media_bar_focus');
   // Holds focus while Back scrolls up to a top row that isn't built yet.
   // Focusable only for that, so the scope's focus history never falls back to
@@ -1514,6 +1521,7 @@ class HomeRowListState extends State<HomeRowList>
       if (!mounted) return;
       _checkAllRowsFillViewport();
       _scheduleRowPrefetch();
+      _focusAddedRow();
     });
   }
 
@@ -1721,6 +1729,7 @@ class HomeRowListState extends State<HomeRowList>
     _mediaBarFocusNode.removeListener(_updateIsScrolledToTop);
     _mediaBarFocusNode.dispose();
     _returnHoldFocusNode.dispose();
+    _addRowNode.dispose();
     _activeFocusedRowNotifier.removeListener(_updateOffsets);
     widget.viewModel.removeListener(_onViewModelChanged);
     widget.mediaBarViewModel?.removeListener(_onMediaBarStateChanged);
@@ -3150,6 +3159,10 @@ class HomeRowListState extends State<HomeRowList>
       }
     }
 
+    if (_hasAddRow && _addRowNode.context != null) {
+      _addRowNode.requestFocus();
+      return;
+    }
     _ensureInitialHomeFocus(rows);
   }
 
@@ -3798,7 +3811,7 @@ class HomeRowListState extends State<HomeRowList>
   /// TV and leanback restore focus and scroll, desktop realigns scroll only.
   /// Retries while the row settles.
   void restoreReturnFocus({int attempt = 0}) {
-    if (!mounted || PlatformDetection.useMobileUi) return;
+    if (!mounted || PlatformDetection.useMobileUi || _pickingRow) return;
     final isDesktop = !PlatformDetection.isTV && !PlatformDetection.useMobileUi;
     if (isDesktop) {
       // Desktop keeps its own focus across the pop, and forcing a request
@@ -3957,6 +3970,10 @@ class HomeRowListState extends State<HomeRowList>
       _requestMediaBarFocus(force: true);
       return;
     }
+    if (_hasAddRow && _addRowNode.context != null) {
+      _addRowNode.requestFocus();
+      return;
+    }
     if (allowNavbarFallback) {
       _requestFocusToNavbar();
     }
@@ -4089,6 +4106,77 @@ class HomeRowListState extends State<HomeRowList>
 
   String _hubKeyForRow(HomeRow row) => '${widget.focusMemoryPrefix}${row.id}';
 
+  Future<void> _pickRow() async {
+    final home = widget.viewModel;
+    if (_pickingRow || home is! HomeViewModel) return;
+    final options = home.hiddenSections.toList()
+      ..sort((a, b) => a.order.compareTo(b.order));
+    if (options.isEmpty) return;
+    _pickingRow = true;
+    try {
+      final row = await pickHiddenHomeRow(context, options);
+      if (!mounted || home != widget.viewModel || row == null) return;
+      _addedRow = row;
+      final added = await home.addHiddenSection(row.stableId);
+      if (!mounted) return;
+      if (!added) {
+        _addedRow = null;
+        return;
+      }
+      setState(() {});
+      final l = AppLocalizations.of(context);
+      final name = homeSectionName(row, l);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+          content: Text(l.categoryText(
+            '„$name“ am Ende hinzugefügt.',
+            'Added “$name” at the end.',
+          )),
+          duration: const Duration(seconds: 2),
+        ));
+      WidgetsBinding.instance.addPostFrameCallback((_) => _focusAddedRow());
+    } finally {
+      _pickingRow = false;
+    }
+  }
+
+  // Wait for real cards, including a late Discover result. Moving away
+  // while they load must not pull the user back to the bottom.
+  void _focusAddedRow() {
+    final added = _addedRow;
+    if (!mounted || added == null || _pickingRow) return;
+    final rows = widget.viewModel.rows;
+    final index = rows.indexWhere((row) =>
+        _rowHasFocusableItems(row) &&
+        HomeViewModel.sectionConfigForRow(row, [added]) != null);
+    if (index < 0) return;
+    _addedRow = null;
+    if (PlatformDetection.useMobileUi || !_mayRestoreHomeFocus()) return;
+    if (_addRowNode.hasFocus || _focusIsGenuinelyLost()) {
+      unawaited(_focusAdjacentRowItem(rows, index - 1, 1));
+    }
+  }
+
+  Widget _addRowButton({bool autofocus = false}) => HomeAddRowButton(
+    key: _addRowKey,
+    node: _addRowNode,
+    autofocus: autofocus,
+    onPressed: _pickRow,
+    onKeyEvent: (_, event) {
+      if (!event.isActionable) return KeyEventResult.ignored;
+      if (event.logicalKey.isUpKey) {
+        _addedRow = null;
+        final rows = widget.viewModel.rows;
+        unawaited(_focusAdjacentRowItem(rows, rows.length, -1));
+        return KeyEventResult.handled;
+      }
+      return event.logicalKey.isDownKey
+          ? KeyEventResult.handled
+          : KeyEventResult.ignored;
+    },
+  );
+
   Future<void> _focusAdjacentRowItem(
     List<HomeRow> rows,
     int fromRowIndex,
@@ -4104,6 +4192,18 @@ class HomeRowListState extends State<HomeRowList>
       target += direction;
     }
     if (target < 0 || target >= rows.length) {
+      if (direction > 0 && _hasAddRow && _addRowNode.context != null) {
+        _verticalNavGeneration++;
+        _verticalNavInFlight = false;
+        _addRowNode.requestFocus();
+        await Scrollable.ensureVisible(
+          _addRowNode.context!,
+          alignment: .7,
+          duration: _focusHandoffDuration,
+          curve: _focusHandoffCurve,
+        );
+        return;
+      }
       if (direction < 0) {
         if (_isMediaBarIncluded()) {
           await _moveFocusFromRowsToMediaBar();
@@ -4515,7 +4615,10 @@ class HomeRowListState extends State<HomeRowList>
   }
 
   void _snapToNearestRow() {
-    if (!mounted || !_scrollController.hasClients) return;
+    if (!mounted || !_scrollController.hasClients ||
+        _addRowNode.hasFocus || _pickingRow) {
+      return;
+    }
     final prefs = widget.prefs;
     final fullScreenRows =
         !PlatformDetection.useMobileUi &&
@@ -4604,7 +4707,7 @@ class HomeRowListState extends State<HomeRowList>
       final state = key.currentState;
       return state is LockedFocusRowState && state.hasFocusedItem;
     });
-    return homeRowsHaveFocus || _mediaBarFocusNode.hasFocus;
+    return homeRowsHaveFocus || _mediaBarFocusNode.hasFocus || _addRowNode.hasFocus;
   }
 
   // True when nothing is focused, focus collapsed to a bare scope after a
@@ -5354,6 +5457,8 @@ class HomeRowListState extends State<HomeRowList>
     _rowsStale = false;
     if (rowsStale) _builtRows.clear();
     final rows = widget.viewModel.rows;
+    final home = widget.viewModel;
+    _hasAddRow = home is HomeViewModel && home.hiddenSections.isNotEmpty;
     // Guard against a stale focused-row index pointing past the end of the
     // (potentially shorter) new row list
     if (_activeFocusedRowIndex != null && _activeFocusedRowIndex! >= rows.length) {
@@ -5523,6 +5628,7 @@ class HomeRowListState extends State<HomeRowList>
                   widget.viewModel.refresh(preserveExisting: false),
               child: Text(l10n.retryHomeRows),
             ),
+            if (_hasAddRow) _addRowButton(autofocus: PlatformDetection.isTV),
           ],
         ),
       );
@@ -5573,12 +5679,15 @@ class HomeRowListState extends State<HomeRowList>
                     top: listTopPadding,
                     bottom: neededBottomPadding,
                   ),
-                  itemCount: rows.length + headerCount,
+                  itemCount: rows.length + headerCount + (_hasAddRow ? 1 : 0),
                   // A rebuild mid-move keeps the extent the move set.
                   scrollCacheExtent: ScrollCacheExtent.pixels(
                     _rowMoveCacheExtent ?? _rowsRestingCacheExtent,
                   ),
                   itemBuilder: (context, index) {
+                    if (_hasAddRow && index == rows.length + headerCount) {
+                      return insetRow(_addRowButton());
+                    }
                     if (includeMediaBar && index == 0) {
                       return ValueListenableBuilder<bool>(
                         valueListenable: _mediaBarVisibleNotifier,

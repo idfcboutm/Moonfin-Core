@@ -431,6 +431,31 @@ class HomeSectionConfig {
   static List<HomeSectionConfig> numbered(Iterable<HomeSectionConfig> rows) =>
       [for (final (i, row) in rows.indexed) row.copyWith(order: i)];
 
+  /// Adding from the footer is an explicit move. Rotate the active slots
+  /// from the chosen slot onwards, leaving every other disabled slot intact.
+  /// Resolve by id against the latest layout in case a profile sync intervened.
+  static List<HomeSectionConfig>? appendHidden(
+    List<HomeSectionConfig> current,
+    String id,
+  ) {
+    final rows = current.toList()..sort((a, b) => a.order.compareTo(b.order));
+    final index = rows.indexWhere((row) => row.stableId == id);
+    if (index < 0 || rows[index].enabled ||
+        rows[index].type == HomeSectionType.mediaBar ||
+        rows.any((row) => row.enabled && row.stableId == id)) {
+      return null;
+    }
+    final added = rows[index].copyWith(enabled: true);
+    var slot = index;
+    for (var i = index + 1; i < rows.length; i++) {
+      if (!rows[i].enabled || rows[i].type == HomeSectionType.mediaBar) continue;
+      rows[slot] = rows[i];
+      slot = i;
+    }
+    rows[slot] = added;
+    return numbered(rows);
+  }
+
   static List<HomeSectionConfig> defaults() => migrate(legacyDefaults());
 
   /// Split the old Latest slot once. Existing library and plugin rows retain

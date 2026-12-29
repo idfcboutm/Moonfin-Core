@@ -47,6 +47,7 @@ import '../../../util/game_library.dart';
 import '../../../util/platform_detection.dart';
 import '../../../util/server_section_title.dart';
 import '../../../util/server_url.dart';
+import '../../../util/signed_in_server_features.dart';
 import '../../../util/trace.dart';
 import '../../../util/home_row_server.dart';
 import '../../../preference/seerr_preferences.dart';
@@ -360,6 +361,126 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
     };
   }
 
+  /// The picker and the loader must agree on which sources are available.
+  Iterable<HomeSectionConfig> _eligibleSections(
+    Iterable<HomeSectionConfig> configs, {
+    bool adding = false,
+  }) {
+    final showFavoritesRows = _prefs.get(
+      UserPreferences.displayFavoritesRows,
+    );
+    final showCollectionsRows = _prefs.get(
+      UserPreferences.displayCollectionsRows,
+    );
+    final showGenresRows = _prefs.get(UserPreferences.displayGenresRows);
+    final showPlaylistsRows = _prefs.get(
+      UserPreferences.displayPlaylistsRows,
+    );
+    final showAudioRows = _prefs.get(UserPreferences.displayAudioRows);
+    final showSeerrRows = GetIt.instance<PluginSyncService>().seerrAvailable;
+    final showSinceYouWatched = _prefs.get(UserPreferences.displaySinceYouWatchedRows);
+    final sinceYouWatchedNum = _prefs.get(UserPreferences.sinceYouWatchedNumRows).value;
+    final showRewatch = adding || _prefs.get(UserPreferences.displayRewatchRow);
+    final showStudiosRows = _prefs.get(UserPreferences.displayStudiosRows);
+    final sync = GetIt.instance<PluginSyncService>();
+    bool externalRowShown(HomeSectionType type) =>
+        sync.externalRowAvailable(
+          type,
+          serverBuildsSeasonal: () => _client.itemsApi is ServerHomeSectionsApi,
+        ) ??
+        true;
+
+    final offline = _isOffline;
+    return configs
+        .where(
+          (c) =>
+              // When offline, only sections the downloads catalog can
+              // answer are shown.
+              (!offline || _isOfflineCapableSection(c)) &&
+              _belongsToThisServer(c) &&
+              (showFavoritesRows || !_isFavoriteSectionType(c.type)) &&
+              (showCollectionsRows ||
+                  !((c.isBuiltin && _isCollectionsSectionType(c.type)) ||
+                      (c.isPluginDynamic &&
+                          c.pluginSource ==
+                              HomeSectionPluginSource.collections))) &&
+              (showGenresRows ||
+                  !((c.isBuiltin && _isGenresSectionType(c.type)) ||
+                      (c.isPluginDynamic &&
+                          c.pluginSource ==
+                              HomeSectionPluginSource.genres))) &&
+              (showStudiosRows || c.type != HomeSectionType.studios) &&
+              (showPlaylistsRows ||
+                  !((c.isBuiltin && _isPlaylistsSectionType(c.type)) ||
+                      (c.isPluginDynamic &&
+                          c.pluginSource ==
+                              HomeSectionPluginSource.playlists))) &&
+              (showAudioRows || !_isAudioSectionType(c.type)) &&
+              (!_external(c) || showSeerrRows) &&
+              (c.type.seerrRowType?.isTasterr != true || _tasteReady) &&
+              externalRowShown(c.type) &&
+              (c.type.sinceYouWatchedRow == 0 || (showSinceYouWatched && c.type.sinceYouWatchedRow <= sinceYouWatchedNum)) &&
+              (c.type != HomeSectionType.rewatch || showRewatch),
+        );
+  }
+
+  /// Only explicitly disabled rows can be added. In particular, never infer
+  /// visibility from an empty response, a deferred section or the row cache.
+  Iterable<HomeSectionConfig> get hiddenSections sync* {
+    if (!_current || _prefs.get(UserPreferences.kidsModeEnabled)) return;
+    final layout = _prefs.homeSectionsConfig;
+    final seen = {for (final row in layout) if (row.enabled) row.stableId};
+    final merged = _prefs.effectiveMergeContinueWatchingNextUp;
+    final calendars = _prefs.get(UserPreferences.mergeRadarrSonarrCalendars);
+    final disabled = layout.where((row) => !row.enabled);
+    for (final row in _eligibleSections(disabled, adding: true)) {
+      if (!seen.add(row.stableId)) continue;
+      if (row.isPluginDynamic) {
+        if (row.pluginSection?.isNotEmpty != true) continue;
+        if (!_multiServerEnabled &&
+            row.pluginSource == HomeSectionPluginSource.collections &&
+            _otherSavedServers?.contains(normalizeServerBaseUrl(row.serverId ?? '')) == true) {
+          continue;
+        }
+      } else {
+        final type = row.type;
+        if (type == HomeSectionType.mediaBar || type == HomeSectionType.none ||
+            (merged && type == HomeSectionType.nextUp) ||
+            (calendars && type == HomeSectionType.sonarrCalendar)) {
+          continue;
+        }
+        if ((type == HomeSectionType.liveTv || type == HomeSectionType.onNow ||
+                type == HomeSectionType.activeRecordings) &&
+            !liveTvOnAnySignedInServer()) {
+          continue;
+        }
+        if (type == HomeSectionType.playlists && !playlistsOnAnySignedInServer()) continue;
+        if (UserPreferences.isMusicHomeSection(type) && !musicOnAnySignedInServer()) continue;
+      }
+      yield row;
+    }
+  }
+
+  final _requestedSections = <String>{};
+
+  Future<bool> addHiddenSection(String id) async {
+    final row = hiddenSections.firstWhereOrNull((row) => row.stableId == id);
+    if (row == null) return false;
+    final next = HomeSectionConfig.appendHidden(_prefs.homeSectionsConfig, id);
+    if (next == null) return false;
+    _requestedSections.add(id);
+    // The existing Home preference listener loads the new section only.
+    final legacy = UserPreferences.homeSectionSwitch(row.type);
+    await Future.wait([
+      if (legacy != null && !_prefs.get(legacy)) _prefs.set(legacy, true),
+      _prefs.setHomeSectionsConfig(next),
+    ]);
+    if (!_current) return false;
+    final sync = GetIt.instance<PluginSyncService>();
+    if (sync.pluginAvailable) unawaited(sync.pushSettings(_client));
+    return true;
+  }
+
   /// Sections the offline downloads catalog can answer. Everything else
   /// (live TV, seerr/tmdb/arr externals, server plugin rows) is skipped when
   /// the server is unreachable.
@@ -530,70 +651,15 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
       _otherServerRows = await _findOtherServerRows(configs);
       if (stale()) return;
       _otherSavedServers = otherSavedServerAddresses(_serverId);
-      final showFavoritesRows = _prefs.get(
-        UserPreferences.displayFavoritesRows,
-      );
-      final showCollectionsRows = _prefs.get(
-        UserPreferences.displayCollectionsRows,
-      );
-      final showGenresRows = _prefs.get(UserPreferences.displayGenresRows);
-      final showPlaylistsRows = _prefs.get(
-        UserPreferences.displayPlaylistsRows,
-      );
-      final showAudioRows = _prefs.get(UserPreferences.displayAudioRows);
-      final showSeerrRows = GetIt.instance<PluginSyncService>().seerrAvailable;
-      final seerrPrefs = GetIt.instance<SeerrPreferences>();
-      final showSinceYouWatched = _prefs.get(UserPreferences.displaySinceYouWatchedRows);
-      final sinceYouWatchedNum = _prefs.get(UserPreferences.sinceYouWatchedNumRows).value;
-      final showRewatch = _prefs.get(UserPreferences.displayRewatchRow);
-      final showStudiosRows = _prefs.get(UserPreferences.displayStudiosRows);
       final sync = GetIt.instance<PluginSyncService>();
-      bool externalRowShown(HomeSectionType type) =>
-          sync.externalRowAvailable(
-            type,
-            serverBuildsSeasonal: () => _client.itemsApi is ServerHomeSectionsApi,
-          ) ??
-          true;
-
-      final offline = _isOffline;
+      final seerrPrefs = GetIt.instance<SeerrPreferences>();
       final previouslyActive = _discoveryActive;
-      _discoveryActive = showSeerrRows && !offline &&
+      _discoveryActive = sync.seerrAvailable && !_isOffline &&
           !_prefs.get(UserPreferences.kidsModeEnabled);
       if (_discoveryActive && (!newSectionsOnly || !previouslyActive)) {
         unawaited(_discoverSliders(revision));
       }
-      final visibleConfigsRaw = configs
-          .where(
-            (c) =>
-                // When offline, only sections the downloads catalog can
-                // answer are shown.
-                (!offline || _isOfflineCapableSection(c)) &&
-                _belongsToThisServer(c) &&
-                (showFavoritesRows || !_isFavoriteSectionType(c.type)) &&
-                (showCollectionsRows ||
-                    !((c.isBuiltin && _isCollectionsSectionType(c.type)) ||
-                        (c.isPluginDynamic &&
-                            c.pluginSource ==
-                                HomeSectionPluginSource.collections))) &&
-                (showGenresRows ||
-                    !((c.isBuiltin && _isGenresSectionType(c.type)) ||
-                        (c.isPluginDynamic &&
-                            c.pluginSource ==
-                                HomeSectionPluginSource.genres))) &&
-                (showStudiosRows || c.type != HomeSectionType.studios) &&
-                (showPlaylistsRows ||
-                    !((c.isBuiltin && _isPlaylistsSectionType(c.type)) ||
-                        (c.isPluginDynamic &&
-                            c.pluginSource ==
-                                HomeSectionPluginSource.playlists))) &&
-                (showAudioRows || !_isAudioSectionType(c.type)) &&
-                (!_external(c) || showSeerrRows) &&
-                (c.type.seerrRowType?.isTasterr != true || _tasteReady) &&
-                externalRowShown(c.type) &&
-                (c.type.sinceYouWatchedRow == 0 || (showSinceYouWatched && c.type.sinceYouWatchedRow <= sinceYouWatchedNum)) &&
-                (c.type != HomeSectionType.rewatch || showRewatch),
-          )
-          .toList(growable: false);
+      final visibleConfigsRaw = _eligibleSections(configs).toList(growable: false);
 
       // Filter out plugin-dynamic rows that duplicate already-enabled built-ins
       // and collapse equivalent plugin-dynamic rows so only the first
@@ -664,6 +730,11 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
       }
       for (final (index, cfg) in nonResumeEffectiveConfigs.indexed) {
         if (newSectionsOnly && _rows.any((r) => _rowBelongsToConfig(r, cfg))) {
+          continue;
+        }
+        if (_requestedSections.remove(cfg.stableId)) {
+          // A manually added Discover row can be beyond the lazy window.
+          sectionsToLoad.add(cfg);
           continue;
         }
         // Signing in after the first frame must not fetch every Seerr page.
