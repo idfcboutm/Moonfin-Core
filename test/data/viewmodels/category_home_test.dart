@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:moonfin/data/models/category_brand.dart';
 import 'package:moonfin/data/models/media_category.dart';
 import 'package:moonfin/data/repositories/seerr_repository.dart';
 import 'package:moonfin/data/services/category_catalog.dart';
@@ -271,6 +272,172 @@ void main() {
     active: () => true,
     taste: taste,
   );
+  final plus = category('provider', 337, 'Disney+');
+  test(
+    'brands never cross namespaces, recurse or lose the provider on switch',
+    () async {
+      expect(category('network', 2739, 'Disney+', media: 'tv').brands, isEmpty);
+      expect(disney.brands, isEmpty);
+      expect(
+        plus.brands,
+        containsAll([
+          CategoryBrand.marvel,
+          CategoryBrand.pixar,
+          CategoryBrand.starWars,
+        ]),
+      );
+      expect(() => plus.forBrand(CategoryBrand.hbo), throwsArgumentError);
+      final marvel = plus.forBrand(CategoryBrand.marvel);
+      expect(marvel.brands, isEmpty);
+      expect(marvel.key, isNot(plus.key));
+      expect(marvel.query(CategoryRail.popular, date, region: 'DE').params, {
+        'watchProviders': '337',
+        'watchRegion': 'DE',
+        'studio': '420',
+        'sortBy': 'popularity.desc',
+      });
+      final pixar = plus.forBrand(CategoryBrand.pixar);
+      expect(
+        pixar.query(CategoryRail.recent, date, region: 'US').params,
+        containsPair('studio', '3'),
+      );
+      final tv = (await CategoryMedia(marvel).resolve('tv'))!;
+      expect(tv.layoutKey, marvel.layoutKey);
+      expect(tv.key, isNot(marvel.key));
+      expect(tv.query(CategoryRail.popular, date, region: 'US').params, {
+        'watchProviders': '337',
+        'watchRegion': 'US',
+        'network': '2739',
+        'sortBy': 'popularity.desc',
+      });
+      expect(
+        () => tv.query(CategoryRail.popular, date, region: 'bad'),
+        throwsStateError,
+      );
+      final unsupported = await CategoryMedia(
+        plus.forBrand(CategoryBrand.century),
+      ).resolve('tv');
+      expect(
+        (await catalog(scope: unsupported).page(CategoryRail.popular, 1)).items,
+        isEmpty,
+      );
+      expect(calls, 0);
+    },
+  );
+
+  test('company lookup requires an exact unique complete result', () {
+    const name = 'Searchlight Pictures';
+    const match = {'id': 42, 'name': name};
+    SeerrStudio? find(List<Map> items, [int pages = 1]) =>
+        SeerrRepository.uniqueCompany({
+          'total_pages': pages,
+          'results': items,
+        }, name);
+    expect(find([match])?.id, 42);
+    expect(find([match, match]), isNull);
+    expect(find([match], 2), isNull);
+    expect(
+      find([
+        {'id': 42, 'name': 'Fox Searchlight Pictures'},
+      ]),
+      isNull,
+    );
+    expect(
+      () => plus
+          .forBrand(CategoryBrand.searchlight)
+          .query(CategoryRail.popular, date, region: 'DE'),
+      throwsStateError,
+    );
+  });
+
+  test('Star Wars intersects Lucasfilm with collection, excludes other movies and reuses parts', () async {
+    when(() => repo.streamingRegion()).thenAnswer((_) async => 'DE');
+    when(() => repo.getCollectionDetails(10)).thenAnswer(
+      (_) async => SeerrCollection(
+        id: 10,
+        parts: [
+          movie(11),
+          const SeerrDiscoverItem(id: 1, mediaType: 'tv'),
+        ],
+      ),
+    );
+    final source = catalog(scope: plus).forBrand(CategoryBrand.starWars);
+    final page = await source.page(CategoryRail.popular, 1);
+    expect(page.items.map((i) => i.id), ['11']);
+    await source.page(CategoryRail.recent, 1);
+    verify(() => repo.getCollectionDetails(10)).called(1);
+    final query =
+        verify(() => repo.discoverCategory(captureAny(), page: 1))
+                .captured
+                .first
+            as SeerrSliderQuery;
+    expect(query.params, containsPair('studio', '1'));
+    expect(query.params, containsPair('watchProviders', '337'));
+  });
+
+  test(
+    'typed series lists share network pages without sharing matches',
+    () async {
+      when(() => repo.streamingRegion()).thenAnswer((_) async => 'DE');
+      when(() => repo.discoverCategory(any(), page: 1)).thenAnswer(
+        (_) async => SeerrDiscoverPage(
+          results: [
+            for (final id in [84958, 82856, 114502, 42])
+              SeerrDiscoverItem(id: id, name: 'Series', mediaType: 'tv'),
+            movie(84958),
+          ],
+        ),
+      );
+      final parent = catalog(scope: await CategoryMedia(plus).resolve('tv'));
+      final pages = await Future.wait([
+        for (final b in [
+          CategoryBrand.marvel,
+          CategoryBrand.starWars,
+          CategoryBrand.pixar,
+        ])
+          parent.forBrand(b).page(CategoryRail.popular, 1),
+      ]);
+      expect(pages.map((p) => p.items.single.id), ['84958', '82856', '114502']);
+      verify(() => repo.discoverCategory(any(), page: 1)).called(1);
+      verify(() => repo.streamingRegion()).called(1);
+      parent.close();
+      expect(parent.forBrand(CategoryBrand.marvel).current, isFalse);
+    },
+  );
+
+  test('brand watchlist and taste require a studio and a regional subscription together', () async {
+    when(() => repo.streamingRegion()).thenAnswer((_) async => 'DE');
+    final items = [movie(700), movie(701), movie(702)];
+    when(() => repo.getWatchlist(page: 1))
+        .thenAnswer((_) async => SeerrDiscoverPage(results: items));
+    when(() => repo.getMovieDetails(any())).thenAnswer((call) async {
+      final id = call.positionalArguments.single as int;
+      return SeerrMovieDetails(
+        id: id,
+        title: 'Verified',
+        productionCompanies: [
+          SeerrStudio(id: id == 700 ? 3 : 420, name: 'Studio'),
+        ],
+        watchProviders: [
+          SeerrWatchRegion(
+            region: id == 701 ? 'US' : 'DE',
+            flatrate: const [SeerrWatchProvider(id: 337, name: 'Disney+')],
+          ),
+        ],
+      );
+    });
+    final source = catalog(
+      scope: plus.forBrand(CategoryBrand.marvel),
+      taste: () async => {
+        SeerrRowType.tasterrRecommended: (source: null, items: items),
+      },
+    );
+    for (final rail in [CategoryRail.watchlist, CategoryRail.recommended]) {
+      expect((await source.page(rail, 1)).items.single.id, '702');
+    }
+    verify(() => repo.getMovieDetails(any())).called(3);
+  });
+
   test(
     '600 titles, sparse status, cached parallel reads and grid continuation',
     () async {

@@ -667,6 +667,31 @@ class SeerrRepository {
     );
   }
 
+  /// Seerr passes through TMDB's company search (snake_case). Reject
+  /// ambiguity, incomplete pages and partial / fuzzy name matches.
+  Future<SeerrStudio?> exactCompany(String name) => _withClient((client) async {
+    if (client is SiloSeerrHttpClient) return null;
+    final result = await client.getSliderPage('search/company', {'query': name});
+    return uniqueCompany(result, name);
+  });
+
+  static SeerrStudio? uniqueCompany(Map<String, dynamic> result, String name) {
+    final raw = result['results'];
+    if (raw is! List || (result['total_pages'] ?? result['totalPages']) != 1) {
+      return null;
+    }
+    final matches = raw.whereType<Map>().where(
+      (entry) => entry['name'] == name && entry['id'] is int && entry['id'] > 0,
+    );
+    if (matches.length != 1) return null;
+    final match = matches.single;
+    return SeerrStudio(
+      id: match['id'],
+      name: name,
+      logoPath: match['logo_path'] as String?,
+    );
+  }
+
   Future<List<SeerrWatchProvider>> watchProviders({
     required bool tv, required String region,
   }) => _withClient((client) async {

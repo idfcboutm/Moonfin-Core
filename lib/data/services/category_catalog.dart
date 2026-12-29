@@ -6,12 +6,14 @@ import '../../preference/home_rows.dart';
 import '../../preference/preference_constants.dart';
 import '../../ui/screens/home/seerr_row_loader.dart';
 import '../models/aggregated_item.dart';
+import '../models/category_brand.dart';
 import '../models/media_category.dart';
 import '../repositories/seerr_repository.dart';
 import '../utils/blocked_ratings.dart';
 import '../utils/bounded_concurrency.dart';
 import 'row_data_source.dart';
 import 'seerr/seerr_api_models.dart';
+import 'seerr/seerr_discover_sliders.dart';
 import 'seerr/tasterr_feed.dart';
 
 typedef CategoryPage = ({List<AggregatedItem> items, bool more});
@@ -52,6 +54,69 @@ class CategoryCatalog {
   final _matches = <int, Future<SeerrDiscoverItem?>>{};
   Future<CategoryTaste>? _feed;
   Future<String>? _region;
+  Future<SeerrStudio?>? _company;
+  Future<Set<int>>? _collection;
+  final _brands = <CategoryBrand, CategoryCatalog>{};
+  final _responses = <(String, int), Future<SeerrDiscoverPage>>{};
+
+  // Provider previews share the same region and raw discovery pages, even
+  // when multiple franchises narrow the same network locally. Membership,
+  // related genres and resolved pages always remain private to each brand.
+  CategoryCatalog forBrand(CategoryBrand brand) =>
+      _brands.putIfAbsent(brand, () {
+        final child = CategoryCatalog(
+          category: category.forBrand(brand),
+          client: client,
+          library: library,
+          loader: loader,
+          blockNsfw: blockNsfw,
+          active: () => current,
+          seerr: seerr,
+          viewer: viewer,
+          taste: taste,
+          now: today,
+        );
+        child._parent = this;
+        return child;
+      });
+
+  CategoryCatalog? _parent;
+  Future<String> _streamingRegion() =>
+      _parent?._streamingRegion() ??
+      (_region ??= seerr!.streamingRegion(viewer: viewer));
+
+  Future<int?> _studio() async {
+    final brand = category.brand;
+    if (category.tv || brand == null) return null;
+    if (brand.company case final name?) {
+      return (await (_company ??= seerr!.exactCompany(name)))?.id;
+    }
+    return brand.studio;
+  }
+
+  Future<Set<int>> _parts(int id) async {
+    final collection = await seerr!.getCollectionDetails(id);
+    if (collection.id != id) return const {};
+    return {
+      for (final movie in collection.parts)
+        if (movie.mediaType == 'movie' && movie.id > 0) movie.id,
+      // Rogue One is a separate film outside the numbered saga.
+      if (id == 10) 330459,
+    };
+  }
+
+  Future<SeerrDiscoverPage> _response(SeerrSliderQuery query, int page) {
+    final cache = (_parent ?? this)._responses;
+    final key = (query.params.toString(), page);
+    if (cache.length >= 16 && !cache.containsKey(key)) {
+      cache.remove(cache.keys.first);
+    }
+    return cache.putIfAbsent(
+      key,
+      () => seerr!.discoverCategory(query, page: page),
+    );
+  }
+
   Future<Map<String, AggregatedItem>>? _progress;
   Future<SeerrGenre?>? _related;
   String? relatedName;
@@ -74,6 +139,7 @@ class CategoryCatalog {
       'ProviderIds,Overview,Genres,UserData,DateCreated,PremiereDate,OfficialRating,SeriesId,SeriesName,ParentBackdropItemId,ParentBackdropImageTags';
 
   bool supports(CategoryRail rail) {
+    if (category.brand?.supports(category.tv) == false) return false;
     if (_personal.contains(rail)) return taste != null;
     if (category.local) return _localRows.contains(rail);
     if (seerr == null) return false;
@@ -88,7 +154,11 @@ class CategoryCatalog {
 
   /// Page numbers are one-based, independent of Jellyfin's item offsets.
   Future<CategoryPage> page(CategoryRail rail, int number) async {
-    if (!current || !supports(rail) || number < 1) return emptyCategoryPage;
+    if (!current ||
+        !supports(rail) ||
+        number < 1 ||
+        (!category.local && number > 500))
+      return emptyCategoryPage;
     if (_personal.contains(rail)) return _recommendations(rail);
     if (category.local) return _cachedLocal(rail, number);
     if (rail == CategoryRail.watchlist) {
@@ -162,7 +232,7 @@ class CategoryCatalog {
 
   Future<CategoryPage> _fetch(CategoryRail rail, int number) async {
     final region = category.kind == CategoryKind.provider
-        ? await (_region ??= seerr!.streamingRegion(viewer: viewer))
+        ? await _streamingRegion()
         : null;
     int? extra;
     if (rail == CategoryRail.relatedGenre) {
@@ -172,18 +242,30 @@ class CategoryCatalog {
       relatedName = match.name;
     }
     if (!current) return emptyCategoryPage;
+    final studio = await _studio();
+    if (!current ||
+        (!category.tv && category.brand != null && studio == null)) {
+      return emptyCategoryPage;
+    }
+    final collection = category.tv ? null : category.brand?.collection;
+    final parts = collection == null
+        ? null
+        : await (_collection ??= _parts(collection));
+    if (!current || (parts?.isEmpty ?? false)) return emptyCategoryPage;
     final query = category.query(
       rail,
       today,
       region: region,
+      companyId: studio,
       extraGenre: extra,
     );
-    final result = await seerr!.discoverCategory(query, page: number);
+    final result = await _response(query, number);
     if (!current) return emptyCategoryPage;
     final items = result.results
         .where(
           (i) =>
               category.accepts(i, extraGenre: extra) &&
+              (parts == null || parts.contains(i.id)) &&
               _fitsRail(rail, i) &&
               i.displayTitle.trim().isNotEmpty &&
               !(blockNsfw && i.isNsfw),
@@ -506,7 +588,7 @@ class CategoryCatalog {
       return null;
     }
     final region = category.kind == CategoryKind.provider
-        ? await (_region ??= seerr!.streamingRegion(viewer: viewer))
+        ? await _streamingRegion()
         : null;
     final matches = switch (category.kind) {
       CategoryKind.studio => movie!.productionCompanies.any((s) => s.id == id),
@@ -524,9 +606,24 @@ class CategoryCatalog {
       _ => false,
     };
     if (!matches) return null;
+    if (category.brand case final brand?) {
+      if (tv != null) {
+        if (!tv.networks.any((n) => n.id == brand.network)) return null;
+      } else {
+        final studio = await _studio();
+        if (studio == null ||
+            !movie!.productionCompanies.any((s) => s.id == studio))
+          return null;
+        if (brand.collection case final collection?) {
+          final parts = await (_collection ??= _parts(collection));
+          if (!parts.contains(item.id)) return null;
+        }
+      }
+    }
+    if (!current) return null;
     final title = tv?.name ?? tv?.title ?? movie?.title ?? item.displayTitle;
     if (title.trim().isEmpty) return null;
-    return SeerrDiscoverItem(
+    final result = SeerrDiscoverItem(
       id: item.id,
       mediaType: item.mediaType,
       title: title,
@@ -540,5 +637,6 @@ class CategoryCatalog {
       mediaInfo: info ?? item.mediaInfo,
       adult: item.adult,
     );
+    return blockNsfw && result.isNsfw ? null : result;
   }
 }

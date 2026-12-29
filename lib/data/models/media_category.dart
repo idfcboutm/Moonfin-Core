@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 
 import '../../preference/home_rows.dart';
+import 'category_brand.dart';
 import '../services/seerr/seerr_api_models.dart';
 import '../services/seerr/seerr_discover_sliders.dart';
 
@@ -27,6 +28,7 @@ class MediaCategory {
     this.parentId,
     this.serverId,
     this.logo,
+    this.brand,
   });
 
   final CategoryKind kind;
@@ -36,13 +38,38 @@ class MediaCategory {
   final String? parentId;
   final String? serverId;
   final String? logo;
+  final CategoryBrand? brand;
+  List<CategoryBrand> get brands =>
+      kind == CategoryKind.provider && brand == null
+      ? CategoryBrand.forProvider(id)
+      : const [];
+
+  MediaCategory forBrand(CategoryBrand value) {
+    if (!brands.contains(value)) throw ArgumentError.value(value);
+    return MediaCategory._(kind, id, value.label, mediaType, brand: value);
+  }
+
+  MediaCategory withBrandMedia(String type) =>
+      MediaCategory._(kind, id, name, type, brand: brand);
+
+  // The same layout follows a brand when opened directly on either medium.
+  String get layoutKey => brand == null ? key : withBrandMedia('movie').key;
 
   bool get local =>
       kind == CategoryKind.libraryGenre || kind == CategoryKind.libraryStudio;
   bool get tv => mediaType == 'tv';
   String get key => sha256
       .convert(
-        utf8.encode(jsonEncode([kind.name, mediaType, id, parentId, serverId])),
+        utf8.encode(
+          jsonEncode([
+            kind.name,
+            mediaType,
+            id,
+            parentId,
+            serverId,
+            ?brand?.name,
+          ]),
+        ),
       )
       .toString();
 
@@ -115,6 +142,7 @@ class MediaCategory {
     DateTime now, {
     String? region,
     int? extraGenre,
+    int? companyId,
   }) {
     final date = tv ? 'firstAirDate' : 'primaryReleaseDate';
     String iso(DateTime d) => d.toIso8601String().substring(0, 10);
@@ -135,6 +163,13 @@ class MediaCategory {
         throw StateError('Missing streaming region');
       }
       params['watchRegion'] = region;
+      if (brand case final rule?) {
+        final filter = tv ? rule.network : rule.studio ?? companyId;
+        if (!rule.supports(tv) || filter == null || filter <= 0) {
+          throw StateError('Missing brand filter');
+        }
+        params[tv ? 'network' : 'studio'] = '$filter';
+      }
     }
     if (extraGenre != null) {
       params['genre'] = kind == CategoryKind.genre
@@ -170,6 +205,7 @@ class MediaCategory {
   bool accepts(SeerrDiscoverItem item, {int? extraGenre}) =>
       item.mediaType == mediaType &&
       item.id > 0 &&
+      (!tv || (brand?.series?.contains(item.id) ?? true)) &&
       (item.mediaInfo?.tmdbId ?? item.id) == item.id &&
       !item.isBlacklisted &&
       item.mediaInfo?.status4k != SeerrMediaStatus.blocklisted &&

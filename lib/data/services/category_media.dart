@@ -10,6 +10,7 @@ class CategoryMedia {
   Future<MediaCategory?> resolve(String type, {SeerrRepository? seerr}) async {
     if (type == source.mediaType) return source;
     if (type != 'movie' && type != 'tv') return null;
+    if (source.brand != null) return source.withBrandMedia(type);
     final tv = type == 'tv';
     if (source.local) {
       return MediaCategory.library(
