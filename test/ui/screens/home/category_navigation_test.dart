@@ -121,6 +121,84 @@ void main() {
   );
 
   testWidgets(
+    'a network grid switches to movies and restores the original network',
+    (tester) async {
+      final source = MediaCategory.seerr(const {
+        'filterType': 'network',
+        'filterName': 'Netflix',
+        'filterId': '213',
+        'mediaType': 'tv',
+      })!;
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: CategoryEntry(
+            uri: Uri.parse('/seerr/browse?grid=1'),
+            category: source,
+            grid: const SizedBox(),
+            gridBuilder: (category, selector) => Scaffold(
+              body: Column(
+                children: [
+                  selector,
+                  Text(
+                    '${category.kind.name} ${category.mediaType} ${category.id}',
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('network tv 213'), findsOneWidget);
+      await tester.tap(find.text('Movies'));
+      await tester.pumpAndSettle();
+      expect(find.text('provider movie 8'), findsOneWidget);
+      await tester.tap(find.text('Series'));
+      await tester.pumpAndSettle();
+      expect(find.text('network tv 213'), findsOneWidget);
+      verify(() => repo.watchProviders(tv: false, region: 'DE')).called(1);
+    },
+  );
+
+  testWidgets(
+    'a missing film provider leaves the network and the selection intact',
+    (tester) async {
+      final source = MediaCategory.seerr(const {
+        'filterType': 'network',
+        'filterName': 'ABC',
+        'filterId': '2',
+        'mediaType': 'tv',
+      })!;
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: CategoryEntry(
+            uri: Uri.parse('/seerr/browse?grid=1'),
+            category: source,
+            grid: const SizedBox(),
+            gridBuilder: (category, selector) => Scaffold(
+              body: Column(children: [selector, Text(category.name)]),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Movies'));
+      await tester.pumpAndSettle();
+      expect(find.text('ABC'), findsOneWidget);
+      expect(
+        find.text('No matching movie catalogue available.'),
+        findsOneWidget,
+      );
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    },
+  );
+
+  testWidgets(
     'explicit grid bypasses dynamic home, but cannot bypass Kids Mode or a disabled service',
     (tester) async {
       final category = MediaCategory.seerr(const {

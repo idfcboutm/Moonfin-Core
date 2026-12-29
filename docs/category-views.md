@@ -1,11 +1,13 @@
 # Kategorieansichten in Moonfin
 
-Eine Studio-, Netzwerk-, Anbieter- oder Genrekachel öffnet standardmäßig eine eigene Startseite. Der Name oder das Logo bleibt im Kopf sichtbar. Fokus und Mauszeiger wählen den Titel für Hintergrund, Beschreibung, Jahr, Bewertung und Status aus. Der Hero bietet je nach Titel Details, Abspielen, Fortsetzen oder Anfragen. Bei geringer Bildschirmhöhe bleibt die kompakte Kopfzeile mit den wichtigsten Bedienelementen erhalten.
+Eine Studio-, Netzwerk-, Anbieter- oder Genrekachel öffnet standardmäßig eine eigene Startseite. Der Name oder das Logo bleibt im Kopf sichtbar. Fokus und Mauszeiger wählen den Titel für Hintergrund, Beschreibung, Jahr, Bewertung und Status aus. Ein Klick auf die Karte öffnet die Details. Dort kannst du Titel anfordern. Bei lokalen Titeln bleibt im Kopf der direkte Start oder das Fortsetzen der Wiedergabe möglich. Bei geringer Bildschirmhöhe bleibt die kompakte Kopfzeile mit den wichtigsten Bedienelementen erhalten.
 
 ## Bedienung
 
 - Die bisherigen Einstiege auf der gemeinsamen Startseite und in Seerr bleiben erhalten. Unter den Seerr-Schnellzugriffen öffnet **Streaming-Anbieter** eine regionale Auswahl für Filme und Serien. Auch die Dienstlogos in der Seerr-Detailansicht und in Quick Look sind verlinkt.
-- **Alle anzeigen** oben öffnet das bisherige Raster der Kategorie. Dort bleiben die Funktionen der jeweiligen Quelle erhalten, etwa der Buchstabenfilter, die Sortierung, die weiteren Filter und die Seerr-Auswahl Alle, Verfügbar oder Angefragt. Zurück führt zur geöffneten Unterseite.
+- **Filme** und **Serien** wechseln die Medienart für die ganze Kategorie. In gemischten lokalen Kategorien zeigt **Alle** beide Arten. Bei einem Seerr-Netzwerk sucht Moonfin für Filme einen passenden Streaming-Anbieter in der gewählten Region. Umgekehrt gilt das für Serien bei Studios. Ein Hinweis informiert, wenn es keine eindeutige Entsprechung gibt. Die bisherige Auswahl bleibt dann erhalten.
+- Auf dem Fernseher führt **Hoch** aus der ersten Reihe zu **Alle anzeigen**. Links liegen die Medienarten, rechts die Kategorieoptionen. **Runter** führt zur zuletzt ausgewählten Karte zurück.
+- **Alle anzeigen** oben öffnet das Raster der Kategorie mit der gewählten Medienart. Dort bleiben die Funktionen der jeweiligen Quelle erhalten, etwa der Buchstabenfilter, die Sortierung, die weiteren Filter und die Seerr-Auswahl Alle, Verfügbar oder Angefragt. Zurück führt zur geöffneten Unterseite.
 - **Alle anzeigen** am Ende einer Reihe öffnet nur diese Reihe. Das Raster setzt die begonnene Abfrage fort. Bei sehr wenigen Treffern lässt sich mit **Mehr laden** weitersuchen.
 - Mit Links und Rechts bewegt sich der Fokus innerhalb einer Reihe. Oben und unten wechseln zwischen den Reihen und den Aktionen im Kopf. Details öffnen als zusätzliche Route. Beim Zurückkehren bleiben die bisherige Reihe, Karte und Scrollposition im Speicher. Moonfin liest den Status oder die Jellyfin-Benutzerdaten des geöffneten Titels erneut. Neue Sortierungen und die Zusammensetzung ganzer Reihen werden beim nächsten Laden übernommen.
 - Die eigenständige Seerr-Startseite bleibt erreichbar. Bestehende Mehrfachfilter oder freie Suchabfragen ohne eindeutige Kategorie behalten ihren bisherigen Einstieg.
@@ -53,7 +55,7 @@ Leere, identische und für die Quelle ungeeignete Reihen entfallen. Die Vorschau
 
 Für eine verfügbare Seerr-Karte gleicht Moonfin Medientyp, TMDB-ID und gegebenenfalls die Jellyfin-ID mit den für das Profil lesbaren Medien ab. Direkte IDs werden gesammelt abgefragt. Fehlen sie, nutzt Moonfin den bestehenden, pro Server und Nutzer zwischengespeicherten Bibliotheksindex. Dessen erster Aufbau kann die Provider-IDs der gesamten Mediathek seitenweise lesen. Mehrdeutige Zuordnungen ohne eindeutige lokale ID bleiben bei Seerr.
 
-Bestätigte lokale Treffer öffnen die native Detailansicht. Externe Titel öffnen die Seerr-Details. Bei teilweise verfügbaren Serien bleibt der Status erhalten. Vor einer Anfrage prüft der Hero nochmals Benutzerrechte, vorhandene Qualitätsstufen und laufende Anfragen. Die Auswahl von Staffeln und weiteren Optionen bleibt im bestehenden Seerr-Ablauf.
+Bestätigte lokale Treffer öffnen die native Detailansicht. Externe Titel öffnen die Seerr-Details. Bei teilweise verfügbaren Serien bleibt der Status erhalten. Die Detailansicht berücksichtigt Benutzerrechte, vorhandene Qualitätsstufen und laufende Anfragen. Die Auswahl von Staffeln und weiteren Optionen bleibt im bestehenden Seerr-Ablauf.
 
 Kids Mode sperrt externe Kategorieansichten und verwendet für lokale Kategorien die bisherige Ansicht. Aktive Altersfilter schließen externe Titel ohne bestätigte Freigabe aus. Ein Profilwechsel verwirft die Ergebnisse der vorherigen Sitzung.
 

@@ -3089,10 +3089,14 @@ class HomeRowListState extends State<HomeRowList>
   }
 
   void _navigateFromMediaBarToNavbar() {
-    widget.onItemSelected(
-      null,
-      preserveBackground: _isAyaMode(),
-    );
+    // The category header belongs to the selected card. Clearing it on Up
+    // removes the hero and can detach the control taking focus.
+    if (widget.categoryLayout == null) {
+      widget.onItemSelected(
+        null,
+        preserveBackground: _isAyaMode(),
+      );
+    }
     if (_scrollController.hasClients && _scrollController.offset > 0) {
       unawaited(
         _scrollController.animateTo(
@@ -3136,7 +3140,10 @@ class HomeRowListState extends State<HomeRowList>
     final rows = widget.viewModel.rows;
     for (var rowIndex = 0; rowIndex < rows.length; rowIndex++) {
       if (!_rowHasFocusableItems(rows[rowIndex])) continue;
-      if (_requestRowFocusFromMemory(rowIndex, preferredIndex: 0)) {
+      if (_requestRowFocusFromMemory(
+        rowIndex,
+        preferredIndex: widget.categoryLayout == null ? 0 : null,
+      )) {
         return;
       }
     }

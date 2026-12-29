@@ -54,6 +54,7 @@ class SeerrBrowseScreen extends StatefulWidget {
   final String? filterName;
   final String? mediaType;
   final String? filterType;
+  final Widget? mediaSelector;
 
   const SeerrBrowseScreen({
     super.key,
@@ -61,6 +62,7 @@ class SeerrBrowseScreen extends StatefulWidget {
     this.filterName,
     this.mediaType,
     this.filterType,
+    this.mediaSelector,
   });
 
   @override
@@ -217,6 +219,7 @@ class _SeerrBrowseScreenState extends State<SeerrBrowseScreen> {
         children: [
           _SeerrBrowseHeader(
             title: widget.filterName ?? l10n.browse,
+            mediaSelector: widget.mediaSelector,
             focusedItem: _focusedItem,
             filter: _vm?.state.filter ?? SeerrBrowseFilter.all,
             letterFilter: _vm?.state.letterFilter ?? '',
@@ -360,6 +363,13 @@ class _SeerrBrowseScreenState extends State<SeerrBrowseScreen> {
                     focusColor: resolvedFocusColor,
                     cardFocusExpansion: cardExpansion,
                     onKeyEvent: (_, event) {
+                      if (index < crossAxisCount &&
+                          event is KeyDownEvent &&
+                          event.logicalKey.isUpKey &&
+                          _allLetterFocusNode.context?.mounted == true) {
+                        _allLetterFocusNode.requestFocus();
+                        return KeyEventResult.handled;
+                      }
                       // On TV, Back on a grid card sends focus up to the alpha
                       // bar's All chip when it's shown. The next Back, now on
                       // the bar, leaves the screen as usual.
@@ -437,7 +447,14 @@ class _SeerrBrowseScreenState extends State<SeerrBrowseScreen> {
   }
 
   void _showSortDialog(BuildContext context) {
-    showFocusRestoringDialog(context: context, builder: (_) => _SeerrSortDialog(vm: _vm!));
+    final vm = _vm;
+    if (vm == null) return;
+    showFocusRestoringDialog(
+      context: context,
+      builder: (_) => _SeerrSortDialog(
+        vm: vm, showType: widget.mediaSelector == null,
+      ),
+    );
   }
 
   void _showSettingsDialog(BuildContext context) {
@@ -446,6 +463,7 @@ class _SeerrBrowseScreenState extends State<SeerrBrowseScreen> {
 }
 
 class _SeerrBrowseHeader extends StatelessWidget {
+  final Widget? mediaSelector;
   final String title;
   final ValueListenable<SeerrDiscoverItem?> focusedItem;
   final SeerrBrowseFilter filter;
@@ -458,6 +476,7 @@ class _SeerrBrowseHeader extends StatelessWidget {
   final VoidCallback onSettings;
 
   const _SeerrBrowseHeader({
+    this.mediaSelector,
     required this.title,
     required this.focusedItem,
     required this.filter,
@@ -493,18 +512,25 @@ class _SeerrBrowseHeader extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w300,
-                  color: AppColorScheme.onSurface,
+          Center(
+            child: Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 16,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w300,
+                    color: AppColorScheme.onSurface,
+                  ),
                 ),
-              ),
-            ],
+                ?mediaSelector,
+              ],
+            ),
           ),
           if (!isMobile) ...[
             const SizedBox(height: 6),
@@ -1032,7 +1058,8 @@ class _SeerrBrowseStatusBar extends StatelessWidget {
 class _SeerrSortDialog extends StatefulWidget {
   final SeerrBrowseViewModel vm;
 
-  const _SeerrSortDialog({required this.vm});
+  final bool showType;
+  const _SeerrSortDialog({required this.vm, required this.showType});
 
   @override
   State<_SeerrSortDialog> createState() => _SeerrSortDialogState();
@@ -1138,7 +1165,7 @@ class _SeerrSortDialogState extends State<_SeerrSortDialog> {
   ) {
     final divider = Divider(color: AppColorScheme.onSurface.withAlpha(20));
     return [
-      if (vm.filterType == 'genre' || vm.filterType == 'keyword') ...[
+      if (widget.showType && (vm.filterType == 'genre' || vm.filterType == 'keyword')) ...[
         divider,
         _sectionHeader(l10n.type),
         for (final (type, label) in [

@@ -6,9 +6,17 @@ import '../../../data/models/aggregated_item.dart';
 import '../../../data/services/seerr/seerr_api_models.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../preference/home_rows.dart';
+import '../../../util/focus/dpad_keys.dart';
 import '../../util/category_labels.dart';
 import '../../widgets/offline_aware_image.dart';
 import '../../widgets/seerr/seerr_status_pill.dart';
+
+WidgetStateProperty<BorderSide> _focusBorder(Color ink) =>
+    WidgetStateProperty.resolveWith(
+      (states) => states.contains(WidgetState.focused)
+          ? BorderSide(color: ink, width: 2)
+          : BorderSide.none,
+    );
 
 /// Also used by the settings preview. Keep the catalogue and settings
 /// controls reachable even before the first recommendation arrives.
@@ -20,25 +28,22 @@ class CategoryHeader extends StatelessWidget {
     required this.item,
     this.logo,
     this.allFocus,
-    this.detailsFocus,
     this.onAll,
     this.onSettings,
     this.onDown,
-    this.onDetails,
     this.onPlay,
-    this.onRequest,
-    this.busy = false,
+    required this.mediaSelector,
   });
   final String name;
   final CategoryLayout layout;
   final AggregatedItem? item;
   final String? logo;
-  final FocusNode? allFocus, detailsFocus;
-  final VoidCallback? onAll, onSettings, onDown, onDetails, onPlay, onRequest;
-  final bool busy;
+  final FocusNode? allFocus;
+  final VoidCallback? onAll, onSettings, onDown, onPlay;
+  final Widget mediaSelector;
 
   static double extent(Size size, CategoryLayout layout, double scale) {
-    final bar = 52.0 * scale.clamp(1.0, 1.35);
+    final bar = (size.width < 600 ? 100.0 : 52.0) * scale.clamp(1.0, 1.35);
     if (!layout.enabled(CategoryOption.hero) || size.height < 420) return bar;
     return (size.height * .32).clamp(156.0, 267.0);
   }
@@ -47,6 +52,7 @@ class CategoryHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final card = item;
+    final compact = MediaQuery.sizeOf(context).width < 600;
     final ink = AppColorScheme.onSurface;
     final brand = logo;
     final meta = <String>[
@@ -63,20 +69,23 @@ class CategoryHeader extends StatelessWidget {
     return Focus(
       canRequestFocus: false,
       onKeyEvent: (_, event) {
-        if (event is KeyDownEvent &&
-            event.logicalKey == LogicalKeyboardKey.arrowDown) {
-          if (allFocus?.hasFocus == true && detailsFocus?.context != null) {
-            detailsFocus!.requestFocus();
-          } else {
-            onDown?.call();
-          }
+        if (!compact && event is KeyDownEvent && event.logicalKey.isDownKey) {
+          onDown?.call();
           return KeyEventResult.handled;
         }
         return KeyEventResult.ignored;
       },
       child: LayoutBuilder(
         builder: (context, box) {
-          final compact = box.maxWidth < 600;
+          final play = onPlay == null
+              ? null
+              : IconButton(
+                  tooltip: (card?.playbackPositionTicks ?? 0) > 0
+                      ? l.resume
+                      : l.play,
+                  onPressed: onPlay,
+                  icon: const Icon(Icons.play_arrow_rounded),
+                );
           final hero =
               box.maxHeight >= 144 &&
               card != null &&
@@ -84,12 +93,13 @@ class CategoryHeader extends StatelessWidget {
           final description = card?.overview?.trim() ?? '';
           final title = Text(
             name,
-            maxLines: 1,
+            maxLines: compact ? 2 : 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: ink,
               fontWeight: FontWeight.w700,
               fontSize: compact ? 16 : 21,
+              height: 1.15,
             ),
           );
           final hasLogo = layout.enabled(CategoryOption.logo) && brand != null;
@@ -121,13 +131,20 @@ class CategoryHeader extends StatelessWidget {
                             : title,
                       ),
                     ),
+                    if (!compact) ...[
+                      ?play,
+                      mediaSelector,
+                      const SizedBox(width: 14),
+                    ],
                     TextButton.icon(
+                      style: ButtonStyle(side: _focusBorder(ink)),
                       focusNode: allFocus,
                       onPressed: onAll,
                       icon: const Icon(Icons.grid_view_rounded, size: 18),
                       label: Text(l.allCategoryItems, maxLines: 1),
                     ),
                     IconButton(
+                      style: ButtonStyle(side: _focusBorder(ink)),
                       onPressed: onSettings,
                       tooltip: l.categoryViews,
                       icon: const Icon(Icons.tune_rounded),
@@ -135,6 +152,31 @@ class CategoryHeader extends StatelessWidget {
                   ],
                 ),
               ),
+              if (compact)
+                SizedBox(
+                  height: 48,
+                  child: Focus(
+                    canRequestFocus: false,
+                    onKeyEvent: (_, event) {
+                      if (event is! KeyDownEvent) return KeyEventResult.ignored;
+                      if (event.logicalKey.isUpKey) {
+                        allFocus?.requestFocus();
+                      } else if (event.logicalKey.isDownKey) {
+                        onDown?.call();
+                      } else {
+                        return KeyEventResult.ignored;
+                      }
+                      return KeyEventResult.handled;
+                    },
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [?play, mediaSelector],
+                      ),
+                    ),
+                  ),
+                ),
               if (hero)
                 Expanded(
                   child: Align(
@@ -204,54 +246,75 @@ class CategoryHeader extends StatelessWidget {
                     ),
                   ),
                 ),
-              if (hero)
-                SizedBox(
-                  height: 48,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (onPlay != null)
-                          FilledButton.icon(
-                            onPressed: onPlay,
-                            icon: const Icon(Icons.play_arrow_rounded),
-                            label: Text(
-                              (card.playbackPositionTicks ?? 0) > 0
-                                  ? l.resume
-                                  : l.play,
-                            ),
-                          ),
-                        if (onRequest != null)
-                          FilledButton.icon(
-                            onPressed: busy ? null : onRequest,
-                            icon: busy
-                                ? const SizedBox.square(
-                                    dimension: 16,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : const Icon(Icons.add_rounded),
-                            label: Text(l.request),
-                          ),
-                        if (onPlay != null || onRequest != null)
-                          const SizedBox(width: 10),
-                        FilledButton.tonalIcon(
-                          focusNode: detailsFocus,
-                          onPressed: onDetails,
-                          icon: const Icon(Icons.info_outline, size: 18),
-                          label: Text(l.details),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
             ],
           );
         },
       ),
+    );
+  }
+}
+
+/// Check marks describe the active catalogue. A separate outline shows the
+/// remote's focus even when it rests on the other medium.
+class CategoryMediaSelector extends StatelessWidget {
+  const CategoryMediaSelector({
+    super.key,
+    required this.selected,
+    required this.onChanged,
+    this.showAll = false,
+    this.pending,
+  });
+  final String selected;
+  final bool showAll;
+  final String? pending;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final ink = AppColorScheme.onSurface;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final (type, text) in [
+          if (showAll) ('both', l.all),
+          ('movie', l.movies),
+          ('tv', l.series),
+        ])
+          Semantics(
+            selected: type == selected,
+            child: TextButton(
+              key: ValueKey('category-type-$type'),
+              onPressed: () => onChanged(type),
+              style: ButtonStyle(
+                foregroundColor: WidgetStatePropertyAll(ink),
+                backgroundColor: WidgetStatePropertyAll(
+                  ink.withValues(alpha: type == selected ? .18 : .04),
+                ),
+                side: _focusBorder(ink),
+                padding: const WidgetStatePropertyAll(
+                  EdgeInsets.symmetric(horizontal: 12),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (type == pending || type == selected) ...[
+                    if (type == pending)
+                      const SizedBox.square(
+                        dimension: 14,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    else
+                      const Icon(Icons.check_rounded, size: 16),
+                    const SizedBox(width: 4),
+                  ],
+                  Text(text, maxLines: 1),
+                ],
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

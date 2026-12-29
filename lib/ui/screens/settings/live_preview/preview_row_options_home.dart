@@ -1444,7 +1444,8 @@ class _Rows extends StatelessWidget {
             height: header,
             child: IgnorePointer(child: CategoryHeader(
               name: l10n.categoryViews, layout: category, item: rows.first.items.first,
-              onDetails: () {}, onAll: () {}, onSettings: () {},
+              mediaSelector: CategoryMediaSelector(selected: 'movie', onChanged: (_) {}),
+              onAll: () {}, onSettings: () {},
             )),
           ),
         if (frame.infoArea)

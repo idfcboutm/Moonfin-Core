@@ -14,12 +14,12 @@ import '../../../data/models/aggregated_item.dart';
 import '../../../data/models/media_category.dart';
 import '../../../data/repositories/seerr_repository.dart';
 import '../../../data/services/category_catalog.dart';
+import '../../../data/services/category_media.dart';
 import '../../../data/services/plugin_sync_service.dart';
 import '../../../data/services/row_data_source.dart';
 import '../../../data/services/seerr/seerr_api_models.dart';
 import '../../../data/services/seerr/tasterr_feed.dart';
 import '../../../data/viewmodels/category_home_view_model.dart';
-import '../../../data/viewmodels/seerr_media_detail_view_model.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../preference/home_rows.dart';
 import '../../../preference/preference_constants.dart';
@@ -30,7 +30,6 @@ import '../../navigation/destinations.dart';
 import '../../util/category_labels.dart';
 import '../../widgets/navigation_layout.dart';
 import '../../widgets/quick_return_wrapper.dart';
-import '../../widgets/seerr/seerr_request_dialog.dart';
 import '../settings/home_row_settings_screen.dart';
 import 'category_header.dart';
 import 'category_row_grid.dart';
@@ -47,10 +46,14 @@ class CategoryEntry extends StatefulWidget {
     required this.category,
     required this.uri,
     required this.grid,
+    this.origin,
+    this.gridBuilder,
   });
   final MediaCategory category;
   final Uri uri;
   final Widget grid;
+  final MediaCategory? origin;
+  final Widget Function(MediaCategory, Widget)? gridBuilder;
 
   static Widget? settingsTile(BuildContext context) {
     final state = context.findAncestorStateOfType<_CategoryEntryState>();
@@ -74,7 +77,97 @@ class CategoryEntry extends StatefulWidget {
 class _CategoryEntryState extends State<CategoryEntry> {
   final prefs = GetIt.I<UserPreferences>();
   late final scope = prefs.activeProfileScopeSuffix();
-  MediaCategory get category => widget.category;
+  MediaCategory get category => widget.origin ?? widget.category;
+  late MediaCategory _current = widget.category;
+  String? _pending;
+
+  @override
+  void didUpdateWidget(CategoryEntry oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.category.key != widget.category.key) {
+      _current = widget.category;
+    }
+  }
+
+  Future<void> _switchMedia(String type) async {
+    if (type == _current.mediaType || _pending != null) return;
+    final source = category;
+    setState(() => _pending = type);
+    MediaCategory? target;
+    var failed = false;
+    try {
+      final needsLookup =
+          type != source.mediaType &&
+          {
+            CategoryKind.network,
+            CategoryKind.studio,
+            CategoryKind.genre,
+          }.contains(source.kind);
+      final repo = needsLookup
+          ? await GetIt.I.getAsync<SeerrRepository>()
+          : null;
+      await repo?.ensureInitialized();
+      if (!mounted || !supported || scope != prefs.activeProfileScopeSuffix()) {
+        return;
+      }
+      target = await CategoryMedia(source).resolve(type, seerr: repo);
+    } catch (_) {
+      failed = true;
+    } finally {
+      if (mounted) setState(() => _pending = null);
+    }
+    if (!mounted ||
+        !supported ||
+        scope != prefs.activeProfileScopeSuffix() ||
+        category.key != source.key) {
+      return;
+    }
+    if (target == null) {
+      final l = AppLocalizations.of(context);
+      final message = failed
+          ? l.categoryText(
+              'Katalog konnte nicht geladen werden.',
+              'Could not load catalogue.',
+            )
+          : type == 'tv'
+          ? l.categoryText(
+              'Kein passender Serienkatalog verfügbar.',
+              'No matching series catalogue available.',
+            )
+          : l.categoryText(
+              'Kein passender Filmkatalog verfügbar.',
+              'No matching movie catalogue available.',
+            );
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
+      return;
+    }
+    setState(() => _current = target!);
+  }
+
+  void _openGrid() {
+    final params = {...widget.uri.queryParameters, 'grid': '1'};
+    if (_current.local) {
+      if (_current.mediaType != 'both') {
+        params['includeType'] = _current.tv ? 'Series' : 'Movie';
+      }
+    } else {
+      params.addAll({
+        'filterType': _current.kind.name,
+        'filterId': _current.id,
+        'filterName': _current.name,
+        'mediaType': _current.mediaType,
+      });
+    }
+    context.push(
+      widget.uri.replace(queryParameters: params).toString(),
+      extra: _current.local || _current.key == category.key
+          ? _current.logo
+          : category,
+    );
+  }
+
   bool get supported {
     final client = GetIt.I<MediaServerClient>();
     if (prefs.get(UserPreferences.kidsModeEnabled) ||
@@ -120,29 +213,35 @@ class _CategoryEntryState extends State<CategoryEntry> {
             (prefs.homeRowsSettings.categories ?? const CategoryViews()).forKey(
               category.key,
             );
-        if (!supported ||
+        final selector = CategoryMediaSelector(
+          selected: _current.mediaType,
+          showAll: category.mediaType == 'both',
+          pending: _pending,
+          onChanged: _switchMedia,
+        );
+        final enabled = supported;
+        if (!enabled ||
             widget.uri.queryParameters['grid'] == '1' ||
             layout.enabled(CategoryOption.grid)) {
           return KeyedSubtree(
-            key: ValueKey(prefs.get(UserPreferences.blockedParentalRatings)),
-            child: widget.grid,
+            key: ValueKey((
+              _current.key,
+              prefs.get(UserPreferences.blockedParentalRatings),
+            )),
+            child: enabled && widget.gridBuilder != null
+                ? widget.gridBuilder!(_current, selector)
+                : widget.grid,
           );
         }
         return _CategoryHome(
           key: ValueKey(
-            '${category.key}:${jsonEncode(layout.toJson())}:${prefs.get(UserPreferences.blockedParentalRatings)}',
+            '${_current.key}:${jsonEncode(layout.toJson())}:${prefs.get(UserPreferences.blockedParentalRatings)}',
           ),
-          category: category,
+          category: _current,
           layout: layout,
+          mediaSelector: selector,
           onSettings: settings,
-          onAll: () => context.push(
-            widget.uri
-                .replace(
-                  queryParameters: {...widget.uri.queryParameters, 'grid': '1'},
-                )
-                .toString(),
-            extra: category.logo,
-          ),
+          onAll: _openGrid,
         );
       },
     );
@@ -155,11 +254,13 @@ class _CategoryHome extends StatefulWidget {
     required this.category,
     required this.layout,
     required this.onSettings,
+    required this.mediaSelector,
     required this.onAll,
   });
   final MediaCategory category;
   final CategoryLayout layout;
   final VoidCallback onSettings, onAll;
+  final Widget mediaSelector;
   @override
   State<_CategoryHome> createState() => _CategoryHomeState();
 }
@@ -172,17 +273,14 @@ class _CategoryHomeState extends State<_CategoryHome> {
   final _top = ValueNotifier(true);
   final _paused = ValueNotifier(false);
   final _all = FocusNode(debugLabel: 'categoryAll');
-  final _details = FocusNode(debugLabel: 'categoryDetails');
   late final _selection = HomeRowSelection(
     isOnTop: () => mounted && (ModalRoute.isCurrentOf(context) ?? true),
   );
   CategoryHomeViewModel? _model;
   SeerrRepository? _repo;
-  bool _busy = false;
   bool _failed = false;
   bool _initialized = false;
   bool _selected = false;
-  bool _allowed = false;
   late final String? _owner = prefs.activeProfileScopeSuffix();
   bool get _active =>
       mounted &&
@@ -204,7 +302,6 @@ class _CategoryHomeState extends State<_CategoryHome> {
     final category = widget.category;
     final session = GetIt.I<SessionRepository>().tasterr;
     final discovery = GetIt.I<PluginSyncService>().seerrAvailable;
-    Future<SeerrUser>? viewer;
     if (!category.local) {
       try {
         final repo = await GetIt.I.getAsync<SeerrRepository>();
@@ -212,8 +309,6 @@ class _CategoryHomeState extends State<_CategoryHome> {
         if (!repo.isAvailable) throw StateError('Seerr unavailable');
         _repo = repo;
         if (!_active) return;
-        viewer = repo.getCurrentUser();
-        unawaited(_permission(viewer));
       } catch (_) {
         if (mounted) setState(() => _failed = true);
         return;
@@ -226,7 +321,6 @@ class _CategoryHomeState extends State<_CategoryHome> {
         client: client,
         library: GetIt.I<RowDataSource>(),
         seerr: _repo,
-        viewer: viewer,
         loader: SeerrRowLoader(prefs, combined: true),
         blockNsfw: seerrPrefs.blockNsfw,
         active: () => _active,
@@ -255,20 +349,6 @@ class _CategoryHomeState extends State<_CategoryHome> {
     await model.refresh();
   }
 
-  Future<void> _permission(Future<SeerrUser> viewer) async {
-    try {
-      final user = await viewer;
-      if (!_active) return;
-      setState(() => _allowed = _mayRequest(user, widget.category.tv));
-    } catch (_) {}
-  }
-
-  bool _mayRequest(SeerrUser user, bool tv) =>
-      user.hasPermission(SeerrPermission.request) ||
-      user.hasPermission(
-        tv ? SeerrPermission.requestTv : SeerrPermission.requestMovie,
-      );
-
   void _selectFirst() {
     final model = _model!;
     if (model.rows.isEmpty) {
@@ -292,74 +372,13 @@ class _CategoryHomeState extends State<_CategoryHome> {
     );
   }
 
-  Future<void> _request(AggregatedItem item) async {
-    if (_busy || !_active || _repo == null) return;
-    setState(() => _busy = true);
-    final vm = SeerrMediaDetailViewModel(_repo!, seerrPrefs);
-    try {
-      final tv = item.type == 'Series';
-      await vm.load(item.id, tv ? 'tv' : 'movie');
-      if (!mounted || !_active || ModalRoute.isCurrentOf(context) != true) {
-        return;
-      }
-      final state = vm.state;
-      if (state.tmdbId.toString() != item.id ||
-          state.isTv != tv ||
-          state.currentUser == null ||
-          !_mayRequest(state.currentUser!, tv) ||
-          state.isAvailableAnyQuality ||
-          state.allActiveRequests.isNotEmpty ||
-          state.hd.hasAnyState ||
-          state.uhd.hasAnyState) {
-        if (state.tmdbId.toString() == item.id) {
-          _updateStatus(item, state.mediaInfo);
-        }
-        if (mounted) unawaited(_open(item));
-        return;
-      }
-      await showSeerrRequestDialog(context: context, vm: vm, is4k: false);
-      if (vm.state.isRequesting) {
-        final finished = Completer<void>();
-        void check() {
-          if (!vm.state.isRequesting && !finished.isCompleted) {
-            finished.complete();
-          }
-        }
-
-        vm.addListener(check);
-        await finished.future.timeout(
-          const Duration(seconds: 60),
-          onTimeout: () {},
-        );
-        vm.removeListener(check);
-      }
-      if (!_active) return;
-      if (vm.state.requestSuccess != null) {
-        _updateStatus(item, vm.state.mediaInfo, submitted: true);
-      } else if (vm.state.requestError != null || vm.state.isRequesting) {
-        if (mounted) unawaited(_open(item));
-      }
-    } finally {
-      vm.dispose();
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  void _updateStatus(
-    AggregatedItem item,
-    SeerrMediaInfo? info, {
-    bool submitted = false,
-  }) {
+  void _updateStatus(AggregatedItem item, SeerrMediaInfo? info) {
     if (info?.status == SeerrMediaStatus.blocklisted ||
         info?.status4k == SeerrMediaStatus.blocklisted) {
       unawaited(_model?.refresh());
       return;
     }
-    var status = SeerrRowLoader.homeStatus(info);
-    if (submitted && status == SeerrMediaStatus.notRequested) {
-      status = SeerrMediaStatus.pending;
-    }
-    _patch(item, {'SeerrStatus': status});
+    _patch(item, {'SeerrStatus': SeerrRowLoader.homeStatus(info)});
   }
 
   void _patch(AggregatedItem item, Map<String, dynamic> changes) {
@@ -423,7 +442,6 @@ class _CategoryHomeState extends State<_CategoryHome> {
     _top.dispose();
     _paused.dispose();
     _all.dispose();
-    _details.dispose();
     super.dispose();
   }
 
@@ -452,25 +470,16 @@ class _CategoryHomeState extends State<_CategoryHome> {
           layout: layout,
           item: item,
           allFocus: _all,
-          detailsFocus: _details,
-          busy: _busy,
+          mediaSelector: widget.mediaSelector,
           onAll: widget.onAll,
           onSettings: widget.onSettings,
           onDown: () => _rows.currentState?.focusRows(),
-          onDetails: item == null ? null : () => _open(item),
           onPlay:
               item == null ||
                   item.serverId == 'seerr' ||
                   item.rawData['PlayAccess'] == 'None'
               ? null
               : () => _open(item, autoPlay: true),
-          onRequest:
-              item != null &&
-                  item.serverId == 'seerr' &&
-                  item.seerrStatus == SeerrMediaStatus.notRequested &&
-                  _allowed
-              ? () => _request(item)
-              : null,
         ),
       ),
     );
@@ -544,9 +553,7 @@ class _CategoryHomeState extends State<_CategoryHome> {
                     CategoryKind.libraryStudio => Destinations.studioBrowse,
                     _ => Destinations.seerrBrowse,
                   },
-                  onUpFromTop: () =>
-                      (_details.context == null ? _all : _details)
-                          .requestFocus(),
+                  onUpFromTop: _all.requestFocus,
                   topBar: header,
                   topBarExtent: height,
                   categoryLayout: layout,

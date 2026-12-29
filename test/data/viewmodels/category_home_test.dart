@@ -5,6 +5,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:moonfin/data/models/media_category.dart';
 import 'package:moonfin/data/repositories/seerr_repository.dart';
 import 'package:moonfin/data/services/category_catalog.dart';
+import 'package:moonfin/data/services/category_media.dart';
 import 'package:moonfin/data/services/row_data_source.dart';
 import 'package:moonfin/data/services/seerr/seerr_api_models.dart';
 import 'package:moonfin/data/services/seerr/seerr_discover_sliders.dart';
@@ -82,6 +83,92 @@ void main() {
   final date = DateTime(2026, 12, 31);
   final disney = category('studio', 2, 'Disney');
   final netflix = category('network', 213, 'Netflix', media: 'tv');
+  test(
+    'network movies use a named regional provider, never the TV id',
+    () async {
+      final repo = _Repo();
+      when(() => repo.streamingRegion()).thenAnswer((_) async => 'DE');
+      when(() => repo.watchProviders(tv: false, region: 'DE')).thenAnswer(
+        (_) async => const [
+          SeerrWatchProvider(id: 213, name: 'Unrelated'),
+          SeerrWatchProvider(id: 8, name: 'Netflix'),
+        ],
+      );
+      final selection = CategoryMedia(netflix);
+      final movies = await selection.resolve('movie', seerr: repo);
+      final query = movies!.query(CategoryRail.popular, date, region: 'DE');
+      expect(query.path, 'discover/movies');
+      expect(query.params, containsPair('watchProviders', '8'));
+      expect(query.params, containsPair('watchRegion', 'DE'));
+      expect(query.params.containsKey('network'), isFalse);
+      expect(await selection.resolve('tv'), same(netflix));
+      expect(
+        await CategoryMedia(category('network', 2, 'ABC', media: 'tv'))
+            .resolve('movie', seerr: repo),
+        isNull,
+      );
+    },
+  );
+
+  test(
+    'provider and keyword filters stay intact when changing medium',
+    () async {
+      for (final (kind, key) in [
+        ('provider', 'watchProviders'),
+        ('keyword', 'keywords'),
+      ]) {
+        final original = category(kind, 8, 'Example');
+        final series = await CategoryMedia(original).resolve('tv');
+        final query = series!.query(CategoryRail.popular, date, region: 'DE');
+        expect(query.path, 'discover/tv');
+        expect(query.params, containsPair(key, '8'));
+        expect(series.accepts(movie(42)), isFalse);
+      }
+    },
+  );
+
+  test('genre changes only use ids present on the other side', () async {
+    final repo = _Repo();
+    when(() => repo.getGenreSliderTv()).thenAnswer(
+      (_) async => const [
+        SeerrGenre(id: 10759, name: 'Action & Adventure'),
+        SeerrGenre(id: 18, name: 'Drama'),
+      ],
+    );
+    Future<MediaCategory?> switchGenre(int id) =>
+        CategoryMedia(category('genre', id, 'Example'))
+            .resolve('tv', seerr: repo);
+    expect((await switchGenre(28))?.id, '10759');
+    expect((await switchGenre(18))?.id, '18');
+    expect(await switchGenre(27), isNull);
+    when(() => repo.getGenreSliderMovies())
+        .thenAnswer((_) async => const [SeerrGenre(id: 878, name: 'Sci-Fi')]);
+    final films = await CategoryMedia(
+      category('genre', 10765, 'Fantasy', media: 'tv'),
+    ).resolve('movie', seerr: repo);
+    expect(films?.id, '878');
+  });
+
+  test(
+    'changing a Jellyfin category preserves library scope and identifier',
+    () async {
+      final original = MediaCategory.library(
+        name: 'Drama',
+        genreId: 'genre',
+        parentId: 'lib',
+        serverId: 'srv',
+      );
+      final selection = CategoryMedia(original);
+      final movies = await selection.resolve('movie');
+      expect(movies?.id, 'genre');
+      expect(movies?.parentId, 'lib');
+      expect(movies?.serverId, 'srv');
+      expect(movies?.mediaType, 'movie');
+      expect((await selection.resolve('tv'))?.mediaType, 'tv');
+      expect(await selection.resolve('both'), same(original));
+    },
+  );
+
   test('studio, network and region-scoped provider have distinct filters', () {
     expect(disney.query(CategoryRail.popular, date).params['studio'], '2');
     expect(

@@ -569,14 +569,20 @@ final appRouter = GoRouter(
       path: Destinations.studioBrowse,
       builder: (context, state) {
         final studioName = state.pathParameters['studioName']!;
+        final includeType = state.uri.queryParameters['includeType'];
         final serverId = state.uri.queryParameters['serverId'];
         return CategoryEntry(
           uri: state.uri,
-          category: MediaCategory.library(name: studioName, serverId: serverId),
+          category: MediaCategory.library(
+            name: studioName, serverId: serverId, includeType: includeType,
+          ),
           grid: LibraryBrowseScreen(
             libraryId: '',
             serverId: serverId,
             studioName: studioName,
+            includeItemTypes: ['Movie', 'Series'].contains(includeType)
+                ? [includeType!]
+                : null,
           ),
         );
       },
@@ -855,17 +861,30 @@ final appRouter = GoRouter(
       path: Destinations.seerrBrowse,
       builder: (context, state) {
         final params = state.uri.queryParameters;
-        final grid = SeerrBrowseScreen(
-          filterId: params['filterId'],
-          filterName: params['filterName'],
-          mediaType: params['mediaType'],
-          filterType: params['filterType'],
-        );
         final extra = state.extra;
-        final category = MediaCategory.seerr(params, logo:
-            extra is String && extra.startsWith('https://image.tmdb.org/t/p/') ? extra : null);
-        return category == null ? grid :
-            CategoryEntry(uri: state.uri, grid: grid, category: category);
+        final origin = extra is MediaCategory && !extra.local ? extra : null;
+        final category = MediaCategory.seerr(
+          params,
+          logo: extra is String && extra.startsWith('https://image.tmdb.org/t/p/')
+              ? extra
+              : origin?.logo,
+        );
+        Widget grid([MediaCategory? selection, Widget? selector]) =>
+            SeerrBrowseScreen(
+              filterId: selection?.id ?? params['filterId'],
+              filterName: selection?.name ?? params['filterName'],
+              mediaType: selection?.mediaType ?? params['mediaType'],
+              filterType: selection?.kind.name ?? params['filterType'],
+              mediaSelector: selector,
+            );
+        if (category == null) return grid();
+        return CategoryEntry(
+          uri: state.uri,
+          grid: grid(),
+          category: category,
+          origin: origin,
+          gridBuilder: grid,
+        );
       },
     ),
     GoRoute(
