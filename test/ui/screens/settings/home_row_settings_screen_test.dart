@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:moonfin/data/models/category_brand.dart';
 import 'package:moonfin/data/services/plugin_sync_service.dart';
 import 'package:moonfin/l10n/app_localizations.dart';
 import 'package:moonfin/preference/home_rows.dart';
@@ -67,6 +68,53 @@ void main() {
     expect(prefs.homeRowsSettings.categories!.forKey(id).visible,
         isNot(contains(CategoryRail.recommended)));
     expect(prefs.homeRowsSettings.allType, HomeRowKind.modern);
+  });
+
+  testWidgets('independent logo and row positions survive disabling and saving', (tester) async {
+    PlatformDetection.setInterfaceLayout(InterfaceLayout.tv);
+    tester.view.physicalSize = const Size(1152, 4600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final id = 'a' * 64;
+    final brands = CategoryBrand.forProvider('337');
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: CategoryViewsSettings(categoryKey: id, name: 'Disney+', brands: brands),
+    ));
+    await tester.pumpAndSettle();
+    Future<void> select(String key) async {
+      final node = Focus.of(tester.element(find.descendant(
+        of: find.byKey(ValueKey(key)), matching: find.byType(ExcludeFocus),
+      ).first));
+      node.requestFocus();
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+    }
+    await select('pixar');
+    await select('brand_marvel');
+    await select('brands');
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pumpAndSettle();
+    final saved = HomeRowsSettings.decode(prefs.homeRowsSettings.encode())!.categories!;
+    final layout = saved.forKey(id);
+    expect(layout.hiddenLogos, {'pixar'});
+    expect(layout.hiddenBrands, {'brand_marvel', 'brands'});
+    expect(layout.logos(brands)[1], CategoryBrand.pixar);
+    expect(layout.rowsFor(brands)[1], 'brands');
+    expect(layout.rowsFor(brands).indexOf('brand_marvel'),
+        const CategoryLayout().rowsFor(brands).indexOf('brand_marvel'));
+    expect(saved.forKey('b' * 64).hiddenBrands, isNull);
+    await tester.tap(find.text('Use global settings'));
+    await tester.pumpAndSettle();
+    expect(prefs.homeRowsSettings.categories!.individual, isEmpty);
   });
 
   testWidgets('a category rail keeps its slot until explicitly moved', (tester) async {

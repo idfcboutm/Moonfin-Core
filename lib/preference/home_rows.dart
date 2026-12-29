@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 
+import '../data/models/category_brand.dart';
 import 'home_section_config.dart';
 import 'preference_constants.dart';
 

@@ -1,9 +1,15 @@
 part of 'home_row_settings_screen.dart';
 
 class CategoryViewsSettings extends StatelessWidget {
-  const CategoryViewsSettings({super.key, this.categoryKey, this.name});
+  const CategoryViewsSettings({
+    super.key,
+    this.categoryKey,
+    this.name,
+    this.brands = const [],
+  });
   final String? categoryKey;
   final String? name;
+  final List<CategoryBrand> brands;
 
   @override
   Widget build(BuildContext context) {
@@ -49,22 +55,111 @@ class CategoryViewsSettings extends StatelessWidget {
             onChanged: (v) => _save(change(option.name, v)),
             autofocus: option == CategoryOption.grid,
           );
-          final order = layout.order ?? CategoryRail.values;
-          final hidden = layout.hidden ?? const <CategoryRail>{};
-          void toggleRail(CategoryRail rail) {
-            final next = {...hidden};
-            if (!next.remove(rail)) next.add(rail);
-            unawaited(
-              _save(change('hidden', next.map((r) => r.name).toList())),
-            );
+          final maxRows = CategoryLayout.maxRows(brands);
+          final order = layout.rowsFor(brands);
+          final logos = layout.logos(brands).map((b) => b.name).toList();
+          String label(String key) {
+            if (key == CategoryLayout.brandBar) return l.brandWorlds;
+            final rail = CategoryRail.values.asNameMap()[key];
+            if (rail != null) return l.railTitle(rail);
+            return brands
+                .firstWhere((b) => b.rowKey == key || b.name == key)
+                .label;
           }
 
-          void move(int index, int offset) {
-            final target = index + offset;
-            if (target < 0 || target >= order.length) return;
-            final next = order.toList();
-            next.insert(target, next.removeAt(index));
-            unawaited(_save(change('order', next.map((r) => r.name).toList())));
+          Widget arrange({required bool logo}) {
+            final entries = logo ? logos : order;
+            bool hidden(String id) => logo
+                ? layout.hiddenLogos?.contains(id) == true
+                : layout.isHidden(id);
+            void toggleEntry(String id) {
+              final rail = CategoryRail.values.asNameMap()[id];
+              final field = logo
+                  ? 'hiddenLogos'
+                  : rail == null
+                  ? 'hiddenBrands'
+                  : 'hidden';
+              final next = switch (field) {
+                'hiddenLogos' => {...?layout.hiddenLogos},
+                'hiddenBrands' => {...?layout.hiddenBrands},
+                _ => {
+                  for (final r in layout.hidden ?? const <CategoryRail>{})
+                    r.name,
+                },
+              };
+              if (!next.remove(id)) next.add(id);
+              unawaited(_save(change(field, next.toList())));
+            }
+
+            void move(int index, int offset) {
+              final target = index + offset;
+              if (target < 0 || target >= entries.length) return;
+              final next = entries.toList();
+              next.insert(target, next.removeAt(index));
+              final field = logo
+                  ? 'logoOrder'
+                  : brands.isEmpty
+                  ? 'order'
+                  : 'providerOrder';
+              unawaited(_save(change(field, next)));
+            }
+
+            Key itemKey(String id) {
+              final rail = CategoryRail.values.asNameMap()[id];
+              return rail == null ? ValueKey(id) : ValueKey(rail);
+            }
+
+            if (PlatformDetection.isTV) {
+              return TvArrangeList(
+                key: ValueKey(logo),
+                rows: (active) => [
+                  for (final (index, id) in entries.indexed)
+                    TvArrangeRow(
+                      key: itemKey(id),
+                      active: active,
+                      title: label(id),
+                      value: !hidden(id),
+                      onSelect: () => toggleEntry(id),
+                      moveUp: index == 0 ? null : () => move(index, -1),
+                      moveDown: index == entries.length - 1
+                          ? null
+                          : () => move(index, 1),
+                    ),
+                ],
+              );
+            }
+            return adaptiveListSection(
+              children: [
+                for (final (index, id) in entries.indexed)
+                  ListTile(
+                    key: itemKey(id),
+                    leading: Icon(
+                      hidden(id)
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                    ),
+                    title: Text(label(id)),
+                    onTap: () => toggleEntry(id),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: l.moveUp,
+                          icon: const Icon(Icons.arrow_upward),
+                          onPressed: index == 0 ? null : () => move(index, -1),
+                        ),
+                        IconButton(
+                          tooltip: l.moveDown,
+                          icon: const Icon(Icons.arrow_downward),
+                          onPressed: index == entries.length - 1
+                              ? null
+                              : () => move(index, 1),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            );
           }
 
           return ListView(
@@ -191,68 +286,61 @@ class CategoryViewsSettings extends StatelessWidget {
                       'Leere Reihen zählen nicht mit.',
                       'Empty rows do not count.',
                     ),
-                    values: List.generate(
-                      CategoryRail.values.length,
-                      (i) => i + 1,
-                    ),
-                    current: layout.limit ?? CategoryRail.values.length,
+                    values: List.generate(maxRows, (i) => i + 1),
+                    current: (layout.limit ?? maxRows).clamp(1, maxRows),
                     labelOf: (v) => '$v',
                     settingsFor: (v) => change('limit', v),
                   ),
                 ],
               ),
+              if (brands.isNotEmpty) ...[
+                SettingsSectionHeader(text('Markenlogos', 'Brand logos')),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 8,
+                  ),
+                  child: Text(
+                    text(
+                      'Die Logos sind unabhängig von den Inhaltsreihen. Verfügbare Marken hängen von der Medienart ab.',
+                      'Logos and content rows are independent. Available brands depend on the media type.',
+                    ),
+                  ),
+                ),
+                arrange(logo: true),
+              ],
               SettingsSectionHeader(l.settingsBrowseRows),
-              if (PlatformDetection.isTV)
-                TvArrangeList(
-                  rows: (active) => [
-                    for (final (index, rail) in order.indexed)
-                      TvArrangeRow(
-                        key: ValueKey(rail),
-                        active: active,
-                        title: l.railTitle(rail),
-                        value: !hidden.contains(rail),
-                        onSelect: () => toggleRail(rail),
-                        moveUp: index == 0 ? null : () => move(index, -1),
-                        moveDown: index == order.length - 1
-                            ? null
-                            : () => move(index, 1),
-                      ),
-                  ],
-                )
-              else
-                adaptiveListSection(
-                  children: [
-                    for (final (index, rail) in order.indexed)
-                      ListTile(
-                        key: ValueKey(rail),
-                        leading: Icon(
-                          hidden.contains(rail)
-                              ? Icons.visibility_off_outlined
-                              : Icons.visibility_outlined,
-                        ),
-                        title: Text(l.railTitle(rail)),
-                        onTap: () => toggleRail(rail),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              tooltip: l.moveUp,
-                              icon: const Icon(Icons.arrow_upward),
-                              onPressed: index == 0
-                                  ? null
-                                  : () => move(index, -1),
-                            ),
-                            IconButton(
-                              tooltip: l.moveDown,
-                              icon: const Icon(Icons.arrow_downward),
-                              onPressed: index == order.length - 1
-                                  ? null
-                                  : () => move(index, 1),
-                            ),
-                          ],
+              arrange(logo: false),
+              if (brands.isNotEmpty)
+                ListTile(
+                  leading: const Icon(Icons.restart_alt),
+                  title: Text(
+                    text(
+                      'Marken und Reihen zurücksetzen',
+                      'Reset brands and rows',
+                    ),
+                  ),
+                  onTap: () {
+                    final data = own.toJson()
+                      ..removeWhere(
+                        (key, _) => const {
+                          'order',
+                          'hidden',
+                          'providerOrder',
+                          'hiddenBrands',
+                          'logoOrder',
+                          'hiddenLogos',
+                          'limit',
+                        }.contains(key),
+                      );
+                    unawaited(
+                      _save(
+                        rows.withCategories(
+                          views.update(categoryKey, CategoryLayout.parse(data)),
                         ),
                       ),
-                  ],
+                    );
+                  },
                 ),
               ListTile(
                 leading: const Icon(Icons.restore),

@@ -206,6 +206,9 @@ void main() {
       defaults: CategoryLayout(limit: 4, size: 65),
     ).update(id, const CategoryLayout(
       kind: HomeRowKind.compact, hidden: {CategoryRail.watchlist},
+      providerOrder: ['brand_pixar', 'recent', 'brand_marvel', 'brands'],
+      hiddenBrands: {'brand_marvel'}, logoOrder: ['marvel', 'pixar'],
+      hiddenLogos: {'pixar'},
     ));
     final edited = original.withCategories(category);
     await prefs.setHomeRows(edited);
@@ -427,6 +430,10 @@ void main() {
       expect(renamed.id, saved.id);
       expect(renamed.toStoredJson()[AppearancePresets.marker], data);
       expect(service.hasDeviceSettings(renamed), isTrue);
+      final brands = const CategoryViews().update('b' * 64,
+        const CategoryLayout(logoOrder: ['starWars', 'pixar'],
+          hiddenBrands: {'brands'}, providerOrder: ['recent', 'brand_marvel']));
+      await prefs.setHomeRows(prefs.homeRowsSettings.withCategories(brands));
       await service.overwriteAppearancePreset(client, renamed, base);
       final replaced = ThemeRegistry.customThemes.single;
       expect(replaced.id, saved.id);
@@ -436,7 +443,9 @@ void main() {
         isNot(data['revision']),
       );
       await prefs.set(UserPreferences.controlsHideDelay, 2000);
+      await prefs.setHomeRows(prefs.homeRowsSettings.withCategories(null));
       await service.applyAppearancePreset(replaced);
+      expect(prefs.homeRowsSettings.categories, brands);
       expect(prefs.get(UserPreferences.controlsHideDelay), 3000);
       await service.saveAppearancePreset(client, base, 'Day');
       await expectLater(
