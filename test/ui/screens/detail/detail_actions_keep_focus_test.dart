@@ -8,12 +8,16 @@ import 'package:moonfin/auth/models/user.dart';
 import 'package:moonfin/auth/repositories/user_repository.dart';
 import 'package:moonfin/data/models/aggregated_item.dart';
 import 'package:moonfin/data/repositories/offline_repository.dart';
+import 'package:moonfin/data/repositories/seerr_repository.dart';
 import 'package:moonfin/data/services/plugin_sync_service.dart';
+import 'package:moonfin/data/services/seerr/seerr_api_models.dart';
 import 'package:moonfin/data/viewmodels/item_detail_view_model.dart';
+import 'package:moonfin/data/viewmodels/seerr_media_detail_view_model.dart';
 import 'package:moonfin/l10n/app_localizations.dart';
 import 'package:moonfin/preference/seerr_preferences.dart';
 import 'package:moonfin/preference/user_preferences.dart';
 import 'package:moonfin/ui/screens/detail/item_detail_screen.dart';
+import 'package:moonfin/ui/widgets/settings/arrange_list.dart';
 import 'package:moonfin/util/platform_detection.dart';
 import 'package:playback_core/playback_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -23,6 +27,8 @@ class _ViewModel extends Mock implements ItemDetailViewModel {}
 class _Sync extends Mock implements PluginSyncService {}
 
 class _SeerrPrefs extends Mock implements SeerrPreferences {}
+
+class _Seerr extends Mock implements SeerrRepository {}
 
 class _Users extends Mock implements UserRepository {}
 
@@ -96,6 +102,7 @@ void main() {
     int? buttonLimit,
     bool hostNodes = false,
     double? rowWidth,
+    SeerrMediaDetailViewModel? suggestion,
     Future<void> Function()? checkEditor,
   }) async {
     // The Modern page hands in its own nodes for the row's right end and the
@@ -121,9 +128,18 @@ void main() {
       played: false,
       position: Duration(minutes: nouveauStyle ? 88 : 20),
     );
+    if (suggestion != null) {
+      final type = suggestion.state.isMovie ? 'Movie' : 'Series';
+      item = AggregatedItem(
+        id: 'tmdb:42',
+        serverId: 'seerr',
+        rawData: {'Id': 'tmdb:42', 'Name': 'Suggestion', 'Type': type},
+      );
+    }
     final vm = _ViewModel();
     when(() => vm.item).thenAnswer((_) => item);
-    when(() => vm.isSeerrOnly).thenReturn(false);
+    when(() => vm.isSeerrOnly).thenReturn(suggestion != null);
+    when(() => vm.seerr).thenReturn(suggestion);
     when(() => vm.actionsSettled).thenReturn(true);
     when(() => vm.supportsPersonalRating).thenReturn(false);
     when(() => vm.searchesYouTubeForTrailer).thenReturn(false);
@@ -133,6 +149,16 @@ void main() {
       item = item.isPlayed ? _movie(played: false) : _movie(played: true);
     });
 
+    Widget actions() => DetailActionButtons(
+      viewModel: vm,
+      itemId: item.id,
+      onSelectedMediaSourceChanged: (_) {},
+      modernStyle: modernStyle,
+      nouveauStyle: nouveauStyle,
+      actionRowRightFocusNode: hostNodes ? rightNode : null,
+      extraFirstFocusNode: hostNodes ? extraFirstNode : null,
+    );
+
     Widget app() => MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: const [Locale('en')],
@@ -140,15 +166,12 @@ void main() {
         body: SingleChildScrollView(
           child: SizedBox(
             width: rowWidth,
-            child: DetailActionButtons(
-              viewModel: vm,
-              itemId: 'movie-1',
-              onSelectedMediaSourceChanged: (_) {},
-              modernStyle: modernStyle,
-              nouveauStyle: nouveauStyle,
-              actionRowRightFocusNode: hostNodes ? rightNode : null,
-              extraFirstFocusNode: hostNodes ? extraFirstNode : null,
-            ),
+            child: suggestion == null
+                ? actions()
+                : ListenableBuilder(
+                    listenable: suggestion,
+                    builder: (_, _) => actions(),
+                  ),
           ),
         ),
       ),
@@ -236,6 +259,221 @@ void main() {
     expect(FocusManager.instance.primaryFocus, same(watchedNode));
   }
 
+  Future<SeerrMediaDetailViewModel> loadSuggestion(
+    _Seerr repo,
+    String mediaType, {
+    bool canRequest = true,
+  }) async {
+    final sync = GetIt.instance<PluginSyncService>();
+    when(() => sync.seerrAvailable).thenReturn(true);
+    when(() => sync.arrQueueAvailable).thenReturn(false);
+    when(() => repo.ensureInitialized()).thenAnswer((_) async {});
+    when(() => repo.getPublicSettings()).thenAnswer((_) async => {});
+    when(() => repo.getCurrentUser()).thenAnswer(
+      (_) async => SeerrUser(
+        id: 2,
+        permissions: canRequest ? SeerrPermission.request : 0,
+      ),
+    );
+    const trailers = [SeerrVideo(type: 'Trailer', site: 'YouTube', key: 'id')];
+    when(() => repo.getTvDetailsWithWatchlist(42)).thenAnswer(
+      (_) async => (
+        const SeerrTvDetails(
+          id: 42,
+          numberOfSeasons: 1,
+          relatedVideos: trailers,
+        ),
+        false,
+      ),
+    );
+    when(() => repo.getMovieDetailsWithWatchlist(42)).thenAnswer(
+      (_) async => (const SeerrMovieDetails(id: 42, title: 'Movie'), false),
+    );
+    final vm = SeerrMediaDetailViewModel(
+      repo,
+      GetIt.instance<SeerrPreferences>(),
+    );
+    addTearDown(vm.dispose);
+    await vm.load('42', mediaType);
+    return vm;
+  }
+
+  Future<void> focusEditorRow(WidgetTester tester, String id) async {
+    final row = find.byKey(ValueKey(id));
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    tester.widget<TvArrangeRow>(row).focusNode!.requestFocus();
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets(
+    'TV suggestion gear edits only applicable actions and restores focus',
+    (tester) async {
+      final prefs = GetIt.instance<UserPreferences>();
+      await prefs.set(
+        UserPreferences.hiddenDetailButtonsTv,
+        'seerrWatchlist,admin',
+      );
+      final suggestion = await loadSuggestion(_Seerr(), 'tv');
+      await run(
+        tester,
+        suggestion: suggestion,
+        checkEditor: () async {
+          final gear = find.byIcon(Icons.settings);
+          final bookmark = find.byIcon(Icons.bookmark_border);
+          expect(find.byIcon(Icons.add), findsOneWidget);
+          expect(bookmark, findsOneWidget);
+          expect(find.byIcon(Icons.movie_outlined), findsOneWidget);
+          await tester.tap(gear);
+          await tester.pumpAndSettle();
+          expect(find.text('Suggestions'), findsOneWidget);
+          expect(
+            tester
+                .widgetList<TvArrangeRow>(find.byType(TvArrangeRow))
+                .map((row) => row.title),
+            ['Watchlist', 'Trailer'],
+          );
+          await focusEditorRow(tester, 'seerrWatchlist');
+          await tester.sendKeyEvent(LogicalKeyboardKey.select);
+          await tester.pumpAndSettle();
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          expect(find.text('Suggestions'), findsNothing);
+          expect(bookmark, findsNothing);
+          expect(Focus.of(tester.element(gear)).hasFocus, isTrue);
+          expect(
+            prefs.get(UserPreferences.hiddenDetailButtonsTv),
+            'seerrWatchlist,admin',
+          );
+          expect(
+            prefs.get(UserPreferences.hiddenSuggestionButtonsTv),
+            'seerrWatchlist',
+          );
+          await tester.sendKeyEvent(LogicalKeyboardKey.select);
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Arrange Rows'));
+          await tester.pumpAndSettle();
+          await focusEditorRow(tester, 'seerrWatchlist');
+          await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+          await tester.pumpAndSettle();
+          await tester.sendKeyEvent(LogicalKeyboardKey.select);
+          await tester.pumpAndSettle();
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          expect(bookmark, findsOneWidget);
+          expect(
+            tester.getCenter(bookmark).dx,
+            greaterThan(tester.getCenter(find.byIcon(Icons.movie_outlined)).dx),
+          );
+          expect(Focus.of(tester.element(gear)).hasFocus, isTrue);
+        },
+      );
+    },
+  );
+
+  for (final type in ['movie', 'tv']) {
+    testWidgets('a $type suggestion can be bookmarked without a request', (
+      tester,
+    ) async {
+      final repo = _Seerr();
+      final suggestion = await loadSuggestion(repo, type, canRequest: false);
+      when(() => repo.addToWatchlist(tmdbId: 42, mediaType: type))
+          .thenAnswer((_) async {});
+      when(() => repo.removeFromWatchlist(tmdbId: 42, mediaType: type))
+          .thenAnswer((_) async {});
+      await run(
+        tester,
+        suggestion: suggestion,
+        checkEditor: () async {
+          expect(find.byIcon(Icons.add), findsNothing);
+          await tester.tap(find.byIcon(Icons.bookmark_border));
+          await tester.pumpAndSettle();
+          verify(() => repo.addToWatchlist(tmdbId: 42, mediaType: type))
+              .called(1);
+          await tester.tap(find.byIcon(Icons.bookmark));
+          await tester.pumpAndSettle();
+          verify(() => repo.removeFromWatchlist(tmdbId: 42, mediaType: type))
+              .called(1);
+          expect(find.byIcon(Icons.bookmark_border), findsOneWidget);
+        },
+      );
+    });
+  }
+
+  testWidgets(
+    'the gear stays reachable when every secondary action is hidden',
+    (tester) async {
+      final prefs = GetIt.instance<UserPreferences>();
+      await prefs.set(
+        UserPreferences.hiddenSuggestionButtonsTv,
+        'seerrWatchlist',
+      );
+      final suggestion = await loadSuggestion(
+        _Seerr(),
+        'movie',
+        canRequest: false,
+      );
+      await run(
+        tester,
+        suggestion: suggestion,
+        modernStyle: true,
+        checkEditor: () async {
+          expect(find.byIcon(Icons.bookmark_border), findsNothing);
+          final gear = find.byIcon(Icons.settings);
+          Focus.of(tester.element(gear)).requestFocus();
+          await tester.pumpAndSettle();
+          await tester.sendKeyEvent(LogicalKeyboardKey.select);
+          await tester.pumpAndSettle();
+          await focusEditorRow(tester, 'seerrWatchlist');
+          await tester.sendKeyEvent(LogicalKeyboardKey.select);
+          await tester.pumpAndSettle();
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          expect(find.byIcon(Icons.bookmark_border), findsOneWidget);
+          expect(Focus.of(tester.element(gear)).hasFocus, isTrue);
+        },
+      );
+    },
+  );
+
+  testWidgets(
+    'watchlist failure restores the bookmark and explains the failure',
+    (tester) async {
+      final repo = _Seerr();
+      final suggestion = await loadSuggestion(repo, 'movie');
+      when(() => repo.addToWatchlist(tmdbId: 42, mediaType: 'movie'))
+          .thenThrow(Exception('server unavailable'));
+      await run(
+        tester,
+        suggestion: suggestion,
+        checkEditor: () async {
+          await tester.tap(find.byIcon(Icons.bookmark_border));
+          await tester.pumpAndSettle();
+          expect(find.byIcon(Icons.bookmark_border), findsOneWidget);
+          expect(find.text("Couldn't update watchlist"), findsOneWidget);
+        },
+      );
+    },
+  );
+
+  testWidgets('Kids Mode offers neither the suggestion editor nor a bookmark', (
+    tester,
+  ) async {
+    await GetIt.instance<UserPreferences>().set(
+      UserPreferences.kidsModeEnabled,
+      true,
+    );
+    final suggestion = await loadSuggestion(_Seerr(), 'tv');
+    await run(
+      tester,
+      suggestion: suggestion,
+      checkEditor: () async {
+        expect(find.byIcon(Icons.settings), findsNothing);
+        expect(find.byIcon(Icons.bookmark_border), findsNothing);
+      },
+    );
+  });
+
   testWidgets('TV admin edits the row limit and navigates extra rows', (
     tester,
   ) async {
@@ -266,14 +504,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(prefs.get(UserPreferences.detailButtonsPerRowTv), 2);
         final restartLabel = find.text('Restart');
-        await tester.ensureVisible(restartLabel);
-        await tester.pumpAndSettle();
-        final restartRow = find.ancestor(
-          of: restartLabel,
-          matching: find.byType(ListTile),
-        );
-        Focus.of(tester.element(restartRow)).requestFocus();
-        await tester.pumpAndSettle();
+        await focusEditorRow(tester, 'restart');
         final position = tester.getCenter(restartLabel);
         final focus = FocusManager.instance.primaryFocus;
         await tester.sendKeyEvent(LogicalKeyboardKey.select);

@@ -1,13 +1,22 @@
 part of '../settings_side_panel.dart';
 
-Future<void> openDetailButtonEditor(BuildContext context) =>
-    SettingsPanel.open(context, const _DetailButtonsScreen());
+Future<void> openDetailButtonEditor(
+  BuildContext context, {
+  Set<DetailButton>? suggestionActions,
+}) => SettingsPanel.open(
+  context,
+  _DetailButtonsScreen(suggestionActions: suggestionActions),
+);
 
 /// Switches and ordering for the action buttons on the details screen.
 /// Only the buttons this kind of device can draw are listed, and the
 /// arrangement it writes to is the one for this kind of device.
 class _DetailButtonsScreen extends StatefulWidget {
-  const _DetailButtonsScreen();
+  const _DetailButtonsScreen({this.suggestionActions});
+
+  /// Actions possible on the current suggestion, including hidden ones.
+  /// Null opens the regular library editor.
+  final Set<DetailButton>? suggestionActions;
 
   @override
   State<_DetailButtonsScreen> createState() => _DetailButtonsScreenState();
@@ -21,7 +30,7 @@ class _DetailButtonsScreenState extends State<_DetailButtonsScreen> {
   @override
   void initState() {
     super.initState();
-    _checkLiveTv();
+    if (widget.suggestionActions == null) _checkLiveTv();
   }
 
   Future<void> _checkLiveTv() async {
@@ -37,6 +46,19 @@ class _DetailButtonsScreenState extends State<_DetailButtonsScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final suggestions = widget.suggestionActions;
+    final layout = suggestions == null
+        ? detailButtonLayout
+        : suggestionButtonLayout;
+    final buttons = suggestions == null
+        ? DetailButton.values.where(
+            (button) =>
+                button.isOffered &&
+                ((button != DetailButton.keepAsComplete &&
+                        button != DetailButton.addToMyRecordings) ||
+                    _hasLiveTv),
+          )
+        : DetailButton.suggestionActions.where(suggestions.contains);
     final theme = Theme.of(context);
     final hint = theme.textTheme.bodySmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
@@ -49,13 +71,21 @@ class _DetailButtonsScreenState extends State<_DetailButtonsScreen> {
           appBar: buildSettingsAppBar(context, Text(l10n.detailButtons)),
           body: SettingsPreviewReporter(
             describe: () => SettingsPreviewEntry(
-              prefKey: detailButtonLayout.orderPreference.key,
+              prefKey: layout.orderPreference.key,
               title: l10n.detailButtons,
               description: l10n.detailButtonsDescription,
             ),
             child: ListView(
               children: [
-                if (PlatformDetection.isTV)
+                if (suggestions != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                    child: Text(
+                      l10n.suggestions,
+                      style: theme.textTheme.titleMedium,
+                    ),
+                  )
+                else if (PlatformDetection.isTV)
                   IntPickerPreferenceTile(
                     preference: UserPreferences.detailButtonsPerRowTv,
                     icon: Icons.view_week_outlined,
@@ -69,7 +99,9 @@ class _DetailButtonsScreenState extends State<_DetailButtonsScreen> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
                   child: Text(
-                    l10n.detailButtonsSectionDescription,
+                    suggestions == null
+                        ? l10n.detailButtonsSectionDescription
+                        : l10n.detailButtonsDescription,
                     style: hint,
                   ),
                 ),
@@ -79,15 +111,9 @@ class _DetailButtonsScreenState extends State<_DetailButtonsScreen> {
                     child: Text(l10n.detailButtonOrderHint, style: hint),
                   ),
                 ButtonLayoutList(
-                  layout: detailButtonLayout,
+                  layout: layout,
                   entries: [
-                    for (final button in DetailButton.values.where(
-                      (button) =>
-                          button.isOffered &&
-                          ((button != DetailButton.keepAsComplete &&
-                              button != DetailButton.addToMyRecordings) ||
-                              _hasLiveTv),
-                    ))
+                    for (final button in buttons)
                       ButtonLayoutEntry(
                         id: button.id,
                         title: button.label(l10n),

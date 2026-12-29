@@ -567,6 +567,13 @@ class UserPreferences extends ChangeNotifier {
     // Per account but never synced: Mine or Everyone on the Recordings
     // screen, which only means something for that user on that server.
     'pref_livetv_recordings_scope',
+    // Local to the account and device. Library buttons have their own layout.
+    'suggestionButtonOrderDesktop',
+    'suggestionButtonOrderMobile',
+    'suggestionButtonOrderTv',
+    'hiddenSuggestionButtonsDesktop',
+    'hiddenSuggestionButtonsMobile',
+    'hiddenSuggestionButtonsTv',
     // Newly synced settings. Anything that goes to the server profile has to be stored
     // per server and user, or one server's value is read back on the next.
     'all_genres_image_type',
@@ -3781,6 +3788,30 @@ class UserPreferences extends ChangeNotifier {
   );
   static final hiddenDetailButtonsDesktop = Preference(
     key: 'hiddenDetailButtonsDesktop',
+    defaultValue: '',
+  );
+  static final suggestionButtonOrderTv = Preference(
+    key: 'suggestionButtonOrderTv',
+    defaultValue: '',
+  );
+  static final suggestionButtonOrderMobile = Preference(
+    key: 'suggestionButtonOrderMobile',
+    defaultValue: '',
+  );
+  static final suggestionButtonOrderDesktop = Preference(
+    key: 'suggestionButtonOrderDesktop',
+    defaultValue: '',
+  );
+  static final hiddenSuggestionButtonsTv = Preference(
+    key: 'hiddenSuggestionButtonsTv',
+    defaultValue: '',
+  );
+  static final hiddenSuggestionButtonsMobile = Preference(
+    key: 'hiddenSuggestionButtonsMobile',
+    defaultValue: '',
+  );
+  static final hiddenSuggestionButtonsDesktop = Preference(
+    key: 'hiddenSuggestionButtonsDesktop',
     defaultValue: '',
   );
   static final detailButtonsMaxVisible = Preference(

@@ -972,7 +972,9 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
   /// when the resolved offline availability actually changes.
   Future<void> _checkOffline() async {
     final item = viewModel.item;
-    if (item == null || !_isDownloadable(item.type)) return;
+    if (item == null || !_isDownloadable(item.type) || viewModel.isSeerrOnly) {
+      return;
+    }
     final repo = GetIt.instance<OfflineRepository>();
 
     bool available;
@@ -1608,14 +1610,28 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
   ///
   /// Kids Mode uses its own order rather than the saved arrangement, which
   /// belongs to the parent.
-  List<DetailButton> _orderedButtons(UserPreferences prefs) =>
-      prefs.get(UserPreferences.kidsModeEnabled)
-      ? DetailButton.kidsModeOrder
-      : detailButtonLayout.ordered(
-          DetailButton.values,
-          (button) => button.id,
-          prefs,
-        );
+  List<DetailButton> _orderedButtons(UserPreferences prefs) {
+    if (prefs.get(UserPreferences.kidsModeEnabled)) {
+      return DetailButton.kidsModeOrder;
+    }
+    if (viewModel.isSeerrOnly) {
+      final hidden = suggestionButtonLayout.hidden(prefs);
+      return [
+        // A pending request can still have a separate cancellation per quality.
+        DetailButton.seerrRequest,
+        DetailButton.seerrRequest4k,
+        ...suggestionButtonLayout
+            .ordered(DetailButton.suggestionActions, (button) => button.id, prefs)
+            .where((button) => !hidden.contains(button.id)),
+        DetailButton.admin,
+      ];
+    }
+    return detailButtonLayout.ordered(
+      DetailButton.values,
+      (button) => button.id,
+      prefs,
+    );
+  }
 
   // Held back for a moment while the late lookups land, so the row shows with
   // its buttons at once instead of growing one after the rest. It still lays
@@ -1989,7 +2005,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
     final copies = openedCopiesOf(item.serverId, item.id);
 
     final byButton = <DetailButton, Widget>{
-      if (_supportsShuffle(item) && shows(DetailButton.shuffle))
+      if (shows(DetailButton.shuffle) && _supportsShuffle(item))
         DetailButton.shuffle: _DetailActionButton(
           label: (item.type == 'MusicArtist' || item.type == 'AlbumArtist')
               ? l10n.shuffleAll
@@ -2219,7 +2235,14 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
         DetailButton.seerrWatchlist: _DetailActionButton(
           label: onWatchlist ? l10n.removeFromWatchlist : l10n.addToWatchlist,
           icon: onWatchlist ? Icons.bookmark : Icons.bookmark_border,
-          onPressed: () => seerr.toggleWatchlist(),
+          onPressed: () async {
+            if (seerr.state.isTogglingWatchlist) return;
+            await seerr.toggleWatchlist();
+            if (!context.mounted || seerr.state.watchlistError == null) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(l10n.watchlistUpdateFailed)),
+            );
+          },
           isActive: onWatchlist,
           activeColor: AppColorScheme.accent,
         ),
@@ -2269,7 +2292,9 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
           icon: DetailButton.addToMyRecordings.icon,
           onPressed: () => _claimRecording(context, item),
         ),
-      if (_adminActionsFor(item).isNotEmpty && shows(DetailButton.admin))
+      if (!viewModel.isSeerrOnly &&
+          _adminActionsFor(item).isNotEmpty &&
+          shows(DetailButton.admin))
         DetailButton.admin: _DetailActionButton(
           label: l10n.admin,
           icon: Icons.settings,
@@ -2315,10 +2340,8 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
         ),
     };
 
-    // Requesting is the only thing to do with a title you don't have, so it
-    // takes the primary slot, keeping Play's focus node so everything that
-    // reaches for that anchor still finds it. The request entry then leaves the
-    // arranged row, since it's already leading it.
+    // Request leads a suggestion's row and keeps Play's focus anchor.
+    // Drop its secondary copy once the primary action is in place.
     final Widget? primaryAction;
     if (viewModel.isSeerrOnly) {
       // One slot covers both tracks, since the sheet it opens carries the
@@ -2368,6 +2391,19 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
         (button, _) =>
             !button.availableInSeerrOnly || button == DetailButton.seerrRequest,
       );
+      // Reuse the gear's focus slot, never the library's admin operations.
+      // Collect actions before filtering hidden buttons so they can be restored.
+      final editable = DetailButton.suggestionActions
+          .where((b) => byButton.containsKey(b) || cancelByButton.containsKey(b))
+          .toSet();
+      if (editable.isNotEmpty && !prefs.get(UserPreferences.kidsModeEnabled)) {
+        byButton[DetailButton.admin] = _DetailActionButton(
+          label: l10n.detailButtons,
+          icon: Icons.settings,
+          onPressed: () =>
+              _editActionButtons(context, suggestionActions: editable),
+        );
+      }
     } else {
       primaryAction = playButton;
     }
@@ -2387,11 +2423,12 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
           )
         : null;
 
+    final orderedButtons = _orderedButtons(prefs);
     var allButtons = <Widget>[
       ?primaryAction,
       ?extrasButton,
       ?collectionsButton,
-      for (final button in _orderedButtons(prefs)) ...[
+      for (final button in orderedButtons) ...[
         ?byButton[button],
         ?cancelByButton[button],
       ],
@@ -2402,7 +2439,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
       if (primaryAction != null) 'primary',
       if (extrasButton != null) 'extras',
       if (collectionsButton != null) 'collections',
-      for (final button in _orderedButtons(prefs)) ...[
+      for (final button in orderedButtons) ...[
         if (byButton[button] != null) button,
         if (cancelByButton[button] != null) ('cancel', button),
       ],
@@ -2447,7 +2484,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
     final rowLimit = tvLimit >= 2 && tvLimit <= 10 ? tvLimit : null;
     if (widget.nouveauStyle) {
       final orderedSecondary = <(Object, _DetailActionButton)>[
-        for (final detailButton in _orderedButtons(prefs)) ...[
+        for (final detailButton in orderedButtons) ...[
           if (byButton[detailButton] case final btn?)
             if (_actionForOverflow(context, btn) case final action?)
               (detailButton, action),
@@ -2632,7 +2669,8 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
       isModernMobile: isModernMobile,
       overflowAsMenu: widget.overflowAsMenu,
       buttonLimit: prefLimit,
-      userArranged: prefs.get(detailButtonLayout.orderPreference).isNotEmpty,
+      userArranged: viewModel.isSeerrOnly ||
+          prefs.get(detailButtonLayout.orderPreference).isNotEmpty,
     );
 
     // The buttons only fold into More once they stop fitting on one line.
@@ -3558,12 +3596,21 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
       },
     );
     if (editButtons != true || !context.mounted) return;
-    await openDetailButtonEditor(context);
+    await _editActionButtons(context);
+  }
+
+  Future<void> _editActionButtons(
+    BuildContext context, {
+    Set<DetailButton>? suggestionActions,
+  }) async {
+    await openDetailButtonEditor(context, suggestionActions: suggestionActions);
     if (!mounted) return;
     setState(() {});
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final admin = _nodeByAction[DetailButton.admin];
+      final admin = widget.nouveauStyle
+          ? _actionFocusNodes[DetailButton.admin]
+          : _nodeByAction[DetailButton.admin];
       if (admin?.context?.mounted == true) {
         admin!.requestFocus();
       } else {
@@ -6304,6 +6351,13 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
   /// screen to someone else entirely, so it offers its own fixed set rather
   /// than whatever the parent switched off for themselves.
   bool Function(DetailButton) _buttonVisibility() {
+    // On suggestions the editor needs to see every applicable action. The
+    // suggestion layout applies its own visibility when ordering the row.
+    if (viewModel.isSeerrOnly) {
+      return (button) =>
+          (button.availableInSeerrOnly || button == DetailButton.seerrRequest4k) &&
+          button.isOffered;
+    }
     final prefs = GetIt.instance<UserPreferences>();
     final hidden = prefs.get(UserPreferences.kidsModeEnabled)
         ? const <String>{}

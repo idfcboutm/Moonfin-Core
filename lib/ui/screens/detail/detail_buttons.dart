@@ -52,18 +52,17 @@ enum DetailButton {
 
   final String id;
 
-  /// Whether the button means anything for a title that is not in the library.
-  /// Everything else needs something to play, mark or download. The 4K slot is
-  /// left out because one request slot covers both tracks there, through the
-  /// quality switch on the sheet it opens.
-  bool get availableInSeerrOnly => switch (this) {
-    DetailButton.seerrRequest ||
-    DetailButton.seerrWatchlist ||
-    DetailButton.seerrReportIssue ||
-    DetailButton.seerrManage ||
-    DetailButton.trailer => true,
-    _ => false,
-  };
+  /// Secondary actions for suggestions. The request (including its quality
+  /// switch) and the shortcut back to the editor stay outside this list.
+  static const suggestionActions = [
+    DetailButton.seerrWatchlist,
+    DetailButton.trailer,
+    DetailButton.seerrReportIssue,
+    DetailButton.seerrManage,
+  ];
+
+  bool get availableInSeerrOnly =>
+      this == DetailButton.seerrRequest || suggestionActions.contains(this);
 
   /// Whether this device can put the button on screen at all. A button that
   /// never gets drawn here isn't worth offering a switch for.
@@ -225,4 +224,13 @@ final detailButtonLayout = ButtonLayout(
   orderTv: UserPreferences.detailButtonOrderTv,
   orderMobile: UserPreferences.detailButtonOrderMobile,
   orderDesktop: UserPreferences.detailButtonOrderDesktop,
+);
+
+final suggestionButtonLayout = ButtonLayout(
+  hiddenTv: UserPreferences.hiddenSuggestionButtonsTv,
+  hiddenMobile: UserPreferences.hiddenSuggestionButtonsMobile,
+  hiddenDesktop: UserPreferences.hiddenSuggestionButtonsDesktop,
+  orderTv: UserPreferences.suggestionButtonOrderTv,
+  orderMobile: UserPreferences.suggestionButtonOrderMobile,
+  orderDesktop: UserPreferences.suggestionButtonOrderDesktop,
 );
