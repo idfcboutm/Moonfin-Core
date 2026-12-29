@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:file/memory.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
@@ -12,6 +15,7 @@ import 'package:moonfin/data/models/category_brand.dart';
 import 'package:moonfin/data/models/media_category.dart';
 import 'package:moonfin/data/repositories/seerr_repository.dart';
 import 'package:moonfin/data/services/background_service.dart';
+import 'package:moonfin/data/services/media_server_client_factory.dart';
 import 'package:moonfin/data/services/plugin_sync_service.dart';
 import 'package:moonfin/data/services/row_data_source.dart';
 import 'package:moonfin/data/services/seerr/seerr_api_models.dart';
@@ -26,15 +30,19 @@ import 'package:moonfin/ui/screens/home/category_brand_art.dart';
 import 'package:moonfin/ui/screens/home/category_header.dart';
 import 'package:moonfin/ui/screens/home/category_home_screen.dart';
 import 'package:moonfin/ui/screens/home/category_row_grid.dart';
+import 'package:moonfin/ui/screens/home/home_backdrop.dart';
 import 'package:moonfin/ui/screens/home/home_screen.dart';
 import 'package:moonfin/ui/screensaver/screensaver_controller.dart';
 import 'package:moonfin/ui/widgets/media_card.dart';
+import 'package:moonfin/ui/widgets/offline_aware_image.dart';
 import 'package:moonfin/util/platform_detection.dart';
 import 'package:playback_core/playback_core.dart';
 import 'package:server_core/server_core.dart'
     show MediaServerClient, ServerType, ImageApi;
 
 import '../../widgets/bottom_nav/bottom_nav_fakes.dart';
+
+class _Factory extends Mock implements MediaServerClientFactory {}
 
 class _Client extends Mock implements MediaServerClient {}
 
@@ -53,6 +61,15 @@ class _Music extends Mock implements ThemeMusicService {}
 class _Session extends Mock implements SessionRepository {}
 
 class _Offline extends Fake implements BaseCacheManager {
+  // A local, transparent pixel exercises the cache-hit path without a
+  // platform directory or a network connection.
+  final file = MemoryFileSystem().file('fixture.png')
+    ..writeAsBytesSync(
+      base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=',
+      ),
+    );
+
   @override
   Stream<FileResponse> getFileStream(
     String url, {
@@ -60,7 +77,18 @@ class _Offline extends Fake implements BaseCacheManager {
     Map<String, String>? headers,
     bool withProgress = false,
   }) {
-    return Stream.error(StateError('Offline fixture'));
+    if (url.endsWith('/fixture.png') ||
+        url.endsWith('/hUzeosd33nzE5MCNsZxCGEKTXaQ.png')) {
+      return Stream.value(
+        FileInfo(
+          file,
+          FileSource.Cache,
+          DateTime.now().add(const Duration(days: 1)),
+          url,
+        ),
+      );
+    }
+    return Stream.error(StateError('Missing logo'));
   }
 }
 
@@ -90,6 +118,10 @@ void main() {
       final repo = _Repo();
       final sync = _Sync();
       final client = _Client();
+      await GetIt.I.unregister<MediaServerClientFactory>();
+      final factory = _Factory();
+      when(() => factory.clientForServerOrActive(any())).thenReturn(client);
+      GetIt.I.registerSingleton<MediaServerClientFactory>(factory);
       final session = _Session();
       when(() => session.tasterr).thenReturn(TasterrSession());
       when(() => client.serverType).thenReturn(ServerType.emby);
@@ -147,6 +179,7 @@ void main() {
                 id: (int.tryParse(studio ?? '') ?? 1) * 100 + i,
                 mediaType: 'movie',
                 title: name,
+                backdropPath: '/fixture.png',
                 releaseDate: '2024-01-01',
                 voteAverage: 8.1,
                 voteCount: 200,
@@ -179,7 +212,6 @@ void main() {
           allDetails: true,
           categories: CategoryViews(
             defaults: CategoryLayout(
-              flags: {CategoryOption.background: false},
               providerOrder: [
                 'brands',
                 'brand_marvel',
@@ -236,6 +268,15 @@ void main() {
           .widget<MediaCard>(find.byKey(ValueKey(brand)))
           .externalIsFocused!;
       expect(selected(CategoryBrand.marvel), isTrue);
+      final logo = tester.widget<OfflineAwareImage>(
+        find.descendant(
+          of: find.byKey(const ValueKey(CategoryBrand.marvel)),
+          matching: find.byType(OfflineAwareImage),
+        ),
+      );
+      expect(logo.fit, BoxFit.contain);
+      expect(logo.imageUrl, endsWith('.png'));
+      expect(find.byType(HomeBackdrop), findsOneWidget);
       expect(find.text('Star Wars'), findsWidgets);
       await press(LogicalKeyboardKey.arrowUp);
       expect(FocusManager.instance.primaryFocus?.debugLabel, 'categoryAll');
@@ -262,6 +303,7 @@ void main() {
       expect(queries.last.params, containsPair('network', '2739'));
       expect(queries.last.params, containsPair('watchProviders', '337'));
       expect(find.text('Loki'), findsWidgets);
+      expect(find.byType(HomeBackdrop), findsNothing);
       expect(find.text('The Mandalorian'), findsNothing);
       await tester.tap(
         find.descendant(
@@ -323,6 +365,12 @@ void main() {
             .name,
         'Loki',
       );
+      await back();
+      expect(find.byType(HomeBackdrop), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey(CategoryBrand.century)));
+      await _frames(tester);
+      expect(find.textContaining('Keine passenden Filme'), findsOneWidget);
+      expect(find.byType(HomeBackdrop), findsNothing);
       await back();
       verifyNever(() => repo.search(any()));
       expect(tester.takeException(), isNull);

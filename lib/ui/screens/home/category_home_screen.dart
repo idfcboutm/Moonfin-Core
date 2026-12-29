@@ -296,9 +296,10 @@ class _CategoryHomeState extends State<_CategoryHome> {
   final _top = ValueNotifier(true);
   final _paused = ValueNotifier(false);
   final _all = FocusNode(debugLabel: 'categoryAll');
+  // A new brand or medium starts without the previous route's artwork.
   late final _selection = HomeRowSelection(
     isOnTop: () => mounted && (ModalRoute.isCurrentOf(context) ?? true),
-  );
+  )..backdropUrl.value = null;
   CategoryHomeViewModel? _model;
   CategoryCursor? _grid;
   SeerrRepository? _repo;
@@ -396,6 +397,7 @@ class _CategoryHomeState extends State<_CategoryHome> {
   void _selectFirst() {
     final model = _model!;
     if (model.rows.isEmpty) {
+      if (_selected) _select(null);
       _selected = false;
       if (!model.isLoading && !_all.hasFocus) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -472,8 +474,7 @@ class _CategoryHomeState extends State<_CategoryHome> {
       ),
     );
     if (!_active) return;
-    if (widget.layout.enabled(CategoryOption.background) &&
-        _selection.item.value?.type != 'CategoryBrand') {
+    if (widget.layout.enabled(CategoryOption.background)) {
       _selection.restoreBackground();
     }
     _rows.currentState?.restoreReturnFocus();
@@ -666,15 +667,18 @@ class _CategoryHomeState extends State<_CategoryHome> {
                   backdrop != UserPreferences.homeBackdropOff)
                 ValueListenableBuilder<String?>(
                   valueListenable: _selection.backdropUrl,
-                  builder: (context, url, _) => HomeBackdrop(
-                    url: url,
-                    blurAmount: prefs
-                        .get(UserPreferences.browsingBackgroundBlurAmount)
-                        .toDouble(),
-                    style: PlatformDetection.useMobileUi
-                        ? UserPreferences.homeBackdropFullScreen
-                        : backdrop,
-                  ),
+                  builder: (context, url, _) {
+                    if (url == null) return const SizedBox.shrink();
+                    return HomeBackdrop(
+                      url: url,
+                      blurAmount: prefs
+                          .get(UserPreferences.browsingBackgroundBlurAmount)
+                          .toDouble(),
+                      style: PlatformDetection.useMobileUi
+                          ? UserPreferences.homeBackdropFullScreen
+                          : backdrop,
+                    );
+                  },
                 ),
               const HomeGradientScrim(),
               if (model == null)
