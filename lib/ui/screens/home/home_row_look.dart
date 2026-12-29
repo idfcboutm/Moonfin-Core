@@ -57,7 +57,7 @@ class HomeRowLook {
   /// Logo and genre tiles carry the name on the artwork. Shortcuts and
   /// posters still need their caption, even at the compact size.
   bool nameOnArtwork(HomeRow row) =>
-      compact && _isWideArtworkRow(row) && row.id != 'seerr_shortcuts';
+      row.isBrandBar || (compact && _isWideArtworkRow(row) && row.id != 'seerr_shortcuts');
 
   /// Modern cards with only their labels under them, so the room Modern
   /// keeps for the focused card's details isn't there.
@@ -116,6 +116,7 @@ class HomeRowLook {
     HomeRowsSettings? settings,
   }) {
     final rows = homeRowsSettingsFor(row, settings ?? prefs.homeRowsSettings);
+    if (row.isBrandBar) return preset(HomeRowKind.compact, details: false);
     if (row.categoryLayout case final layout?) {
       final kind = layout.kind ?? (ThemeRegistry.active.compactHomeRows
           ? HomeRowKind.compact : rows.allType);

@@ -439,6 +439,156 @@ void main() {
   });
 
   test(
+    'a failed brand page can retry without discarding successful pages',
+    () async {
+      final cursor = CategoryCursor(
+        catalog(scope: plus).forBrand(CategoryBrand.marvel),
+        CategoryRail.popular,
+      );
+      when(() => repo.streamingRegion()).thenAnswer((_) async => 'DE');
+      var attempts = 0;
+      when(() => repo.discoverCategory(any(), page: 1)).thenAnswer((_) async {
+        if (++attempts == 1) throw StateError('timeout');
+        return SeerrDiscoverPage(results: [movie(7)]);
+      });
+      await cursor.read();
+      expect(cursor.failed, isTrue);
+      expect(cursor.items, isEmpty);
+      await cursor.read();
+      expect(cursor.failed, isFalse);
+      expect(cursor.items.single.id, '7');
+      await cursor.catalog.page(CategoryRail.popular, 1);
+      expect(attempts, 2);
+    },
+  );
+
+  test(
+    'only a resolved company enriches its own logo without a second lookup',
+    () async {
+      const name = 'Netflix Animation';
+      when(() => repo.streamingRegion()).thenAnswer((_) async => 'GB');
+      when(() => repo.exactCompany(name)).thenAnswer(
+        (_) async =>
+            const SeerrStudio(id: 42, name: name, logoPath: '/fixture.png'),
+      );
+      when(() => repo.discoverCategory(any(), page: 1))
+          .thenAnswer((call) async {
+            final query = call.positionalArguments.first as SeerrSliderQuery;
+            expect(query.params, containsPair('studio', '42'));
+            expect(query.params, containsPair('watchProviders', '8'));
+            expect(query.params, containsPair('watchRegion', 'GB'));
+            return const SeerrDiscoverPage();
+          });
+      final vm = CategoryHomeViewModel(
+        () => catalog(scope: category('provider', 8, 'Netflix')),
+        const CategoryLayout(order: []),
+        (rail, _) => rail.name,
+      );
+      await vm.refresh();
+      expect(vm.rows.single.items.single.rawData['BrandLogo'], '/fixture.png');
+      verify(() => repo.exactCompany(name)).called(1);
+      vm.dispose();
+    },
+  );
+
+  test('the logo strip is immediate and deferred brand previews keep independent scope', () async {
+    final slow = Completer<SeerrDiscoverPage>();
+    when(() => repo.streamingRegion()).thenAnswer((_) async => 'DE');
+    when(() => repo.discoverCategory(any(), page: 1)).thenAnswer((call) async {
+      final query = call.positionalArguments.first as SeerrSliderQuery;
+      return switch (query.params['studio']) {
+        '420' => slow.future,
+        '3' => const SeerrDiscoverPage(),
+        '2' => throw StateError('isolated studio error'),
+        _ => SeerrDiscoverPage(results: [movie(5)]),
+      };
+    });
+    final vm = CategoryHomeViewModel(
+      () => catalog(scope: plus),
+      const CategoryLayout(
+        order: [CategoryRail.popular],
+        providerOrder: [
+          'brands',
+          'brand_marvel',
+          'brand_pixar',
+          'brand_disney',
+          'popular',
+        ],
+        logoOrder: ['marvel', 'pixar'],
+        hiddenLogos: {'marvel'},
+        hiddenBrands: {
+          'brand_starWars',
+          'brand_nationalGeographic',
+          'brand_century',
+          'brand_searchlight',
+        },
+      ),
+      (rail, _) => rail.name,
+    );
+    final loading = vm.refresh();
+    expect(vm.rows.single.isBrandBar, isTrue);
+    expect(vm.rows.single.items.first.name, 'Pixar');
+    expect(vm.rows.single.items.map((i) => i.name), isNot(contains('Marvel')));
+    slow.complete(SeerrDiscoverPage(results: [movie(1)]));
+    await loading;
+    expect(vm.rows.map((r) => r.title), ['Brands', 'Marvel', 'popular']);
+    expect(vm.failed, isTrue);
+    expect(vm.cursor(vm.rows[1])!.catalog.category.brand, CategoryBrand.marvel);
+    expect(vm.cursor(vm.rows[2])!.catalog.category.brand, isNull);
+    vm.dispose();
+  });
+
+  test(
+    'refresh ignores delayed provider pages after a fast category change',
+    () async {
+      final old = Completer<SeerrDiscoverPage>();
+      final sent = Completer<void>();
+      when(() => repo.streamingRegion()).thenAnswer((_) async => 'DE');
+      when(() => repo.discoverCategory(any(), page: 1))
+          .thenAnswer((call) async {
+            final query = call.positionalArguments.first as SeerrSliderQuery;
+            if (query.params['studio'] == '420') {
+              sent.complete();
+              return old.future;
+            }
+            return SeerrDiscoverPage(results: [movie(2)]);
+          });
+      var brand = CategoryBrand.marvel;
+      final vm = CategoryHomeViewModel(
+        () => catalog(scope: plus.forBrand(brand)),
+        const CategoryLayout(order: [CategoryRail.popular]),
+        (r, _) => r.name,
+      );
+      final first = vm.refresh();
+      await sent.future;
+      brand = CategoryBrand.pixar;
+      await vm.refresh();
+      old.complete(SeerrDiscoverPage(results: [movie(1)]));
+      await first;
+      expect(vm.rows.single.items.single.id, '2');
+      expect(
+        vm.cursor(vm.rows.single)!.catalog.category.brand,
+        CategoryBrand.pixar,
+      );
+      vm.dispose();
+    },
+  );
+
+  test('unknown company, unsupported media and failed regions never widen to a provider page', () async {
+    when(() => repo.streamingRegion()).thenAnswer((_) async => 'FR');
+    when(() => repo.exactCompany(any())).thenAnswer((_) async => null);
+    final parent = catalog(scope: plus);
+    final unknown = parent.forBrand(CategoryBrand.searchlight);
+    expect((await unknown.page(CategoryRail.popular, 1)).items, isEmpty);
+    expect((await unknown.page(CategoryRail.recent, 1)).items, isEmpty);
+    verify(() => repo.exactCompany('Searchlight Pictures')).called(1);
+    when(() => repo.streamingRegion()).thenThrow(StateError('offline'));
+    final invalid = catalog(scope: plus.forBrand(CategoryBrand.pixar));
+    await expectLater(invalid.page(CategoryRail.popular, 1), throwsStateError);
+    expect(calls, 0);
+  });
+
+  test(
     '600 titles, sparse status, cached parallel reads and grid continuation',
     () async {
       final source = catalog();

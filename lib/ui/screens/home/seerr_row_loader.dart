@@ -77,6 +77,13 @@ class SeerrRowLoader {
     SeerrStudio(id: 41077, name: 'A24', logoPath: '/1ZXsGaFPgrgS6ZZGS37AqD5uU12.png'),
   ];
 
+  static String? brandLogo({int? studio, int? network, String? companyLogo}) {
+    final path = companyLogo ?? (studio != null
+        ? _popularStudios.where((s) => s.id == studio).firstOrNull?.logoPath
+        : _popularNetworks.where((n) => n.id == network).firstOrNull?.logoPath);
+    return path == null ? null : seerrImageUrl(seerrTintedLogoBase, path);
+  }
+
   SeerrRowLoader(this._prefs, {this.combined = false});
 
   final bool combined;

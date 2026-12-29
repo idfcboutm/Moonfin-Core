@@ -32,6 +32,9 @@ enum HomeRowType {
 }
 
 class HomeRow {
+  static const brandBarId = 'category_brands';
+  bool get isBrandBar => categoryLayout != null && id == brandBarId;
+
   final String id;
   final String title;
   final String? subtitle;

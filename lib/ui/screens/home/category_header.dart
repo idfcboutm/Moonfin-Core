@@ -60,7 +60,9 @@ class CategoryHeader extends StatelessWidget {
       if (layout.enabled(CategoryOption.ratings) &&
           card?.communityRating != null)
         '★ ${card!.communityRating!.toStringAsFixed(1).replaceFirst('.', l.categoryText(',', '.'))}',
-      if (card != null && layout.enabled(CategoryOption.status))
+      if (card != null &&
+          card.type != 'CategoryBrand' &&
+          layout.enabled(CategoryOption.status))
         seerrMediaStatusLabel(
           card.seerrStatus ?? SeerrMediaStatus.available,
           l,

@@ -6,13 +6,17 @@ import 'package:server_core/server_core.dart';
 import '../../preference/home_rows.dart';
 import '../../ui/screens/home/home_row_source.dart';
 import '../models/aggregated_item.dart';
+import '../models/category_brand.dart';
 import '../models/home_row.dart';
 import '../services/category_catalog.dart';
 
 /// The row grid continues the same cursor. Rapid focus, wheel and touch
 /// events share one read and cannot append a page twice.
 class CategoryCursor {
-  CategoryCursor(this.catalog, this.rail);
+  CategoryCursor(this.catalog, this.rail, {this.previewBrand});
+
+  final CategoryBrand? previewBrand;
+  String get key => previewBrand?.rowKey ?? rail.name;
 
   final CategoryCatalog catalog;
   final CategoryRail rail;
@@ -72,14 +76,27 @@ class CategoryCursor {
 typedef CategoryTitle = String Function(CategoryRail rail, String? qualifier);
 
 class CategoryHomeViewModel extends ChangeNotifier implements HomeRowSource {
-  CategoryHomeViewModel(this.createCatalog, this.layout, this.title);
+  CategoryHomeViewModel(
+    this.createCatalog,
+    this.layout,
+    this.title, {
+    this.brandsTitle = 'Brands',
+  });
+  final String brandsTitle;
   final CategoryCatalog Function() createCatalog;
   final CategoryLayout layout;
   final CategoryTitle title;
   CategoryCatalog? _catalog;
   final _cursors = <String, CategoryCursor>{};
-  final _pending = <CategoryRail>[];
-  final _loading = <CategoryRail>{};
+  final _pending = <String>[];
+  final _loading = <String>{};
+  List<String> _order = const [];
+  final _brands = <String, CategoryBrand>{};
+  List<AggregatedItem> _logos = const [];
+
+  CategoryCatalog? get catalog => _catalog;
+  CategoryCatalog? brandCatalog(CategoryBrand brand) =>
+      _catalog?.forBrand(brand);
   bool _disposed = false;
   int _generation = 0;
   bool get failed => _cursors.values.any((cursor) => cursor.failed);
@@ -145,14 +162,47 @@ class CategoryHomeViewModel extends ChangeNotifier implements HomeRowSource {
     _catalog = createCatalog();
     _cursors.clear();
     _loading.clear();
+    final catalog = _catalog!;
+    final category = catalog.category;
+    final brands = category.brands;
+    _brands
+      ..clear()
+      ..addEntries(
+        brands
+            .where((b) => b.supports(category.tv))
+            .map((b) => MapEntry(b.rowKey, b)),
+      );
+    _logos = [
+      for (final b in layout.logos(brands))
+        if (_brands.containsKey(b.rowKey) &&
+            layout.hiddenLogos?.contains(b.name) != true)
+          AggregatedItem(
+            id: b.rowKey,
+            serverId: 'seerr',
+            rawData: {
+              'Id': b.rowKey,
+              'Name': b.label,
+              'Type': 'CategoryBrand',
+              'Brand': b.name,
+            },
+          ),
+    ];
+    _order = layout.rowsFor(brands);
+    final enabled = {
+      for (final r in layout.visible.where(catalog.supports)) r.name,
+      if (_logos.isNotEmpty) CategoryLayout.brandBar,
+      ..._brands.keys,
+    };
     _pending
       ..clear()
-      ..addAll(layout.visible.where(_catalog!.supports));
+      ..addAll(
+        _order.where((id) => enabled.contains(id) && !layout.isHidden(id)),
+      );
     rows = const [];
     await _batch();
   }
 
-  int get _room => (layout.limit ?? CategoryRail.values.length) - rows.length;
+  int get _room => (layout.limit ?? _order.length) - rows.length;
 
   Future<void> _batch() async {
     final catalog = _catalog!;
@@ -164,15 +214,37 @@ class CategoryHomeViewModel extends ChangeNotifier implements HomeRowSource {
     final sharedPage =
         !catalog.category.local &&
         _pending.length >= 4 &&
-        _pending[3] == CategoryRail.popular &&
-        _pending.take(3).contains(CategoryRail.library);
+        _pending[3] == CategoryRail.popular.name &&
+        _pending.take(3).contains(CategoryRail.library.name);
     final selected = _pending.take(_room.clamp(0, sharedPage ? 4 : 3)).toList();
     _pending.removeRange(0, selected.length);
+    if (selected.remove(CategoryLayout.brandBar)) {
+      rows = [
+        ...rows,
+        HomeRow(
+          id: HomeRow.brandBarId,
+          title: brandsTitle,
+          items: _logos,
+          categoryLayout: layout,
+          rowType: HomeRowType.pluginDynamic,
+          followsAllRows: true,
+        ),
+      ];
+    }
     _loading.addAll(selected);
+    if (_room <= 0) _pending.clear();
     notifyListeners();
     if (selected.isEmpty) return;
     final cursors = [
-      for (final rail in selected) CategoryCursor(catalog, rail),
+      for (final key in selected)
+        if (_brands[key] case final brand?)
+          CategoryCursor(
+            catalog.forBrand(brand),
+            CategoryRail.popular,
+            previewBrand: brand,
+          )
+        else
+          CategoryCursor(catalog, CategoryRail.values.byName(key)),
     ];
     final ready = <CategoryCursor>{};
     bool valid() => !_disposed && generation == _generation && catalog.current;
@@ -208,28 +280,52 @@ class CategoryHomeViewModel extends ChangeNotifier implements HomeRowSource {
 
   void _publish(Iterable<CategoryCursor> cursors, {bool notify = true}) {
     final catalog = _catalog!;
-    final order = layout.visible;
-    int position(HomeRow row) => order.indexOf(_cursors[row.id]!.rail);
+    int position(HomeRow row) => _order.indexOf(
+      row.isBrandBar ? CategoryLayout.brandBar : _cursors[row.id]!.key,
+    );
     final next = [...rows];
+    var logosChanged = false;
     final ordered = cursors.toList()
-      ..sort((a, b) => order.indexOf(a.rail).compareTo(order.indexOf(b.rail)));
+      ..sort((a, b) => _order.indexOf(a.key).compareTo(_order.indexOf(b.key)));
     for (final cursor in ordered) {
       final rail = cursor.rail;
-      final id = 'category_${rail.name}';
+      final id = 'category_${cursor.key}';
       if (_cursors.containsKey(id)) continue;
       _cursors[id] = cursor;
+      // Exact company lookups already include an optional logo. Enrich
+      // the matching tile without blocking the strip or fetching details.
+      if (cursor.catalog.companyLogo case final path?) {
+        _logos = [
+          for (final item in _logos)
+            if (item.id == cursor.key)
+              AggregatedItem(
+                id: item.id,
+                serverId: item.serverId,
+                rawData: {...item.rawData, 'BrandLogo': path},
+              )
+            else
+              item,
+        ];
+        logosChanged = true;
+      }
       if (cursor.items.isEmpty) continue;
       final personal =
           rail == CategoryRail.recommended || rail == CategoryRail.similar;
       final seen = {
         for (final row in next)
-          if (position(row) < order.indexOf(rail))
+          if (!row.isBrandBar && position(row) < _order.indexOf(cursor.key))
             ...row.items.map(categoryItemKey),
       };
       final fresh = cursor.items
           .where((i) => !seen.contains(categoryItemKey(i)))
           .toList();
-      if (next.any((row) => setEquals(_cursors[row.id]!.keys, cursor.keys))) {
+      if (cursor.previewBrand == null &&
+          next.any(
+            (row) =>
+                !row.isBrandBar &&
+                _cursors[row.id]!.previewBrand == null &&
+                setEquals(_cursors[row.id]!.keys, cursor.keys),
+          )) {
         continue;
       }
       if (personal && fresh.isEmpty) continue;
@@ -242,7 +338,7 @@ class CategoryHomeViewModel extends ChangeNotifier implements HomeRowSource {
       next.add(
         HomeRow(
           id: id,
-          title: title(rail, qualifier),
+          title: cursor.previewBrand?.label ?? title(rail, qualifier),
           items: preview.take(16).toList(),
           categoryLayout: layout,
           rowType: rail == CategoryRail.resume
@@ -252,7 +348,12 @@ class CategoryHomeViewModel extends ChangeNotifier implements HomeRowSource {
         ),
       );
     }
-    if (next.length == rows.length) return;
+    final bar = next.indexWhere((row) => row.isBrandBar);
+    if (logosChanged && bar >= 0) {
+      next[bar] = next[bar].copyWith(items: _logos);
+    } else if (next.length == rows.length) {
+      return;
+    }
     rows = next..sort((a, b) => position(a).compareTo(position(b)));
     if (notify) notifyListeners();
   }

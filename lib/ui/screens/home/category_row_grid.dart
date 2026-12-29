@@ -21,8 +21,12 @@ class CategoryRowGrid extends StatefulWidget {
     required this.row,
     required this.cursor,
     required this.onOpen,
+    this.mediaSelector,
+    this.onSettings,
   });
   final HomeRow row;
+  final Widget? mediaSelector;
+  final VoidCallback? onSettings;
   final CategoryCursor cursor;
   final Future<void> Function(AggregatedItem) onOpen;
   @override
@@ -31,6 +35,7 @@ class CategoryRowGrid extends StatefulWidget {
 
 class _CategoryRowGridState extends State<CategoryRowGrid> {
   final _scroll = ScrollController();
+  final _first = FocusNode(debugLabel: 'categoryGridFirst');
   bool _busy = false;
   bool _manual = false;
   @override
@@ -64,6 +69,7 @@ class _CategoryRowGridState extends State<CategoryRowGrid> {
   @override
   void dispose() {
     widget.cursor.releaseGrid();
+    _first.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -83,11 +89,53 @@ class _CategoryRowGridState extends State<CategoryRowGrid> {
         100;
     return Scaffold(
       backgroundColor: AppColorScheme.background,
-      appBar: AppBar(title: Text(widget.row.title)),
+      appBar: AppBar(
+        title: Text(
+          widget.row.title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        actions: [
+          if (widget.onSettings != null)
+            IconButton(
+              onPressed: widget.onSettings,
+              tooltip: l.categoryViews,
+              icon: const Icon(Icons.tune_rounded),
+            ),
+        ],
+        bottom: widget.mediaSelector == null
+            ? null
+            : PreferredSize(
+                preferredSize: const Size.fromHeight(52),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      start: 16,
+                      bottom: 4,
+                    ),
+                    child: widget.mediaSelector,
+                  ),
+                ),
+              ),
+      ),
+
       body: SafeArea(
         child: RequestInitialFocus(
+          targetNode: items.isNotEmpty || _busy ? _first : null,
           child: LayoutBuilder(
             builder: (context, box) {
+              if (items.isEmpty && !cursor.more) {
+                final category = cursor.catalog.category;
+                return Center(
+                  child: Text(
+                    category.brand == null
+                        ? l.noResults
+                        : l.brandEmpty(category.name, category.tv),
+                    textAlign: TextAlign.center,
+                  ),
+                );
+              }
               final count = ((box.maxWidth - 24) / (width + 16)).floor().clamp(
                 2,
                 12,
@@ -95,7 +143,7 @@ class _CategoryRowGridState extends State<CategoryRowGrid> {
               final actual = (box.maxWidth - 48 - (count - 1) * 16) / count;
               return GridView.builder(
                 controller: _scroll,
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: count,
                   crossAxisSpacing: 16,
@@ -121,6 +169,7 @@ class _CategoryRowGridState extends State<CategoryRowGrid> {
                   }
                   final item = items[index];
                   return MediaCard(
+                    focusNode: index == 0 ? _first : null,
                     title: item.name,
                     width: actual,
                     aspectRatio: 2 / 3,

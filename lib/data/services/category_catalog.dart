@@ -36,8 +36,21 @@ class CategoryCatalog {
     this.seerr,
     this.viewer,
     this.taste,
+    CategoryCatalog? preview,
     DateTime? now,
-  }) : today = now ?? DateTime.now();
+  }) : today = now ?? DateTime.now() {
+    // Share only raw requests across a pushed page. The caller still owns
+    // its cursor, permissions, decoration and lifetime.
+    if (preview != null &&
+        preview.current &&
+        preview.category.key == category.key &&
+        identical(preview.client, client) &&
+        identical(preview.seerr, seerr)) {
+      _parent = preview._parent ?? preview;
+      _company = preview._company;
+      _collection = preview._collection;
+    }
+  }
 
   final MediaCategory category;
   final MediaServerClient client;
@@ -55,6 +68,8 @@ class CategoryCatalog {
   Future<CategoryTaste>? _feed;
   Future<String>? _region;
   Future<SeerrStudio?>? _company;
+  String? _companyLogo;
+  String? get companyLogo => _companyLogo;
   Future<Set<int>>? _collection;
   final _brands = <CategoryBrand, CategoryCatalog>{};
   final _responses = <(String, int), Future<SeerrDiscoverPage>>{};
@@ -89,7 +104,13 @@ class CategoryCatalog {
     final brand = category.brand;
     if (category.tv || brand == null) return null;
     if (brand.company case final name?) {
-      return (await (_company ??= seerr!.exactCompany(name)))?.id;
+      final match = await (_company ??= seerr!.exactCompany(name));
+      final logo = match?.logoPath;
+      if (logo != null &&
+          RegExp(r'^/[a-zA-Z0-9_-]+[.](png|jpg|webp)$').hasMatch(logo)) {
+        _companyLogo = logo;
+      }
+      return match?.id;
     }
     return brand.studio;
   }
@@ -105,16 +126,30 @@ class CategoryCatalog {
     };
   }
 
+  // Coalesce in-flight requests. Keep successful pages only so a retry
+  // after a transient server error actually reaches the server.
+  Future<T> _cachedPage<K, T>(
+    Map<K, Future<T>> cache,
+    K key,
+    Future<T> Function() fetch,
+  ) {
+    final existing = cache[key];
+    if (existing != null) return existing;
+    if (cache.length >= 16) cache.remove(cache.keys.first);
+    late final Future<T> request;
+    request = fetch().onError((Object error, StackTrace stack) {
+      if (identical(cache[key], request)) cache.remove(key);
+      Error.throwWithStackTrace(error, stack);
+    });
+    return cache[key] = request;
+  }
+
   Future<SeerrDiscoverPage> _response(SeerrSliderQuery query, int page) {
     final cache = (_parent ?? this)._responses;
-    final key = (query.params.toString(), page);
-    if (cache.length >= 16 && !cache.containsKey(key)) {
-      cache.remove(cache.keys.first);
-    }
-    return cache.putIfAbsent(
-      key,
-      () => seerr!.discoverCategory(query, page: page),
-    );
+    return _cachedPage(cache, (
+      query.params.toString(),
+      page,
+    ), () => seerr!.discoverCategory(query, page: page));
   }
 
   Future<Map<String, AggregatedItem>>? _progress;
@@ -157,8 +192,9 @@ class CategoryCatalog {
     if (!current ||
         !supports(rail) ||
         number < 1 ||
-        (!category.local && number > 500))
+        (!category.local && number > 500)) {
       return emptyCategoryPage;
+    }
     if (_personal.contains(rail)) return _recommendations(rail);
     if (category.local) return _cachedLocal(rail, number);
     if (rail == CategoryRail.watchlist) {
@@ -223,11 +259,7 @@ class CategoryCatalog {
   }
 
   Future<CategoryPage> _discover(CategoryRail rail, int number) {
-    final key = (rail, number);
-    final existing = _pages[key];
-    if (existing != null) return existing;
-    if (_pages.length >= 16) _pages.remove(_pages.keys.first);
-    return _pages[key] = _fetch(rail, number);
+    return _cachedPage(_pages, (rail, number), () => _fetch(rail, number));
   }
 
   Future<CategoryPage> _fetch(CategoryRail rail, int number) async {
@@ -352,11 +384,7 @@ class CategoryCatalog {
   }
 
   Future<CategoryPage> _cachedLocal(CategoryRail rail, int page) {
-    final key = (rail, page);
-    if (_pages.length >= 16 && !_pages.containsKey(key)) {
-      _pages.remove(_pages.keys.first);
-    }
-    return _pages.putIfAbsent(key, () => _local(rail, page));
+    return _cachedPage(_pages, (rail, page), () => _local(rail, page));
   }
 
   Future<CategoryPage> _local(CategoryRail rail, int page) async {
@@ -612,8 +640,9 @@ class CategoryCatalog {
       } else {
         final studio = await _studio();
         if (studio == null ||
-            !movie!.productionCompanies.any((s) => s.id == studio))
+            !movie!.productionCompanies.any((s) => s.id == studio)) {
           return null;
+        }
         if (brand.collection case final collection?) {
           final parts = await (_collection ??= _parts(collection));
           if (!parts.contains(item.id)) return null;

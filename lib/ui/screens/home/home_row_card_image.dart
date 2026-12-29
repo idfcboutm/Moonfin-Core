@@ -233,7 +233,7 @@ HomeRowCardImage homeRowCardImage(
             : homeRowImageTypeForRow(row, prefs, settings: settings));
   final isMyMediaRow = row.rowType == HomeRowType.libraryTiles;
   final tileScale = platformScale * homeTileScale(row, prefs, settings: settings);
-  if (row.id == 'mdblist_watching_now') {
+  if (row.isBrandBar || row.id == 'mdblist_watching_now') {
     final height = posterSize.landscapeHeight.toDouble() * tileScale;
     return (
       url: item.rawData['BackdropPath'] as String?,
@@ -296,7 +296,7 @@ double aspectRatioForRowItem(
   HomeRow row,
   ImageType imageType,
 ) {
-  if (row.id == 'mdblist_watching_now') {
+  if (row.isBrandBar || row.id == 'mdblist_watching_now') {
     return 16 / 9;
   }
   if (row.isAudio) {

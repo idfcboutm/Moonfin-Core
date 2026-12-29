@@ -21,6 +21,7 @@ import 'package:playback_core/playback_core.dart';
 import 'package:server_core/server_core.dart' hide ImageType;
 import 'package:window_manager/window_manager.dart';
 
+import '../../../data/models/category_brand.dart';
 import '../../../data/models/aggregated_item.dart';
 import '../../../data/models/aggregated_library.dart';
 import '../../../data/models/home_row.dart';
@@ -110,6 +111,7 @@ import '../../../util/game_library.dart';
 import '../../../util/overview_text.dart';
 import '../../../util/tmdb_thumb.dart';
 import 'home_backdrop.dart';
+import 'category_brand_art.dart';
 import 'home_row_card_image.dart';
 import 'home_row_look.dart';
 import 'home_row_prefetch.dart';
@@ -6507,7 +6509,7 @@ class HomeRowListState extends State<HomeRowList>
         ? (_rowGlide(rowIndex)..growth = v2FocusedWidth - v2PortraitWidth)
         : null;
 
-    final rowItems = widget.onSeeAll != null || _showsSeeAll(row, prefs)
+    final rowItems = !row.isBrandBar && (widget.onSeeAll != null || _showsSeeAll(row, prefs))
         ? [...row.items, _seeAllItem]
         : row.items;
 
@@ -6585,7 +6587,7 @@ class HomeRowListState extends State<HomeRowList>
           }
         },
         onLongPress: (_, item) {
-          if (identical(item, _seeAllItem)) return;
+          if (row.isBrandBar || identical(item, _seeAllItem)) return;
           showContextMenu(
             context,
             item,
@@ -6631,6 +6633,25 @@ class HomeRowListState extends State<HomeRowList>
               isRowsV2: isRowsV2,
               focusColor: focusColor,
               cardExpansion: cardExpansion && !look.modernSpacing,
+            );
+          }
+          if (row.isBrandBar) {
+            final brand = CategoryBrand.values.byName(item.rawData['Brand'] as String);
+            return MediaCard(
+              key: ValueKey(brand),
+              title: item.name,
+              showLabel: false,
+              width: firstCardWidth,
+              aspectRatio: 16 / 9,
+              externalIsFocused: isFocused,
+              focusColor: focusColor,
+              cardFocusExpansion: false,
+              art: CategoryBrandArt(
+                brand: brand,
+                companyLogo: item.rawData['BrandLogo'] as String?,
+              ),
+              onHoverStart: () => widget.onItemSelected(item),
+              onTap: () => _navigateToSeerrItem(context, item),
             );
           }
           final requestScale = artworkDevicePixelRatio(
@@ -7527,6 +7548,21 @@ class HomeRowListState extends State<HomeRowList>
   }) {
     return MediaCard(
       title: widget.onSeeAll == null ? l10n.seeAll : l10n.allCategoryItems,
+      art: row.categoryLayout == null ? null : ColoredBox(
+        color: AppColorScheme.card,
+        child: Center(child: Padding(
+          padding: const EdgeInsets.all(6),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.grid_view_rounded, size: 28, color: AppColorScheme.onSurface),
+              const SizedBox(height: 8),
+              Text(l10n.allCategoryItems, textAlign: TextAlign.center,
+                style: TextStyle(color: AppColorScheme.onSurface, fontWeight: FontWeight.w600)),
+            ]),
+          ),
+        )),
+      ),
       showLabel: false,
       width: width,
       aspectRatio: aspectRatio,
@@ -7535,7 +7571,7 @@ class HomeRowListState extends State<HomeRowList>
       focusColor: focusColor,
       cardFocusExpansion: cardExpansion,
       externalIsFocused: isFocused,
-      imageOverlays: [
+      imageOverlays: row.categoryLayout != null ? const [] : [
         // MediaCard centers the title as placeholder text, so the icon sits
         // a fixed distance above the middle to stay clear of it on short cards.
         Positioned.fill(
@@ -7645,6 +7681,9 @@ class HomeRowListState extends State<HomeRowList>
       path != null && (path.startsWith('/') || path.startsWith('http'));
 
   void _fetchBackdropIfNeeded(AggregatedItem item) async {
+    // Category items have verified IDs. Searching by title can substitute
+    // unrelated artwork and repeat the same lookup on every focus frame.
+    if (widget.categoryLayout != null) return;
     if (item.serverId != 'seerr') return;
     if (item.rawData['SeerrShortcut'] != null) return;
     if (_hasSeerrBackdrop(item.rawData['BackdropPath'] as String?)) return;

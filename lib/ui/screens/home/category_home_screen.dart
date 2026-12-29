@@ -11,6 +11,8 @@ import 'package:server_core/server_core.dart'
 import '../../../auth/repositories/session_repository.dart';
 import '../../../auth/services/tasterr_session.dart';
 import '../../../data/models/aggregated_item.dart';
+import '../../../data/models/category_brand.dart';
+import '../../../data/models/home_row.dart';
 import '../../../data/models/media_category.dart';
 import '../../../data/repositories/seerr_repository.dart';
 import '../../../data/services/category_catalog.dart';
@@ -48,7 +50,12 @@ class CategoryEntry extends StatefulWidget {
     required this.grid,
     this.origin,
     this.gridBuilder,
+    this.preview,
+    this.rowGrid,
   });
+  final CategoryCatalog? preview;
+  final ({CategoryCursor cursor, Future<void> Function(AggregatedItem) open})?
+  rowGrid;
   final MediaCategory category;
   final Uri uri;
   final Widget grid;
@@ -78,6 +85,10 @@ class _CategoryEntryState extends State<CategoryEntry> {
   final prefs = GetIt.I<UserPreferences>();
   late final scope = prefs.activeProfileScopeSuffix();
   MediaCategory get category => widget.origin ?? widget.category;
+  MediaCategory get settingsCategory =>
+      category.kind != CategoryKind.provider && _current.brands.isNotEmpty
+      ? _current
+      : category;
   late MediaCategory _current = widget.category;
   String? _pending;
 
@@ -185,8 +196,9 @@ class _CategoryEntryState extends State<CategoryEntry> {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => CategoryViewsSettings(
-          categoryKey: category.key,
-          name: category.name,
+          categoryKey: settingsCategory.layoutKey,
+          name: settingsCategory.heading,
+          brands: settingsCategory.brands,
         ),
       ),
     );
@@ -211,7 +223,7 @@ class _CategoryEntryState extends State<CategoryEntry> {
         }
         final layout =
             (prefs.homeRowsSettings.categories ?? const CategoryViews()).forKey(
-              category.key,
+              settingsCategory.layoutKey,
             );
         final selector = CategoryMediaSelector(
           selected: _current.mediaType,
@@ -220,9 +232,10 @@ class _CategoryEntryState extends State<CategoryEntry> {
           onChanged: _switchMedia,
         );
         final enabled = supported;
-        if (!enabled ||
+        final grid =
             widget.uri.queryParameters['grid'] == '1' ||
-            layout.enabled(CategoryOption.grid)) {
+            layout.enabled(CategoryOption.grid);
+        if (!enabled || (grid && _current.brand == null)) {
           return KeyedSubtree(
             key: ValueKey((
               _current.key,
@@ -239,6 +252,9 @@ class _CategoryEntryState extends State<CategoryEntry> {
           ),
           category: _current,
           layout: layout,
+          preview: widget.preview,
+          rowGrid: widget.rowGrid,
+          gridOnly: grid,
           mediaSelector: selector,
           onSettings: settings,
           onAll: _openGrid,
@@ -256,9 +272,16 @@ class _CategoryHome extends StatefulWidget {
     required this.onSettings,
     required this.mediaSelector,
     required this.onAll,
+    required this.gridOnly,
+    this.preview,
+    this.rowGrid,
   });
   final MediaCategory category;
   final CategoryLayout layout;
+  final CategoryCatalog? preview;
+  final ({CategoryCursor cursor, Future<void> Function(AggregatedItem) open})?
+  rowGrid;
+  final bool gridOnly;
   final VoidCallback onSettings, onAll;
   final Widget mediaSelector;
   @override
@@ -277,10 +300,12 @@ class _CategoryHomeState extends State<_CategoryHome> {
     isOnTop: () => mounted && (ModalRoute.isCurrentOf(context) ?? true),
   );
   CategoryHomeViewModel? _model;
+  CategoryCursor? _grid;
   SeerrRepository? _repo;
   bool _failed = false;
   bool _initialized = false;
   bool _selected = false;
+  AggregatedItem? _focusedBrand;
   late final String? _owner = prefs.activeProfileScopeSuffix();
   bool get _active =>
       mounted &&
@@ -315,31 +340,50 @@ class _CategoryHomeState extends State<_CategoryHome> {
       }
     }
     if (!_active) return;
+    CategoryCatalog createCatalog() => CategoryCatalog(
+      preview: widget.preview,
+      category: category,
+      client: client,
+      library: GetIt.I<RowDataSource>(),
+      seerr: _repo,
+      loader: SeerrRowLoader(prefs, combined: true),
+      blockNsfw: seerrPrefs.blockNsfw,
+      active: () => _active,
+      taste: !discovery || session.status.value != TasterrStatus.connected
+          ? null
+          : () => loadTasterrFeed(
+              session,
+              const [
+                SeerrRowType.tasterrRecommended,
+                SeerrRowType.tasterrWatched,
+                SeerrRowType.tasterrSimilar,
+              ],
+              tasterrLanguage(locale.languageCode, locale.countryCode),
+              seerrPrefs.fetchLimit.limit,
+              combined: true,
+            ),
+    );
+    if (widget.gridOnly) {
+      setState(() {
+        _failed = false;
+        final seed = widget.rowGrid?.cursor;
+        _grid =
+            seed != null &&
+                seed.catalog.current &&
+                seed.catalog.category.key == category.key
+            ? seed
+            : CategoryCursor(
+                createCatalog(),
+                seed?.rail ?? CategoryRail.popular,
+              );
+      });
+      return;
+    }
     final model = CategoryHomeViewModel(
-      () => CategoryCatalog(
-        category: category,
-        client: client,
-        library: GetIt.I<RowDataSource>(),
-        seerr: _repo,
-        loader: SeerrRowLoader(prefs, combined: true),
-        blockNsfw: seerrPrefs.blockNsfw,
-        active: () => _active,
-        taste: !discovery || session.status.value != TasterrStatus.connected
-            ? null
-            : () => loadTasterrFeed(
-                session,
-                const [
-                  SeerrRowType.tasterrRecommended,
-                  SeerrRowType.tasterrWatched,
-                  SeerrRowType.tasterrSimilar,
-                ],
-                tasterrLanguage(locale.languageCode, locale.countryCode),
-                seerrPrefs.fetchLimit.limit,
-                combined: true,
-              ),
-      ),
+      createCatalog,
       widget.layout,
       l.railTitle,
+      brandsTitle: l.brandWorlds,
     );
     model.addListener(_selectFirst);
     setState(() {
@@ -364,17 +408,88 @@ class _CategoryHomeState extends State<_CategoryHome> {
       }
       return;
     }
-    if (_selected) return;
+    if (_selected) {
+      // A focused logo can be ready before its first confirmed title.
+      // Refresh only the hero, never move focus to the newly arrived row.
+      if (_focusedBrand case final brand?) _select(brand);
+      return;
+    }
     _selected = true;
+    _select(model.rows.first.items.first);
+  }
+
+  void _select(AggregatedItem? item, {bool preserveBackground = false}) {
+    _focusedBrand = item?.type == 'CategoryBrand' ? item : null;
+    final rows = _model?.rows ?? const <HomeRow>[];
+    final brand = _focusedBrand;
+    final feature = brand == null
+        ? null
+        : rows
+              .where((row) => row.id == 'category_${brand.id}')
+              .firstOrNull
+              ?.items
+              .firstOrNull;
+    // Touch has no persistent logo focus. Feature real content as soon as
+    // it arrives instead of repeating the first logo in an empty hero.
+    final selected =
+        feature ??
+        (brand != null && PlatformDetection.useMobileUi
+            ? rows
+                  .where((row) => !row.isBrandBar)
+                  .firstOrNull
+                  ?.items
+                  .firstOrNull
+            : null) ??
+        item;
     _selection.select(
-      model.rows.first.items.first,
-      preserveBackground: !widget.layout.enabled(CategoryOption.background),
+      selected,
+      preserveBackground:
+          preserveBackground ||
+          !widget.layout.enabled(CategoryOption.background),
     );
+  }
+
+  Future<void> _pushBrand(
+    MediaCategory brand,
+    CategoryCatalog? preview, {
+    bool grid = false,
+    CategoryCursor? cursor,
+  }) async {
+    if (!_active || brand.brand == null) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CategoryEntry(
+          category: brand,
+          preview: preview,
+          rowGrid: cursor == null ? null : (cursor: cursor, open: _open),
+          uri: Uri(
+            path: Destinations.seerrBrowse,
+            queryParameters: {if (grid) 'grid': '1'},
+          ),
+          // A brand never falls back to the provider-wide Seerr browse screen.
+          grid: const SizedBox.shrink(),
+        ),
+      ),
+    );
+    if (!_active) return;
+    if (widget.layout.enabled(CategoryOption.background) &&
+        _selection.item.value?.type != 'CategoryBrand') {
+      _selection.restoreBackground();
+    }
+    _rows.currentState?.restoreReturnFocus();
   }
 
   void _updateStatus(AggregatedItem item, SeerrMediaInfo? info) {
     if (info?.status == SeerrMediaStatus.blocklisted ||
         info?.status4k == SeerrMediaStatus.blocklisted) {
+      final grid = _grid;
+      if (grid != null) {
+        setState(() {
+          grid.items.removeWhere(
+            (i) => categoryItemKey(i) == categoryItemKey(item),
+          );
+        });
+      }
       unawaited(_model?.refresh());
       return;
     }
@@ -382,6 +497,17 @@ class _CategoryHomeState extends State<_CategoryHome> {
   }
 
   void _patch(AggregatedItem item, Map<String, dynamic> changes) {
+    if (_grid case final grid?) {
+      final index = grid.items.indexOf(item);
+      if (index >= 0) {
+        grid.items[index] = AggregatedItem(
+          id: item.id,
+          serverId: item.serverId,
+          rawData: {...item.rawData, ...changes},
+        );
+      }
+      return;
+    }
     final updated = _model?.updateItem(item, changes);
     final selected = _selection.item.value;
     if (updated != null &&
@@ -397,6 +523,16 @@ class _CategoryHomeState extends State<_CategoryHome> {
   // cursor positions and could move a focused card to a different row.
   Future<void> _open(AggregatedItem item, {bool autoPlay = false}) async {
     if (!_active) return;
+    if (item.type == 'CategoryBrand') {
+      final brand = CategoryBrand.values.asNameMap()[item.rawData['Brand']];
+      if (brand != null && widget.category.brands.contains(brand)) {
+        await _pushBrand(
+          widget.category.forBrand(brand),
+          _model?.brandCatalog(brand),
+        );
+      }
+      return;
+    }
     final external = item.serverId == 'seerr';
     await context.push(
       autoPlay && !external
@@ -437,6 +573,7 @@ class _CategoryHomeState extends State<_CategoryHome> {
 
   @override
   void dispose() {
+    if (_grid != widget.rowGrid?.cursor) _grid?.catalog.close();
     _model?.dispose();
     _selection.dispose();
     _top.dispose();
@@ -450,6 +587,24 @@ class _CategoryHomeState extends State<_CategoryHome> {
     final model = _model;
     final l = AppLocalizations.of(context);
     final layout = widget.layout;
+    if (_grid case final cursor?) {
+      final seed = widget.rowGrid;
+      final title = seed == null || seed.cursor.previewBrand != null
+          ? widget.category.heading
+          : '${widget.category.name} · ${l.railTitle(cursor.rail, cursor.catalog.relatedName)}';
+      return CategoryRowGrid(
+        row: HomeRow(
+          id: 'category_all',
+          title: title,
+          rowType: HomeRowType.pluginDynamic,
+          categoryLayout: layout,
+        ),
+        cursor: cursor,
+        onOpen: seed != null && cursor == seed.cursor ? seed.open : _open,
+        mediaSelector: widget.mediaSelector,
+        onSettings: widget.onSettings,
+      );
+    }
     final size = MediaQuery.sizeOf(context);
     final height = CategoryHeader.extent(
       size,
@@ -461,21 +616,32 @@ class _CategoryHomeState extends State<_CategoryHome> {
         !PlatformDetection.useMobileUi &&
         prefs.get(UserPreferences.navbarPosition) != NavbarPosition.top;
     final header = Padding(
-      padding: EdgeInsetsDirectional.only(start: side ? 84 : 20, end: 16),
+      padding: EdgeInsetsDirectional.only(
+        start: side
+            ? 84
+            : PlatformDetection.useMobileUi
+            ? 16
+            : 32,
+        top: PlatformDetection.isTV && !side && height >= 160 ? 16 : 0,
+        end: 16,
+      ),
       child: ValueListenableBuilder<AggregatedItem?>(
         valueListenable: _selection.item,
         builder: (context, item, _) => CategoryHeader(
-          name: widget.category.name,
+          name: widget.category.heading,
           logo: widget.category.logo,
           layout: layout,
           item: item,
           allFocus: _all,
           mediaSelector: widget.mediaSelector,
-          onAll: widget.onAll,
+          onAll: widget.category.brand == null
+              ? widget.onAll
+              : () => _pushBrand(widget.category, model?.catalog, grid: true),
           onSettings: widget.onSettings,
           onDown: () => _rows.currentState?.focusRows(),
           onPlay:
               item == null ||
+                  item.type == 'CategoryBrand' ||
                   item.serverId == 'seerr' ||
                   item.rawData['PlayAccess'] == 'None'
               ? null
@@ -524,7 +690,13 @@ class _CategoryHomeState extends State<_CategoryHome> {
                               child: Text(l.retry),
                             ),
                             TextButton(
-                              onPressed: widget.onAll,
+                              onPressed: widget.category.brand == null
+                                  ? widget.onAll
+                                  : () => _pushBrand(
+                                      widget.category,
+                                      null,
+                                      grid: true,
+                                    ),
                               child: Text(l.allCategoryItems),
                             ),
                           ],
@@ -538,14 +710,7 @@ class _CategoryHomeState extends State<_CategoryHome> {
                   mediaBarViewModel: null,
                   prefs: prefs,
                   selectedItemNotifier: _selection.item,
-                  onItemSelected: (item, {preserveBackground = false}) {
-                    _selection.select(
-                      item,
-                      preserveBackground:
-                          preserveBackground ||
-                          !layout.enabled(CategoryOption.background),
-                    );
-                  },
+                  onItemSelected: _select,
                   isHoverPausedNotifier: _paused,
                   isScrolledToTopNotifier: _top,
                   hostRoute: switch (widget.category.kind) {
@@ -564,6 +729,17 @@ class _CategoryHomeState extends State<_CategoryHome> {
                   onSeeAll: (row) {
                     final cursor = model.cursor(row);
                     if (cursor == null) return;
+                    if (cursor.catalog.category.brand != null) {
+                      unawaited(
+                        _pushBrand(
+                          cursor.catalog.category,
+                          cursor.catalog,
+                          grid: true,
+                          cursor: cursor,
+                        ),
+                      );
+                      return;
+                    }
                     Navigator.of(context).push(
                       MaterialPageRoute<void>(
                         builder: (_) => CategoryRowGrid(
@@ -582,7 +758,15 @@ class _CategoryHomeState extends State<_CategoryHome> {
                               onPressed: model.refresh,
                               child: Text(l.retry),
                             )
-                          : Text(l.noResults),
+                          : Text(
+                              widget.category.brand == null
+                                  ? l.noResults
+                                  : l.brandEmpty(
+                                      widget.category.name,
+                                      widget.category.tv,
+                                    ),
+                              textAlign: TextAlign.center,
+                            ),
                     ),
                   ),
                 ),

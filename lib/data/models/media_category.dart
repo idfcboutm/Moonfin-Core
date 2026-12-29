@@ -29,6 +29,7 @@ class MediaCategory {
     this.serverId,
     this.logo,
     this.brand,
+    this.providerName,
   });
 
   final CategoryKind kind;
@@ -39,6 +40,8 @@ class MediaCategory {
   final String? serverId;
   final String? logo;
   final CategoryBrand? brand;
+  final String? providerName;
+  String get heading => providerName == null ? name : '$providerName · $name';
   List<CategoryBrand> get brands =>
       kind == CategoryKind.provider && brand == null
       ? CategoryBrand.forProvider(id)
@@ -46,11 +49,24 @@ class MediaCategory {
 
   MediaCategory forBrand(CategoryBrand value) {
     if (!brands.contains(value)) throw ArgumentError.value(value);
-    return MediaCategory._(kind, id, value.label, mediaType, brand: value);
+    return MediaCategory._(
+      kind,
+      id,
+      value.label,
+      mediaType,
+      brand: value,
+      providerName: name,
+    );
   }
 
-  MediaCategory withBrandMedia(String type) =>
-      MediaCategory._(kind, id, name, type, brand: brand);
+  MediaCategory withBrandMedia(String type) => MediaCategory._(
+    kind,
+    id,
+    name,
+    type,
+    brand: brand,
+    providerName: providerName,
+  );
 
   // The same layout follows a brand when opened directly on either medium.
   String get layoutKey => brand == null ? key : withBrandMedia('movie').key;

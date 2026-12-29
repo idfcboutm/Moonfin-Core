@@ -7,6 +7,15 @@ extension CategoryLabels on AppLocalizations {
       localeName.startsWith('de') ? de : en;
   String get streamingProviders =>
       categoryText('Streaming-Anbieter', 'Streaming providers');
+  String brandEmpty(String name, bool tv) => tv
+      ? categoryText(
+          'Keine passenden Serien für $name in dieser Region.',
+          'No matching series for $name in this region.',
+        )
+      : categoryText(
+          'Keine passenden Filme für $name in dieser Region.',
+          'No matching movies for $name in this region.',
+        );
   String get brandWorlds => categoryText('Markenwelten', 'Brands');
   String get categoryViews =>
       categoryText('Kategorieansichten', 'Category views');
