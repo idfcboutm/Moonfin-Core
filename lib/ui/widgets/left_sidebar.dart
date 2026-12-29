@@ -616,7 +616,11 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
   void _restoreFocusOutsideSidebar() {
     if (NavigationLayout.focusDetailsPlayButton()) return;
     final previous = _previousFocus;
-    if (previous != null && _isLaidOutFocusNode(previous)) {
+    // An ancestor scope remembers the rail as its last focused child.
+    // Fall back to the content if focus hadn't reached it before opening.
+    if (previous != null &&
+        !_isDescendantOf(_sidebarFocus, previous) &&
+        _isLaidOutFocusNode(previous)) {
       previous.requestFocus();
       return;
     }
@@ -1381,6 +1385,15 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
       ),
     );
 
+    if (PlatformDetection.isTV) {
+      // Close the rail before Home can scroll out from under its focused
+      // row or offer to leave the app.
+      return NavBackGuard(
+        open: _isExpanded && (ModalRoute.isCurrentOf(context) ?? true),
+        onClose: _exitSidebarToContent,
+        child: rail,
+      );
+    }
     if (!desktopHoverRail) return rail;
 
     return MouseRegion(

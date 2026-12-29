@@ -18,6 +18,8 @@ import 'package:moonfin/preference/user_preferences.dart';
 import 'package:moonfin/ui/navigation/route_lifecycle_observer.dart';
 import 'package:moonfin/ui/widgets/left_sidebar.dart';
 import 'package:moonfin/ui/widgets/navigation_layout.dart';
+import 'package:moonfin/ui/widgets/overlay_sheet.dart';
+import 'package:moonfin/ui/widgets/quick_return_wrapper.dart';
 import 'package:moonfin/ui/widgets/top_toolbar.dart';
 import 'package:moonfin/util/focus/input_mode_tracker.dart';
 import 'package:moonfin/util/game_library.dart';
@@ -145,9 +147,12 @@ class _RailHost {
     WidgetTester tester, {
     bool searchHasRail = false,
     bool instantFocusedSearch = false,
+    VoidCallback? onReturn,
   }) async {
     final content = FocusNode(debugLabel: 'Content');
     addTearDown(content.dispose);
+    final atStart = ValueNotifier(onReturn == null);
+    addTearDown(atStart.dispose);
     final router = GoRouter(
       initialLocation: '/home',
       observers: [routeLifecycleObserver],
@@ -165,7 +170,15 @@ class _RailHost {
                   ),
                 ),
                 Expanded(
-                  child: Focus(focusNode: content, child: const SizedBox()),
+                  child: QuickReturnWrapper(
+                    isAtStart: atStart,
+                    onReturn: onReturn,
+                    child: Focus(
+                      focusNode: content,
+                      autofocus: onReturn != null,
+                      child: const SizedBox(),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -294,6 +307,52 @@ void main() {
     NavigationLayout.focusNavbarNotifier.value!();
     await tester.pumpAndSettle();
     expect(_focusedLabel(), 'LeftSidebarHome');
+  });
+
+  group('classic TV sidebar Back', () {
+    setUp(() => PlatformDetection.setInterfaceLayout(InterfaceLayout.tv));
+    tearDown(
+      () => PlatformDetection.setInterfaceLayout(InterfaceLayout.automatic),
+    );
+
+    testWidgets('closes before the exit prompt and returns focus to Home', (
+      tester,
+    ) async {
+      final rail = await _RailHost.pump(tester);
+      expect(_railHasFocus(), isTrue);
+      expect(InlineBackInterceptor.wouldHandleBack, isTrue);
+      expect(InlineBackInterceptor.handleBack(), isTrue);
+      await tester.pumpAndSettle();
+
+      expect(_railHasFocus(), isFalse);
+      expect(rail.content.hasPrimaryFocus, isTrue);
+      expect(InlineBackInterceptor.wouldHandleBack, isFalse);
+      expect(InlineBackInterceptor.handleBack(), isFalse);
+    });
+
+    testWidgets('keeps the scrolled row in view until the next Back', (
+      tester,
+    ) async {
+      var returns = 0;
+      final rail = await _RailHost.pump(tester, onReturn: () => returns++);
+      expect(_railHasFocus(), isTrue);
+      expect(InlineBackInterceptor.handleBack(), isTrue);
+      await tester.pumpAndSettle();
+
+      expect(returns, 0);
+      expect(rail.content.hasPrimaryFocus, isTrue);
+      expect(InlineBackInterceptor.handleBack(), isTrue);
+      expect(returns, 1);
+    });
+
+    testWidgets('Right leaves Back available for the page', (tester) async {
+      final rail = await _RailHost.pump(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+
+      expect(rail.content.hasPrimaryFocus, isTrue);
+      expect(InlineBackInterceptor.handleBack(), isFalse);
+    });
   });
 
   group('desktop sidebar keyboard navigation', () {
