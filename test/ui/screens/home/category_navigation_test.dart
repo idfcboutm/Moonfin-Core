@@ -7,6 +7,7 @@ import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:moonfin/data/models/media_category.dart';
 import 'package:moonfin/data/repositories/seerr_repository.dart';
+import 'package:moonfin/data/services/category_media.dart';
 import 'package:moonfin/data/services/plugin_sync_service.dart';
 import 'package:moonfin/data/services/seerr/seerr_api_models.dart';
 import 'package:moonfin/l10n/app_localizations.dart';
@@ -159,6 +160,82 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('network tv 213'), findsOneWidget);
       verify(() => repo.watchProviders(tv: false, region: 'DE')).called(1);
+    },
+  );
+
+  testWidgets(
+    'Disney+ switches from network to regional movies and back with the remote',
+    (tester) async {
+      final source = MediaCategory.seerr(const {
+        'filterType': 'network',
+        'filterName': 'Disney+',
+        'filterId': '2739',
+        'mediaType': 'tv',
+      })!;
+      when(() => repo.watchProviders(tv: false, region: 'DE')).thenAnswer(
+        (_) async => const [SeerrWatchProvider(id: 337, name: 'Disney Plus')],
+      );
+      late MediaCategory selected;
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('de'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: CategoryEntry(
+            uri: Uri.parse('/seerr/browse?grid=1'),
+            category: source,
+            grid: const SizedBox(),
+            gridBuilder: (category, selector) {
+              selected = category;
+              return Scaffold(body: selector);
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      Future<void> choose(String label) async {
+        Focus.of(tester.element(find.text(label))).requestFocus();
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+      }
+
+      await choose('Filme');
+      expect(find.text('Kein passender Filmkatalog verfügbar.'), findsNothing);
+      expect(selected.kind, CategoryKind.provider);
+      final movies = selected.query(
+        CategoryRail.popular,
+        DateTime(2026),
+        region: 'DE',
+      );
+      expect(movies.path, 'discover/movies');
+      expect(movies.params, containsPair('watchProviders', '337'));
+      expect(movies.params, containsPair('watchRegion', 'DE'));
+      expect(movies.params, isNot(contains('network')));
+      await choose('Serien');
+      expect(selected, same(source));
+      verifyNever(() => repo.watchProviders(tv: false, region: 'DE'));
+    },
+  );
+
+  test(
+    'studio fallback accepts Disney Plus but rejects ambiguous matches',
+    () async {
+      final studio = MediaCategory.seerr(const {
+        'filterType': 'studio',
+        'filterName': 'Disney',
+        'filterId': '2',
+        'mediaType': 'movie',
+      })!;
+      final media = CategoryMedia(studio);
+      final providers = [
+        const SeerrWatchProvider(id: 337, name: 'Disney Plus'),
+      ];
+      when(() => repo.watchProviders(tv: true, region: 'DE'))
+          .thenAnswer((_) async => providers);
+      expect((await media.resolve('tv', seerr: repo))?.id, '337');
+      providers.add(const SeerrWatchProvider(id: 999, name: 'Disney+'));
+      expect(await media.resolve('tv', seerr: repo), isNull);
     },
   );
 

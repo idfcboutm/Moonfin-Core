@@ -49,6 +49,15 @@ class CategoryMedia {
         id = '${genre.id}';
         name = genre.name;
       case CategoryKind.network || CategoryKind.studio:
+        // Disney+ has distinct, stable network and watch-provider IDs.
+        // The catalogue and grid apply the viewer's region to every query.
+        // Do not depend on a translated name or a complete provider listing.
+        if (kind == CategoryKind.network && id == '2739') {
+          kind = CategoryKind.provider;
+          id = '337';
+          name = 'Disney+';
+          break;
+        }
         // Network and production-company ids are unrelated to provider ids.
         // Match a named streaming service from this region, never the number
         // of a network (or a broad, unfiltered discover request).
@@ -76,7 +85,10 @@ class CategoryMedia {
   }
 
   static String _brand(String name) {
-    final key = name.toLowerCase().replaceAll(RegExp(r'[\s.-]+'), '');
+    final key = name
+        .toLowerCase()
+        .replaceAll(RegExp(r'[\s.-]+'), '')
+        .replaceFirst(RegExp(r'plus$'), '+');
     return switch (key) {
       'amazonprimevideo' => 'primevideo',
       'appletv+' => 'appletv',
