@@ -15,6 +15,9 @@ import '../providers/admin_user_providers.dart';
 import '../widgets/admin_form_styles.dart';
 import 'admin_plugin_detail_screen.dart';
 import 'admin_plugin_install_confirm.dart';
+import '../tv/tv_admin_access.dart';
+import '../tv/tv_admin_dialog.dart';
+import '../tv/tv_admin_input.dart';
 
 class AdminPluginsScreen extends ConsumerStatefulWidget {
   const AdminPluginsScreen({super.key});
@@ -65,7 +68,7 @@ class _AdminPluginsScreenState extends ConsumerState<AdminPluginsScreen>
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                child: TextField(
+                child: adminTextField(
                   controller: _searchController,
                   decoration: adminInputDecoration(
                     hint: AppLocalizations.of(context).adminSearchPlugins,
@@ -136,13 +139,14 @@ class _AdminPluginsScreenState extends ConsumerState<AdminPluginsScreen>
   }
 
   Future<void> _uninstallPlugin(PluginInfo plugin) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAdminDialog<bool>(
       context: context,
       builder: (context) => AlertDialog.adaptive(
         title: Text(AppLocalizations.of(context).adminUninstallPlugin),
         content: Text(AppLocalizations.of(context).adminUninstallPluginConfirm(plugin.name)),
         actions: [
           adaptiveDialogAction(
+            autofocus: usesTvAdmin,
             onPressed: () => Navigator.pop(context, false),
             child: Text(AppLocalizations.of(context).cancel),
           ),
@@ -353,6 +357,7 @@ class _InstalledTab extends ConsumerWidget {
                           children: [
                             for (final plugin in filtered)
                               Builder(
+                                key: ValueKey((plugin.id, plugin.name, plugin.version)),
                                 builder: (context) {
                                   final updateInfo =
                                       updateInfoByPluginId[plugin.id] ??
@@ -765,7 +770,10 @@ class _CatalogTab extends ConsumerWidget {
                           ? AppLocalizations.of(context).adminPluginsCatalogNoSearchResults
                           : AppLocalizations.of(context).adminPluginsCatalogEmpty),
                     )
-                  : ListView.builder(
+                  : adminRows(
+                      idAt: (i) => filtered[i].id.isEmpty
+                          ? filtered[i].name
+                          : filtered[i].id,
                       padding: const EdgeInsets.only(bottom: 80),
                       itemCount: filtered.length,
                       itemBuilder: (context, index) {

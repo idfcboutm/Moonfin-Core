@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../navigation/destinations.dart';
 import 'admin_user_providers.dart';
+import '../tv/tv_admin_access.dart';
 
 class AdminMediaMetricDefinition {
   final String key;
@@ -187,13 +188,13 @@ final adminMediaSummaryProvider = FutureProvider<AdminMediaCountSummary>((ref) a
 
 final adminMediaAnalyticsProvider = StreamProvider<AdminAnalyticsLoadingState>((ref) async* {
   final client = GetIt.instance<MediaServerClient>();
-  final cacheKey = _analyticsCacheKey(client);
+  final cacheKey = usesTvAdmin ? null : _analyticsCacheKey(client);
 
   SharedPreferences? prefs;
   AdminMediaAnalyticsDetail? cachedData;
   try {
-    prefs = await SharedPreferences.getInstance();
-    final cachedJsonStr = prefs.getString(cacheKey);
+    prefs = cacheKey == null ? null : await SharedPreferences.getInstance();
+    final cachedJsonStr = cacheKey == null ? null : prefs?.getString(cacheKey);
     if (cachedJsonStr != null) {
       final decoded = jsonDecode(cachedJsonStr);
       if (decoded is Map<String, dynamic>) {
@@ -247,7 +248,7 @@ final adminMediaAnalyticsProvider = StreamProvider<AdminAnalyticsLoadingState>((
 
     final detail = _detailOf(libraryAnalytics);
 
-    if (prefs != null) {
+    if (prefs != null && cacheKey != null) {
       try {
         final serialized = jsonEncode(_detailToJson(detail));
         await prefs.setString(cacheKey, serialized);
@@ -268,11 +269,13 @@ final adminMediaAnalyticsProvider = StreamProvider<AdminAnalyticsLoadingState>((
 /// Reads everything again with the progress showing, rather than putting the
 /// last result up first.
 Future<void> reloadAdminMediaAnalytics(WidgetRef ref) async {
-  final client = GetIt.instance<MediaServerClient>();
-  try {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_analyticsCacheKey(client));
-  } catch (_) {}
+  if (!usesTvAdmin) {
+    final client = GetIt.instance<MediaServerClient>();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_analyticsCacheKey(client));
+    } catch (_) {}
+  }
   ref
     ..invalidate(adminLibraryItemsProvider)
     ..invalidate(adminMediaAnalyticsProvider);
@@ -920,6 +923,7 @@ Future<List<AdminAnalyticsItem>> _loadLibraryItems(
 /// connect timeout, which on web aborts the request.
 const _maxItemPages = 4;
 final _itemPages = _Slots(_maxItemPages);
+final _tvItemPages = _Slots(2);
 
 /// True once [ref] is disposed, as when a reload invalidates it, so its reads
 /// stop taking page slots the fresh reads need.
@@ -965,11 +969,12 @@ Future<List<Map<String, dynamic>>> _fetchAllItems(
   required bool Function() cancelled,
   String? fields,
 }) async {
-  const pageSize = 300;
+  final pageSize = usesTvAdmin ? 120 : 300;
+  final slots = usesTvAdmin ? _tvItemPages : _itemPages;
 
   // Checked once a page has its slot, so a read invalidated while its pages
   // wait in line drops them instead of running them ahead of the fresh read.
-  Future<Map<String, dynamic>> page(int startIndex) => _itemPages.run(() {
+  Future<Map<String, dynamic>> page(int startIndex) => slots.run(() {
     if (cancelled()) {
       throw StateError('Library read was invalidated');
     }

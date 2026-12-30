@@ -22,6 +22,9 @@ migrate_working_dir/
 /.vscode/settings.json
 /.vscode/launch.json
 
+# Local settings for private Moonbest builds
+/.moonbest/
+
 # Flutter/Dart/Pub related
 **/doc/api/
 **/ios/Flutter/.last_build_id

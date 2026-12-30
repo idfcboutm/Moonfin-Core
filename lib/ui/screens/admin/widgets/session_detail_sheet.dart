@@ -13,6 +13,10 @@ import '../../../widgets/adaptive/adaptive_dialog.dart';
 import '../../../widgets/adaptive/adaptive_slider.dart';
 import 'active_sessions_card.dart';
 import 'admin_form_styles.dart';
+import '../tv/tv_admin_dialog.dart';
+import '../tv/tv_admin_access.dart';
+import '../tv/tv_admin_input.dart';
+import '../tv/tv_admin_session.dart';
 
 class SessionDetailSheet extends ConsumerStatefulWidget {
   final Map<String, dynamic> session;
@@ -37,7 +41,8 @@ class _SessionDetailSheetState extends ConsumerState<SessionDetailSheet> {
   }
 
   Future<void> _run(Future<void> Function() action) async {
-    if (_busy) return;
+    if (_busy || !mounted) return;
+    if (usesTvAdmin && !_current()) return;
     setState(() => _busy = true);
     try {
       await action();
@@ -54,6 +59,73 @@ class _SessionDetailSheetState extends ConsumerState<SessionDetailSheet> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  // Match the exact session that was opened, even after a device reconnects
+  // or starts the next episode while a confirmation is on screen.
+  bool _sameTarget(Map<String, dynamic> latest) {
+    final original = widget.session;
+    if (latest['Id'] != original['Id'] ||
+        latest['DeviceId'] != original['DeviceId'] ||
+        latest['UserId'] != original['UserId']) {
+      return false;
+    }
+    final before = original['NowPlayingItem'] as Map?;
+    final now = latest['NowPlayingItem'] as Map?;
+    if (before == null || now == null) return before == now;
+    return (before['Id'] ?? before['Name']) == (now['Id'] ?? now['Name']) &&
+        original['PlayState']?['PlaySessionId'] ==
+            latest['PlayState']?['PlaySessionId'];
+  }
+
+  bool _current() {
+    final feed = ref.read(adminSessionsProvider);
+    return !feed.isLoading &&
+        !feed.hasError &&
+        feed.valueOrNull?.any(
+              (s) => _sameTarget(s) && s['SupportsRemoteControl'] == true,
+            ) ==
+            true;
+  }
+
+  Future<void> _goHome() async {
+    final l = AppLocalizations.of(context);
+    final target = [
+      _session['UserName'],
+      _session['DeviceName'],
+    ].whereType<String>().join(' · ');
+    if (await confirmTvAdminAction(
+          context,
+          l.tvAdminRemoteHome,
+          '${l.tvAdminActionDevice}\n$target',
+        ) &&
+        mounted) {
+      await _sendGeneral('GoHome');
+    }
+  }
+
+  Future<void> _stop() async {
+    final l = AppLocalizations.of(context);
+    final item = _session['NowPlayingItem'] as Map?;
+    if (usesTvAdmin) {
+      final ok = await confirmTvAdminAction(
+        context,
+        l.tvAdminStop,
+        [
+          _session['UserName'],
+          _session['DeviceName'],
+          item?['Name'],
+        ].whereType<String>().join(' · '),
+        action: l.stop,
+      );
+      if (!mounted ||
+          !ok ||
+          _session['NowPlayingItem']?['Id'] != item?['Id'] ||
+          _session['NowPlayingItem']?['Name'] != item?['Name']) {
+        return;
+      }
+    }
+    await _sendPlayState('Stop');
   }
 
   Future<void> _sendPlayState(String command, {int? seekTicks}) {
@@ -79,11 +151,11 @@ class _SessionDetailSheetState extends ConsumerState<SessionDetailSheet> {
   void _showSendMessageDialog() {
     final controller = TextEditingController();
     final l10n = AppLocalizations.of(context);
-    showDialog<void>(
+    showAdminDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog.adaptive(
         title: Text(l10n.adminSendMessage),
-        content: TextField(
+        content: adminTextField(
           controller: controller,
           autofocus: true,
           maxLines: 3,
@@ -119,7 +191,7 @@ class _SessionDetailSheetState extends ConsumerState<SessionDetailSheet> {
     final volumeData = _session['PlayState']?['VolumeLevel'] as num?;
     var volume = volumeData?.toDouble() ?? 50.0;
     final l10n = AppLocalizations.of(context);
-    showDialog<void>(
+    showAdminDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setInner) => AlertDialog.adaptive(
@@ -155,12 +227,27 @@ class _SessionDetailSheetState extends ConsumerState<SessionDetailSheet> {
 
   @override
   Widget build(BuildContext context) {
-    // The Sessions feed keeps this entry current while the sheet is open.
-    for (final s in ref.watch(adminSessionsProvider).valueOrNull ?? const []) {
-      if (s['Id'] == widget.session['Id']) _session = s;
-    }
+    final feed = ref.watch(adminSessionsProvider);
+    final fresh = feed.valueOrNull
+        ?.where((s) => s['Id'] == widget.session['Id'])
+        .firstOrNull;
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
+    if (usesTvAdmin &&
+        (fresh == null ||
+            !_sameTarget(fresh) ||
+            feed.hasError ||
+            (widget.session['SupportsRemoteControl'] == true &&
+                fresh['SupportsRemoteControl'] != true))) {
+      return Center(
+        child: TextButton(
+          autofocus: true,
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.tvAdminEnded),
+        ),
+      );
+    }
+    if (fresh != null) _session = fresh;
     final sessionId = _session['Id']?.toString() ?? '';
     if (sessionId.isEmpty) {
       return const SizedBox.shrink();
@@ -170,12 +257,13 @@ class _SessionDetailSheetState extends ConsumerState<SessionDetailSheet> {
     final device = _session['DeviceName'] as String? ?? '';
     final appVersion = _session['ApplicationVersion'] as String? ?? '';
     final nowPlaying = _session['NowPlayingItem'] as Map<String, dynamic>?;
-    final playState = _session['PlayState'] as Map<String, dynamic>?;
+    final playState = _session['PlayState'] as Map?;
     final transcodingInfo =
         _session['TranscodingInfo'] as Map<String, dynamic>?;
 
     // Only sessions that take remote commands get the controls.
-    final canControl = _session['ServerId'] != null &&
+    final canControl =
+        (usesTvAdmin || _session['ServerId'] != null) &&
         _session['SupportsRemoteControl'] == true;
     final isPaused = playState?['IsPaused'] as bool? ?? false;
     final isMuted = playState?['IsMuted'] as bool? ?? false;
@@ -190,6 +278,49 @@ class _SessionDetailSheetState extends ConsumerState<SessionDetailSheet> {
       return h > 0 ? '$h:$m:$s' : '$m:$s';
     }
 
+    final details = <Widget>[
+      if (nowPlaying != null && transcodingInfo != null) ...[
+        adminSectionLabel(
+          context,
+          playMethodLabel(
+            usesTvAdmin ? tvPlayMethod(_session) : displayPlayMethod(_session),
+            l10n,
+          ),
+          icon: Icons.swap_horiz,
+        ),
+        _InfoGrid({
+          l10n.videoCodec: transcodingInfo['VideoCodec'] as String? ?? '–',
+          l10n.audioCodec: transcodingInfo['AudioCodec'] as String? ?? '–',
+          l10n.container: transcodingInfo['Container'] as String? ?? '–',
+          l10n.bitrate: transcodingInfo['Bitrate'] != null
+              ? '${((transcodingInfo['Bitrate'] as int) / 1000000).toStringAsFixed(1)} Mbps'
+              : '–',
+          l10n.hwAccel:
+              transcodingInfo['HardwareAccelerationType'] as String? ?? '–',
+          l10n.completion: transcodingInfo['CompletionPercentage'] != null
+              ? '${(transcodingInfo['CompletionPercentage'] as num).toStringAsFixed(1)}%'
+              : '–',
+          l10n.transcodeReasons:
+              (transcodingInfo['TranscodeReasons'] as List?)
+                  ?.map((r) => transcodeReasonLabel('$r', l10n))
+                  .join(', ') ??
+              '–',
+        }),
+      ],
+    ];
+    if (usesTvAdmin) {
+      return TvAdminSession(
+        session: _session,
+        busy: _busy,
+        onPlayState: _sendPlayState,
+        onGeneral: _sendGeneral,
+        onMessage: _showSendMessageDialog,
+        onVolume: _showVolumeDialog,
+        onHome: _goHome,
+        onStop: _stop,
+        details: details,
+      );
+    }
     return DraggableScrollableSheet(
       expand: false,
       initialChildSize: 0.7,
@@ -214,7 +345,7 @@ class _SessionDetailSheetState extends ConsumerState<SessionDetailSheet> {
             Expanded(
               child: ListView(
                 controller: scrollController,
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                padding: EdgeInsets.fromLTRB(16, 0, 16, 24),
                 children: [
                   Row(
                     children: [
@@ -292,24 +423,32 @@ class _SessionDetailSheetState extends ConsumerState<SessionDetailSheet> {
                                           ? adaptiveSlider(
                                               value:
                                                   (_seekPosition ??
-                                                          positionTicks / runtimeTicks)
+                                                          positionTicks /
+                                                              runtimeTicks)
                                                       .clamp(0.0, 1.0),
-                                              onChanged: (v) =>
-                                                  setState(() => _seekPosition = v),
+                                              onChanged: (v) => setState(
+                                                () => _seekPosition = v,
+                                              ),
                                               onChangeEnd: (v) {
-                                                final target = (v * runtimeTicks).round();
+                                                final target =
+                                                    (v * runtimeTicks).round();
                                                 _seekPosition = null;
-                                                _sendPlayState('Seek', seekTicks: target);
+                                                _sendPlayState(
+                                                  'Seek',
+                                                  seekTicks: target,
+                                                );
                                               },
                                             )
                                           : Padding(
-                                              padding: const EdgeInsets.symmetric(
-                                                horizontal: 8,
-                                              ),
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 8,
+                                                  ),
                                               child: LinearProgressIndicator(
-                                                value: (positionTicks /
-                                                        runtimeTicks)
-                                                    .clamp(0.0, 1.0),
+                                                value:
+                                                    (positionTicks /
+                                                            runtimeTicks)
+                                                        .clamp(0.0, 1.0),
                                               ),
                                             ),
                                     ),
@@ -344,8 +483,7 @@ class _SessionDetailSheetState extends ConsumerState<SessionDetailSheet> {
                   ],
 
                   if (nowPlaying != null && canControl) ...[
-                    adminSectionLabel(context, l10n.playback,
-                        icon: Icons.tune),
+                    adminSectionLabel(context, l10n.playback, icon: Icons.tune),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -386,12 +524,15 @@ class _SessionDetailSheetState extends ConsumerState<SessionDetailSheet> {
                       child: _ControlButton(
                         icon: Icons.stop,
                         label: l10n.stop,
-                        onTap: () => _sendPlayState('Stop'),
+                        onTap: _stop,
                         color: theme.colorScheme.error,
                       ),
                     ),
-                    adminSectionLabel(context, l10n.volume,
-                        icon: Icons.volume_up_outlined),
+                    adminSectionLabel(
+                      context,
+                      l10n.volume,
+                      icon: Icons.volume_up_outlined,
+                    ),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -423,40 +564,13 @@ class _SessionDetailSheetState extends ConsumerState<SessionDetailSheet> {
                     ),
                   ],
 
-                  if (nowPlaying != null && transcodingInfo != null) ...[
+                  ...details,
+                  if (canControl) ...[
                     adminSectionLabel(
                       context,
-                      playMethodLabel(displayPlayMethod(_session), l10n),
-                      icon: Icons.swap_horiz,
+                      l10n.actions,
+                      icon: Icons.bolt_outlined,
                     ),
-                    _InfoGrid({
-                      l10n.videoCodec:
-                          transcodingInfo['VideoCodec'] as String? ?? '–',
-                      l10n.audioCodec:
-                          transcodingInfo['AudioCodec'] as String? ?? '–',
-                      l10n.container:
-                          transcodingInfo['Container'] as String? ?? '–',
-                      l10n.bitrate: transcodingInfo['Bitrate'] != null
-                          ? '${((transcodingInfo['Bitrate'] as int) / 1000000).toStringAsFixed(1)} Mbps'
-                          : '–',
-                      l10n.hwAccel:
-                          transcodingInfo['HardwareAccelerationType']
-                              as String? ?? '–',
-                      l10n.completion:
-                          transcodingInfo['CompletionPercentage'] != null
-                          ? '${(transcodingInfo['CompletionPercentage'] as num).toStringAsFixed(1)}%'
-                          : '–',
-                      l10n.transcodeReasons:
-                          (transcodingInfo['TranscodeReasons'] as List?)
-                                  ?.map((r) => transcodeReasonLabel('$r', l10n))
-                                  .join(', ') ??
-                              '–',
-                    }),
-                  ],
-
-                  if (canControl) ...[
-                    adminSectionLabel(context, l10n.actions,
-                        icon: Icons.bolt_outlined),
                     Row(
                       children: [
                         Expanded(

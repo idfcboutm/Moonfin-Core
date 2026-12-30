@@ -1301,7 +1301,7 @@ class _StackedBar extends StatelessWidget {
                 message:
                     '${segments[i].label}: ${formatAdminCount(segments[i].count)} '
                     '(${_percent(segments[i].count, total)}%)',
-                child: GestureDetector(
+                child: InkWell(
                   onTap: segments[i].onTap,
                   child: Container(
                     width: widths[i],

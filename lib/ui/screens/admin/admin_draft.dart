@@ -7,6 +7,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../widgets/adaptive/adaptive_dialog.dart';
+import 'tv/tv_admin_access.dart';
+import 'tv/tv_admin_dialog.dart';
 
 /// One object a page edits and saves as a whole, e.g. `/System/Configuration`.
 class AdminDraftTarget {
@@ -34,9 +36,13 @@ class AdminDraftTarget {
     ..._original.keys,
   }.where((k) => !_eq.equals(working[k], _original[k]));
 
-  Future<void> _save() async {
+  Future<void> _save(AdminDraft owner) async {
     final changed = _changedKeys.toList();
     final merged = await reload();
+    // A profile switch can remove the editor while the fresh copy loads.
+    if (usesTvAdmin && AdminDraft.active.value != owner) {
+      throw StateError('Admin session closed');
+    }
     for (final key in changed) {
       if (working.containsKey(key)) {
         merged[key] = _copy(working[key]);
@@ -97,7 +103,8 @@ class AdminDraft extends ChangeNotifier {
     notifyListeners();
     try {
       for (final target in targets.values) {
-        if (target.isDirty) await target._save();
+        if (usesTvAdmin && active.value != this) return false;
+        if (target.isDirty) await target._save(this);
       }
       return true;
     } catch (e) {
@@ -148,13 +155,14 @@ Future<bool> confirmAdminLeave(BuildContext context, GoRouterState state) async 
   final draft = AdminDraft.active.value;
   if (draft == null || !draft.isDirty) return true;
   final l10n = AppLocalizations.of(context);
-  final discard = await showDialog<bool>(
+  final discard = await showAdminDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog.adaptive(
       title: Text(l10n.adminLeaveTitle),
       content: Text(l10n.adminLeaveMessage),
       actions: [
         adaptiveDialogAction(
+          autofocus: usesTvAdmin,
           onPressed: () => Navigator.of(ctx).pop(false),
           child: Text(l10n.adminKeepEditing),
         ),

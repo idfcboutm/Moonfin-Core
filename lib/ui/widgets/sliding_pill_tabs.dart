@@ -73,6 +73,9 @@ class SlidingPillTabs extends StatefulWidget {
   final bool overFlatColor;
   final bool settingsStyle;
 
+  /// Horizontal inset per side when a strip has many settings to fit.
+  final double? segmentPadding;
+
   const SlidingPillTabs({
     super.key,
     required this.labels,
@@ -86,6 +89,7 @@ class SlidingPillTabs extends StatefulWidget {
     this.alignment = Alignment.centerLeft,
     this.overFlatColor = false,
     this.settingsStyle = false,
+    this.segmentPadding,
   });
 
   @override
@@ -129,8 +133,9 @@ class _SlidingPillTabsState extends State<SlidingPillTabs> {
       _widths = const [];
       _restIndex = widget.selectedIndex;
     }
-    if (!listEquals(oldWidget.labels, widget.labels)) {
-      // Text (and thus width) may have changed even at the same count.
+    if (!listEquals(oldWidget.labels, widget.labels) ||
+        oldWidget.segmentPadding != widget.segmentPadding) {
+      // Segment widths may change even at the same count.
       _scheduleMeasure();
     }
     if (oldWidget.selectedIndex != widget.selectedIndex) {
@@ -421,7 +426,8 @@ class _SlidingPillTabsState extends State<SlidingPillTabs> {
             },
             child: Padding(
               padding: EdgeInsets.symmetric(
-                horizontal: widget.settingsStyle ? 10 : 15,
+                horizontal:
+                    widget.segmentPadding ?? (widget.settingsStyle ? 10 : 15),
                 vertical: 7,
               ),
               child: Text(

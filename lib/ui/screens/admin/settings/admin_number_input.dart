@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../widgets/admin_form_styles.dart';
+import '../tv/tv_admin_input.dart';
 
 /// A number box for a config value, kept within [min]..[max]. Empty or
 /// unreadable text writes [fallback]. Hands back an int, or a double when
 /// [decimal].
-TextFormField adminNumberInput({
+Widget adminNumberInput({
   required String text,
   required ValueChanged<num> onChanged,
   required num fallback,
@@ -15,7 +16,7 @@ TextFormField adminNumberInput({
   bool enabled = true,
   String? suffixText,
 }) {
-  return TextFormField(
+  return adminTextFormField(
     initialValue: text,
     enabled: enabled,
     decoration: adminInputDecoration(suffixText: suffixText),

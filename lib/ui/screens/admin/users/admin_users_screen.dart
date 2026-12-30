@@ -13,6 +13,9 @@ import 'admin_user_delete_dialog.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../util/error_message.dart';
 import '../../../../util/relative_time_label.dart';
+import '../tv/tv_admin_access.dart';
+import '../tv/tv_admin_dialog.dart';
+import '../tv/tv_admin_input.dart';
 
 class AdminUsersScreen extends ConsumerStatefulWidget {
   const AdminUsersScreen({super.key});
@@ -30,7 +33,7 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
     final currentPolicy = user.policy ?? const UserPolicy();
     final willDisable = !currentPolicy.isDisabled;
 
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAdminDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog.adaptive(
         title: Text(willDisable ? l10n.adminDisableUser : l10n.adminEnableUser),
@@ -41,6 +44,7 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
         ),
         actions: [
           adaptiveDialogAction(
+            autofocus: usesTvAdmin,
             onPressed: () => Navigator.of(ctx).pop(false),
             child: Text(l10n.cancel),
           ),
@@ -153,7 +157,7 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-              child: TextField(
+              child: adminTextField(
                 controller: _searchController,
                 onChanged: (value) => setState(() => _searchQuery = value.trim()),
                 decoration: adminInputDecoration(
@@ -179,7 +183,8 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
                             : l10n.adminNoUsersMatchSearch,
                       ),
                     )
-                  : ListView.builder(
+                  : adminRows(
+                      idAt: (i) => filtered[i].id,
                       padding: EdgeInsets.fromLTRB(16, 8, 16, bottomSafe + 40),
                       itemCount: filtered.length,
                       itemBuilder: (context, index) =>
@@ -329,7 +334,7 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
                         onDeleted: () => ref.invalidate(adminUsersListProvider),
                       ),
                       icon: const Icon(Icons.delete_outline, size: 18),
-                      label: Text(l10n.delete),
+                      label: Text(l10n.delete, style: usesTvAdmin ? TextStyle(color:theme.colorScheme.onSurface) : null),
                     ),
                   ],
                 ),
@@ -365,7 +370,8 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
           Text(
             label,
             style: theme.textTheme.labelSmall?.copyWith(
-              color: base,
+              color: usesTvAdmin ? theme.colorScheme.onSurface : base,
+              fontSize: usesTvAdmin ? 13 : null,
               fontWeight: FontWeight.w600,
             ),
           ),

@@ -8,6 +8,7 @@ import '../../../widgets/adaptive/adaptive_slider.dart';
 import '../admin_draft.dart';
 import '../widgets/admin_form_styles.dart';
 import 'admin_number_input.dart';
+import '../tv/tv_admin_input.dart';
 
 class AdminTrickplayScreen extends StatefulWidget {
   const AdminTrickplayScreen({super.key});
@@ -160,7 +161,7 @@ class _AdminTrickplayScreenState extends State<AdminTrickplayScreen>
                     label: l10n.adminTrickplayWidthResolutions,
                     helper: l10n.adminTrickplayWidthResolutionsHint,
                     anchor: 'trickplay.WidthResolutions',
-                    child: TextFormField(
+                    child: adminTextFormField(
                       initialValue: _widthResolutionsText(),
                       decoration: adminInputDecoration(),
                       onChanged: (v) {

@@ -4,6 +4,8 @@ import 'package:moonfin_design/moonfin_design.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../util/error_message.dart';
 import '../admin_draft.dart';
+import '../tv/tv_admin_access.dart';
+import '../tv/tv_admin_dialog.dart';
 
 /// Discard and Save for the page on screen, shown only while it has unsaved
 /// edits.
@@ -57,7 +59,12 @@ class _BarState extends State<_Bar> {
   Future<void> _save(BuildContext context) async {
     final messenger = ScaffoldMessenger.maybeOf(context);
     final l10n = AppLocalizations.of(context);
-    if (await draft.save()) {
+    if (usesTvAdmin &&
+        !await confirmTvAdminAction(context, l10n.save, l10n.tvAdminConfirmSave)) {
+      return;
+    }
+    if (!context.mounted || draft != AdminDraft.active.value) return;
+    if (await draft.save() && context.mounted) {
       messenger?.showSnackBar(SnackBar(content: Text(l10n.adminSettingsSaved)));
     }
   }

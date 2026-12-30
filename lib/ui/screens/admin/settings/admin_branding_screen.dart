@@ -11,6 +11,7 @@ import '../../../../util/image_mime.dart';
 import '../admin_draft.dart';
 import '../admin_nav.dart';
 import '../widgets/admin_form_styles.dart';
+import '../tv/tv_admin_input.dart';
 
 class AdminBrandingScreen extends StatefulWidget {
   const AdminBrandingScreen({super.key});
@@ -287,7 +288,7 @@ class _AdminBrandingScreenState extends State<AdminBrandingScreen>
                 label: l10n.adminBrandingLoginDisclaimer,
                 helper: l10n.adminBrandingLoginDisclaimerHint,
                 anchor: 'branding.LoginDisclaimer',
-                child: TextFormField(
+                child: adminTextFormField(
                   initialValue: _config!['LoginDisclaimer']?.toString() ?? '',
                   decoration: adminInputDecoration(),
                   minLines: 5,
@@ -302,7 +303,7 @@ class _AdminBrandingScreenState extends State<AdminBrandingScreen>
                 label: l10n.adminBrandingCustomCss,
                 helper: l10n.adminBrandingCustomCssHint,
                 anchor: 'branding.CustomCss',
-                child: TextFormField(
+                child: adminTextFormField(
                   initialValue: _config!['CustomCss']?.toString() ?? '',
                   decoration: adminInputDecoration(),
                   minLines: 5,

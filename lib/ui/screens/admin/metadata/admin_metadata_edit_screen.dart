@@ -18,6 +18,9 @@ import '../admin_draft.dart';
 import '../admin_nav.dart';
 import '../libraries/admin_library_dialogs.dart';
 import '../widgets/admin_form_styles.dart';
+import '../tv/tv_admin_access.dart';
+import '../tv/tv_admin_dialog.dart';
+import '../tv/tv_admin_input.dart';
 
 /// The item fields a save posts. Save lays the edits over a fresh GET of the
 /// item and sends these keys, so a field this form doesn't edit
@@ -467,7 +470,7 @@ class _AdminMetadataEditScreenState extends State<AdminMetadataEditScreen>
     return adminFieldRow(
       label: label,
       helper: helper,
-      child: TextFormField(
+      child: adminTextFormField(
         initialValue: _str(key),
         minLines: maxLines > 1 ? 3 : null,
         maxLines: maxLines,
@@ -481,7 +484,7 @@ class _AdminMetadataEditScreenState extends State<AdminMetadataEditScreen>
   Widget _numberRow(String key, String label, {bool decimal = false}) {
     return adminFieldRow(
       label: label,
-      child: TextFormField(
+      child: adminTextFormField(
         initialValue: _str(key),
         keyboardType: TextInputType.numberWithOptions(decimal: decimal),
         decoration: adminInputDecoration(),
@@ -501,7 +504,7 @@ class _AdminMetadataEditScreenState extends State<AdminMetadataEditScreen>
   Widget _dateRow(String key, String label) {
     return adminFieldRow(
       label: label,
-      child: TextFormField(
+      child: adminTextFormField(
         initialValue: _dateOnly(_item[key]),
         keyboardType: TextInputType.datetime,
         decoration: adminInputDecoration(hint: 'YYYY-MM-DD'),
@@ -519,7 +522,7 @@ class _AdminMetadataEditScreenState extends State<AdminMetadataEditScreen>
     return adminFieldRow(
       label: label,
       helper: l10n.adminMetadataNamesHelp,
-      child: TextFormField(
+      child: adminTextFormField(
         initialValue: _nameList(_item[key]).join(';'),
         decoration: adminInputDecoration(),
         onChanged: (v) {
@@ -612,12 +615,12 @@ class _AdminMetadataEditScreenState extends State<AdminMetadataEditScreen>
   Future<String?> _promptText(String title) async {
     final l10n = AppLocalizations.of(context);
     final controller = TextEditingController();
-    final value = await showDialog<String>(
+    final value = await showAdminDialog<String>(
       context: context,
       builder:
           (ctx) => AlertDialog.adaptive(
             title: Text(title),
-            content: TextField(
+            content: adminTextField(
               controller: controller,
               autofocus: true,
               decoration: adminInputDecoration(),
@@ -653,7 +656,7 @@ class _AdminMetadataEditScreenState extends State<AdminMetadataEditScreen>
       type = 'Actor';
     }
 
-    final person = await showDialog<Map<String, dynamic>>(
+    final person = await showAdminDialog<Map<String, dynamic>>(
       context: context,
       builder:
           (ctx) => StatefulBuilder(
@@ -665,7 +668,7 @@ class _AdminMetadataEditScreenState extends State<AdminMetadataEditScreen>
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    TextField(
+                    adminTextField(
                       controller: nameController,
                       decoration: adminInputDecoration(label: l10n.name),
                     ),
@@ -684,7 +687,7 @@ class _AdminMetadataEditScreenState extends State<AdminMetadataEditScreen>
                     ),
                     if (type == 'Actor' || type == 'GuestStar') ...[
                       const SizedBox(height: 12),
-                      TextField(
+                      adminTextField(
                         controller: roleController,
                         decoration:
                             adminInputDecoration(label: l10n.adminMetadataRole),
@@ -745,7 +748,7 @@ class _AdminMetadataEditScreenState extends State<AdminMetadataEditScreen>
     }
     var selectedValue = currentType;
 
-    final value = await showDialog<String>(
+    final value = await showAdminDialog<String>(
       context: context,
       builder:
           (ctx) => StatefulBuilder(
@@ -987,7 +990,7 @@ class _AdminMetadataEditScreenState extends State<AdminMetadataEditScreen>
               _textRow('AirTime', l10n.adminMetadataFieldAirTime),
               adminFieldRow(
                 label: l10n.adminMetadataFieldRuntime,
-                child: TextFormField(
+                child: adminTextFormField(
                   initialValue: runtimeTicks == null
                       ? ''
                       : '${runtimeTicks ~/ _ticksPerMinute}',
@@ -1045,7 +1048,7 @@ class _AdminMetadataEditScreenState extends State<AdminMetadataEditScreen>
             if (_isPerson)
               adminFieldRow(
                 label: l10n.adminMetadataFieldPlaceOfBirth,
-                child: TextFormField(
+                child: adminTextFormField(
                   initialValue: _stringList(_item['ProductionLocations'])
                           .firstOrNull ??
                       '',
@@ -1092,7 +1095,7 @@ class _AdminMetadataEditScreenState extends State<AdminMetadataEditScreen>
               if (_isVideoMedia && type != 'Episode')
                 adminFieldRow(
                   label: l10n.adminMetadataFieldTagline,
-                  child: TextFormField(
+                  child: adminTextFormField(
                     initialValue:
                         _stringList(_item['Taglines']).firstOrNull ?? '',
                     decoration: adminInputDecoration(),
@@ -1293,7 +1296,7 @@ class _AdminMetadataEditScreenState extends State<AdminMetadataEditScreen>
                         .isEmpty
                     ? null
                     : (info['UrlFormatString'] ?? info['Url']).toString(),
-                child: TextFormField(
+                child: adminTextFormField(
                   initialValue:
                       (providerIds[_externalKey(info)] ?? '').toString(),
                   decoration: adminInputDecoration(),
@@ -1443,7 +1446,7 @@ class _AdminMetadataEditScreenState extends State<AdminMetadataEditScreen>
   Future<void> _searchRemoteImage(ImageType imageType) async {
     final l10n = AppLocalizations.of(context);
     try {
-      final selected = await showDialog<Map<String, dynamic>>(
+      final selected = await showAdminDialog<Map<String, dynamic>>(
         context: context,
         builder:
             (ctx) => _RemoteImagePickerDialog(
@@ -1538,7 +1541,7 @@ class _AdminMetadataEditScreenState extends State<AdminMetadataEditScreen>
 
   Future<void> _deleteImage(ImageType imageType) async {
     final l10n = AppLocalizations.of(context);
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAdminDialog<bool>(
       context: context,
       builder:
           (ctx) => AlertDialog.adaptive(
@@ -1548,6 +1551,7 @@ class _AdminMetadataEditScreenState extends State<AdminMetadataEditScreen>
             ),
             actions: [
               adaptiveDialogAction(
+                autofocus: usesTvAdmin,
                 onPressed: () => Navigator.pop(ctx, false),
                 child: Text(l10n.cancel),
               ),

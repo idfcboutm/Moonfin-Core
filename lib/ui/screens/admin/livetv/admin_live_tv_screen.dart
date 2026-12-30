@@ -15,6 +15,9 @@ import '../widgets/admin_form_styles.dart';
 import '../widgets/admin_settings_search.dart';
 import '../widgets/premiere_note.dart';
 import 'live_tv_dialogs.dart';
+import '../tv/tv_admin_access.dart';
+import '../tv/tv_admin_dialog.dart';
+import '../tv/tv_admin_input.dart';
 
 /// Live TV in two tabs: tuners and guide providers, which save at once, and
 /// recording settings, a draft over the named configuration 'livetv'.
@@ -147,13 +150,14 @@ class _AdminLiveTvScreenState extends State<AdminLiveTvScreen>
 
   Future<bool> _confirmDelete(String title, String message) async {
     final l10n = AppLocalizations.of(context);
-    final ok = await showDialog<bool>(
+    final ok = await showAdminDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog.adaptive(
         title: Text(title),
         content: Text(message),
         actions: [
           adaptiveDialogAction(
+            autofocus: usesTvAdmin,
             onPressed: () => Navigator.pop(ctx, false),
             child: Text(l10n.cancel),
           ),
@@ -187,7 +191,7 @@ class _AdminLiveTvScreenState extends State<AdminLiveTvScreen>
   Future<void> _editTuner([Map<String, dynamic> seed = const {}]) async {
     final types = await _loadTunerTypes();
     if (!mounted) return;
-    final saved = await showDialog<bool>(
+    final saved = await showAdminDialog<bool>(
       context: context,
       builder: (_) => LiveTvTunerDialog(
         api: _api,
@@ -263,7 +267,7 @@ class _AdminLiveTvScreenState extends State<AdminLiveTvScreen>
       }
     }
     if (!mounted) return;
-    final saved = await showDialog<bool>(
+    final saved = await showAdminDialog<bool>(
       context: context,
       builder: (_) => xmltv
           ? LiveTvXmltvDialog(api: _api, seed: seed, tuners: _tuners)
@@ -295,7 +299,7 @@ class _AdminLiveTvScreenState extends State<AdminLiveTvScreen>
     }
   }
 
-  Future<void> _mapChannels(Map<String, dynamic> provider) => showDialog(
+  Future<void> _mapChannels(Map<String, dynamic> provider) => showAdminDialog(
         context: context,
         builder: (_) => LiveTvChannelMapperDialog(
           api: _api,
@@ -602,7 +606,7 @@ class _AdminLiveTvScreenState extends State<AdminLiveTvScreen>
               adminFieldRow(
                 label: l10n.adminRecordingPostProcessorArgs,
                 anchor: 'live-tv.RecordingPostProcessorArguments',
-                child: TextFormField(
+                child: adminTextFormField(
                   initialValue:
                       _config!['RecordingPostProcessorArguments']?.toString() ??
                           '',
@@ -662,7 +666,7 @@ class _AdminLiveTvScreenState extends State<AdminLiveTvScreen>
       label: label,
       helper: helper,
       anchor: 'live-tv.$key',
-      child: TextFormField(
+      child: adminTextFormField(
         // Re-keyed only when a browse result lands, so typing keeps focus.
         key: ValueKey('$key#$_browsed'),
         initialValue: _config![key]?.toString() ?? '',
@@ -695,7 +699,7 @@ class _AdminLiveTvScreenState extends State<AdminLiveTvScreen>
     return adminFieldRow(
       label: label,
       anchor: 'live-tv.$key',
-      child: TextFormField(
+      child: adminTextFormField(
         initialValue:
             seconds % 60 == 0 ? '${seconds ~/ 60}' : '${seconds / 60}',
         keyboardType: const TextInputType.numberWithOptions(decimal: true),

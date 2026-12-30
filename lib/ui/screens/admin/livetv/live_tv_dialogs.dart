@@ -6,6 +6,8 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../util/error_message.dart';
 import '../widgets/admin_form_styles.dart';
 import '../widgets/filesystem_browser.dart';
+import '../tv/tv_admin_dialog.dart';
+import '../tv/tv_admin_input.dart';
 
 /// A tuner's title: its friendly name, else its type.
 String liveTvTunerName(Map<String, dynamic> tuner, AppLocalizations l10n) {
@@ -27,7 +29,7 @@ Future<String?> pickServerPath(
   bool writable = false,
 }) {
   final l10n = AppLocalizations.of(context);
-  return showDialog<String>(
+  return showAdminDialog<String>(
     context: context,
     builder: (ctx) => AlertDialog(
       title: Text(l10n.adminBrowse),
@@ -131,7 +133,7 @@ Widget _fileField(
   String? helper,
   required VoidCallback onChanged,
 }) {
-  return TextField(
+  return adminTextField(
     controller: controller,
     onChanged: (_) => onChanged(),
     decoration: adminInputDecoration(
@@ -379,24 +381,24 @@ class _LiveTvTunerDialogState extends State<LiveTvTunerDialog> {
         ],
         if (isHd) ...[
           _gap,
-          TextField(
+          adminTextField(
             controller: _url,
             decoration: adminInputDecoration(label: l10n.adminTunerIpAddress),
           ),
         ],
         _gap,
-        TextField(
+        adminTextField(
           controller: _name,
           decoration: adminInputDecoration(label: l10n.adminTunerFriendlyName),
         ),
         if (isM3u) ...[
           _gap,
-          TextField(
+          adminTextField(
             controller: _userAgent,
             decoration: adminInputDecoration(label: l10n.adminTunerUserAgent),
           ),
           _gap,
-          TextField(
+          adminTextField(
             controller: _count,
             keyboardType: TextInputType.number,
             decoration: adminInputDecoration(
@@ -407,7 +409,7 @@ class _LiveTvTunerDialogState extends State<LiveTvTunerDialog> {
         ],
         if ((isM3u || isHd) && !emby) ...[
           _gap,
-          TextField(
+          adminTextField(
             controller: _bitrate,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: adminInputDecoration(
@@ -536,7 +538,7 @@ class _LiveTvXmltvDialogState extends State<LiveTvXmltvDialog>
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    Widget category(String key, String label, {String? helper}) => TextField(
+    Widget category(String key, String label, {String? helper}) => adminTextField(
           controller: _categories[key],
           decoration: adminInputDecoration(label: label, helper: helper),
         );
@@ -567,7 +569,7 @@ class _LiveTvXmltvDialogState extends State<LiveTvXmltvDialog>
           helper: l10n.adminXmltvCategoriesHelp,
         ),
         _gap,
-        TextField(
+        adminTextField(
           controller: _moviePrefix,
           decoration: adminInputDecoration(label: l10n.adminXmltvMoviePrefix),
         ),
@@ -578,7 +580,7 @@ class _LiveTvXmltvDialogState extends State<LiveTvXmltvDialog>
         _gap,
         category('SportsCategories', l10n.adminXmltvSportsCategories),
         _gap,
-        TextField(
+        adminTextField(
           controller: _userAgent,
           decoration: adminInputDecoration(label: l10n.adminTunerUserAgent),
         ),
@@ -817,13 +819,13 @@ class _LiveTvSchedulesDirectDialogState
             style: Theme.of(context).textTheme.bodySmall,
           ),
           _gap,
-          TextField(
+          adminTextField(
             controller: _username,
             onChanged: (_) => setState(() {}),
             decoration: adminInputDecoration(label: l10n.adminSdUsername),
           ),
           _gap,
-          TextField(
+          adminTextField(
             controller: _password,
             obscureText: true,
             onChanged: (_) => setState(() {}),
@@ -869,7 +871,7 @@ class _LiveTvSchedulesDirectDialogState
             onFocusChange: (focused) {
               if (!focused) _loadLineups();
             },
-            child: TextField(
+            child: adminTextField(
               controller: _zip,
               onSubmitted: (_) => _loadLineups(),
               decoration: adminInputDecoration(label: l10n.adminSdPostalCode),
@@ -994,7 +996,7 @@ class _LiveTvChannelMapperDialogState
   Future<void> _pick(Map<String, dynamic> channel) async {
     final l10n = AppLocalizations.of(context);
     final current = _text(channel, 'ProviderChannelId').toLowerCase();
-    final picked = await showDialog<String>(
+    final picked = await showAdminDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(_text(channel, 'Name')),

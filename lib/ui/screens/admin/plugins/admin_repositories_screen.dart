@@ -9,6 +9,9 @@ import '../../../util/error_message.dart';
 import '../../../widgets/adaptive/adaptive_dialog.dart';
 import '../providers/admin_user_providers.dart';
 import '../widgets/admin_form_styles.dart';
+import '../tv/tv_admin_access.dart';
+import '../tv/tv_admin_dialog.dart';
+import '../tv/tv_admin_input.dart';
 
 enum RepoSortOption {
   dateAddedOldest,
@@ -34,7 +37,7 @@ class _AdminRepositoriesScreenState
       GetIt.instance<MediaServerClient>().adminPluginsApi;
 
   Future<void> _addRepository() async {
-    final result = await showDialog<RepositoryInfo>(
+    final result = await showAdminDialog<RepositoryInfo>(
       context: context,
       builder: (context) => const _RepositoryDialog(),
     );
@@ -46,7 +49,7 @@ class _AdminRepositoriesScreenState
   }
 
   Future<void> _editRepository(int index, RepositoryInfo repo) async {
-    final result = await showDialog<RepositoryInfo>(
+    final result = await showAdminDialog<RepositoryInfo>(
       context: context,
       builder: (context) => _RepositoryDialog(existing: repo),
     );
@@ -61,7 +64,7 @@ class _AdminRepositoriesScreenState
 
   Future<void> _removeRepository(int index, RepositoryInfo repo) async {
     final l10n = AppLocalizations.of(context);
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAdminDialog<bool>(
       context: context,
       builder:
           (context) => AlertDialog.adaptive(
@@ -71,6 +74,7 @@ class _AdminRepositoriesScreenState
             ),
             actions: [
               adaptiveDialogAction(
+                autofocus: usesTvAdmin,
                 onPressed: () => Navigator.pop(context, false),
                 child: Text(l10n.cancel),
               ),
@@ -401,7 +405,7 @@ class _RepositoryDialogState extends State<_RepositoryDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(
+            adminTextField(
               controller: _nameController,
               decoration: adminInputDecoration(
                 label: AppLocalizations.of(context).name,
@@ -409,7 +413,7 @@ class _RepositoryDialogState extends State<_RepositoryDialog> {
               ),
             ),
             const SizedBox(height: 12),
-            TextField(
+            adminTextField(
               controller: _urlController,
               decoration: adminInputDecoration(
                 label: AppLocalizations.of(context).adminRepositoryUrl,

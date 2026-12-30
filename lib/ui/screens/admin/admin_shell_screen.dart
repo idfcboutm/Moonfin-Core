@@ -6,6 +6,8 @@ import 'package:moonfin_design/moonfin_design.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../navigation/destinations.dart';
 import 'admin_nav.dart';
+import 'tv/tv_admin_access.dart';
+import 'tv/tv_admin_shell.dart';
 import 'providers/admin_websocket_handler.dart';
 import 'widgets/admin_settings_search.dart';
 import 'widgets/admin_unsaved_bar.dart';
@@ -27,7 +29,7 @@ class AdminShellScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isWide = MediaQuery.sizeOf(context).width >= wideBreakpoint;
+    final isWide = !usesTvAdmin && MediaQuery.sizeOf(context).width >= wideBreakpoint;
     final path = GoRouterState.of(context).uri.path;
     final page = adminPageFor(path);
     final group = _groupFor(path, page);
@@ -44,7 +46,7 @@ class AdminShellScreen extends StatelessWidget {
         end: Alignment.bottomCenter,
         colors: [
           Color.alphaBlend(
-            theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
+            theme.colorScheme.surfaceContainerHighest.withValues(alpha: usesTvAdmin ? 0.08 : 0.45),
             theme.scaffoldBackgroundColor,
           ),
           Color.alphaBlend(
@@ -59,6 +61,15 @@ class AdminShellScreen extends StatelessWidget {
     // one fading in.
     final pages = Theme(
       data: theme.copyWith(
+        filledButtonTheme: usesTvAdmin ? FilledButtonThemeData(
+          style: theme.filledButtonTheme.style?.copyWith(
+            foregroundColor: WidgetStatePropertyAll(theme.colorScheme.onSurface),
+            backgroundColor: WidgetStateProperty.resolveWith((states) =>
+              Color.alphaBlend(theme.colorScheme.primary.withValues(
+                alpha: states.contains(WidgetState.focused) ? 0.26 : 0.13,
+              ),theme.scaffoldBackgroundColor)),
+          ),
+        ) : null,
         pageTransitionsTheme: _BackedPageTransitions(
           theme.pageTransitionsTheme,
           backdrop: backdrop,
@@ -77,8 +88,15 @@ class AdminShellScreen extends StatelessWidget {
     // route claims it. Otherwise it closes the app.
     return PopScope(
       canPop: Navigator.of(context).canPop(),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && usesTvAdmin && !context.canPop()) {
+          context.go(path == Destinations.admin ? Destinations.home : Destinations.admin);
+        }
+      },
       child: AdminWebSocketHandler(
-        child: isWide
+        child: usesTvAdmin
+            ? TvAdminShell(page: page, child: pages)
+            : isWide
             ? _WideShell(
                 backdrop: backdrop,
                 group: group,

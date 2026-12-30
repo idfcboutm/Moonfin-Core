@@ -10,6 +10,7 @@ import 'package:server_core/server_core.dart' show MediaServerClient, ServerType
 
 import '../../../auth/repositories/user_repository.dart';
 import 'seerr_request_actions.dart';
+import 'seerr_request_storage.dart';
 import '../../../data/repositories/seerr_repository.dart';
 import '../../../data/services/seerr/seerr_api_models.dart';
 import '../../../data/services/seerr/arr_queue.dart';
@@ -354,7 +355,7 @@ class _SeerrRequestsScreenState extends State<SeerrRequestsScreen>
     final s = vm.state;
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _buildRequestFilters(vm),
         Expanded(child: _buildRequestsList(vm, s, l10n)),
@@ -377,38 +378,57 @@ class _SeerrRequestsScreenState extends State<SeerrRequestsScreen>
     };
 
     final pendingCount = s.canManageRequests ? counts?.pending : null;
+    final storage = _tab == 0 ? vm.storage : null;
+
+    // Its own group, so the chips are one target reached by pressing up
+    // from the grid.
+    final filters = FocusTraversalGroup(
+      policy: ReadingOrderTraversalPolicy(),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (final f in SeerrRequestFilter.values) ...[
+              _HubChip(
+                label: filterLabel(f),
+                count: f == SeerrRequestFilter.pending ? pendingCount : null,
+                selected: s.filter == f,
+                onTap: () => vm.setFilter(f),
+              ),
+              const SizedBox(width: 8),
+            ],
+            const SizedBox(width: 8),
+            _HubChip(
+              label: s.sort == 'added'
+                  ? '${l10n.sortBy}: ${l10n.sortNewest}'
+                  : '${l10n.sortBy}: ${l10n.sortLastModified}',
+              selected: false,
+              onTap: () =>
+                  vm.setSort(s.sort == 'added' ? 'modified' : 'added'),
+            ),
+          ],
+        ),
+      ),
+    );
 
     return Padding(
       padding: EdgeInsets.fromLTRB(_leftInset, 4, 16, 8),
-      // Its own group, so the chips are one target reached by pressing up
-      // from the grid.
-      child: FocusTraversalGroup(
-        policy: ReadingOrderTraversalPolicy(),
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
+      child: FutureBuilder(
+        future: storage,
+        builder: (context, snapshot) {
+          final targets = snapshot.data ?? const [];
+          return Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 20,
+            runSpacing: 8,
             children: [
-              for (final f in SeerrRequestFilter.values) ...[
-                _HubChip(
-                  label: filterLabel(f),
-                  count: f == SeerrRequestFilter.pending ? pendingCount : null,
-                  selected: s.filter == f,
-                  onTap: () => vm.setFilter(f),
-                ),
-                const SizedBox(width: 8),
-              ],
-              const SizedBox(width: 8),
-              _HubChip(
-                label: s.sort == 'added'
-                    ? '${l10n.sortBy}: ${l10n.sortNewest}'
-                    : '${l10n.sortBy}: ${l10n.sortLastModified}',
-                selected: false,
-                onTap: () =>
-                    vm.setSort(s.sort == 'added' ? 'modified' : 'added'),
-              ),
+              filters,
+              if (targets.isNotEmpty)
+                SeerrRequestStorage(targets: targets, scale: _uiScale()),
             ],
-          ),
-        ),
+          );
+        },
       ),
     );
   }

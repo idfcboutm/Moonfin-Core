@@ -4,6 +4,7 @@ import 'package:server_core/server_core.dart';
 
 import '../../../../l10n/app_localizations.dart';
 import '../../../util/error_message.dart';
+import '../tv/tv_admin_input.dart';
 
 class FilesystemBrowser extends StatefulWidget {
   final String? initialPath;
@@ -168,7 +169,7 @@ class _FilesystemBrowserState extends State<FilesystemBrowser> {
         Row(
           children: [
             Expanded(
-              child: TextField(
+              child: adminTextField(
                 controller: _pathController,
                 decoration: InputDecoration(
                   labelText: l10n.path,

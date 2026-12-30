@@ -5,6 +5,8 @@ import 'package:server_core/server_core.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../util/error_message.dart';
 import '../../../widgets/adaptive/adaptive_dialog.dart';
+import '../tv/tv_admin_access.dart';
+import '../tv/tv_admin_dialog.dart';
 
 Future<void> showAdminUserDeleteDialog(
   BuildContext context, {
@@ -12,13 +14,14 @@ Future<void> showAdminUserDeleteDialog(
   required VoidCallback onDeleted,
 }) async {
   final l10n = AppLocalizations.of(context);
-  final confirmed = await showDialog<bool>(
+  final confirmed = await showAdminDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog.adaptive(
       title: Text(l10n.adminDeleteUser),
       content: Text(l10n.adminDeleteUserConfirm(user.name ?? '')),
       actions: [
         adaptiveDialogAction(
+          autofocus: usesTvAdmin,
           onPressed: () => Navigator.of(ctx).pop(false),
           child: Text(l10n.cancel),
         ),

@@ -14,6 +14,7 @@ import '../widgets/admin_form_styles.dart';
 import '../widgets/filesystem_browser.dart';
 import 'library_options_defaults.dart';
 import 'library_options_form.dart';
+import '../tv/tv_admin_input.dart';
 
 class AdminLibraryAddScreen extends ConsumerStatefulWidget {
   const AdminLibraryAddScreen({super.key});
@@ -206,7 +207,7 @@ class _AdminLibraryAddScreenState
         final isCurrent = i == _step;
         final isDone = i < _step;
         return Expanded(
-          child: GestureDetector(
+          child: InkWell(
             onTap: isDone ? () => setState(() => _step = i) : null,
             child: Column(
               children: [
@@ -324,7 +325,7 @@ class _AdminLibraryAddScreenState
           children: [
             adminFieldRow(
               label: l10n.adminLibraryName,
-              child: TextFormField(
+              child: adminTextFormField(
                 controller: _nameController,
                 decoration: adminInputDecoration(),
                 textInputAction: TextInputAction.next,

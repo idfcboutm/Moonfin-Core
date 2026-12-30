@@ -27,6 +27,13 @@ String? displayPlayMethod(Map<String, dynamic> session) {
   };
 }
 
+String? tvPlayMethod(Map<String, dynamic> session) {
+  if ((session['PlayState'] as Map?)?['PlayMethod'] == 'DirectStream') {
+    return 'DirectStream';
+  }
+  return displayPlayMethod(session);
+}
+
 String playMethodLabel(String? method, AppLocalizations l10n) =>
     switch (method) {
       'Remux' => l10n.adminPlayMethodRemux,

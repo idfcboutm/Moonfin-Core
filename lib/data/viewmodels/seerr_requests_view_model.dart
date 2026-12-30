@@ -12,6 +12,7 @@ import '../services/seerr/seerr_api_models.dart';
 import '../services/seerr/seerr_download_progress.dart';
 import '../services/seerr/seerr_error.dart';
 import '../services/seerr/seerr_models.dart';
+import 'seerr_request_storage.dart';
 
 enum SeerrRequestFilter { all, pending, approved, processing, available, failed }
 
@@ -140,6 +141,15 @@ class SeerrRequestsViewModel extends ChangeNotifier {
 
   SeerrRequestsState _state = const SeerrRequestsState();
   SeerrRequestsState get state => _state;
+
+  // Only the visible Requests tab needs storage. Keep the same future across
+  // filter changes, queue polls and pagination, even while it is in flight.
+  Future<List<SeerrRequestSpace>>? _storage;
+  Future<List<SeerrRequestSpace>>? get storage {
+    final user = _state.currentUser;
+    if (user == null) return null;
+    return _storage ??= loadSeerrRequestStorage(_repo, user, _prefs);
+  }
 
   Timer? _downloadPollTimer;
 
@@ -354,6 +364,7 @@ class SeerrRequestsViewModel extends ChangeNotifier {
   }
 
   Future<void> load({bool isRefresh = false}) async {
+    if (isRefresh) _storage = null;
     _state = _state.copyWith(
       isLoading: !isRefresh,
       isRefreshing: isRefresh,

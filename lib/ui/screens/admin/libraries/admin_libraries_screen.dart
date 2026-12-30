@@ -116,7 +116,12 @@ class AdminLibrariesScreen extends ConsumerWidget {
                     Center(child: Text(l10n.adminNoLibraries)),
                   ],
                 )
-              : ListView.builder(
+              : adminRows(
+                  idAt: (i) {
+                    if (i == 0) return null;
+                    final lib = libraries[i - 1];
+                    return lib.itemId.isEmpty ? lib.name : lib.itemId;
+                  },
                   padding: EdgeInsets.fromLTRB(16, 20, 16, listBottomPadding),
                   itemCount: libraries.length + 1,
                   itemBuilder: (context, index) {

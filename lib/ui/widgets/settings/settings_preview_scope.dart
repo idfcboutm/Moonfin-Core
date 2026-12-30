@@ -49,9 +49,12 @@ class SettingsPreviewEntry {
 /// focus here, pickers report the option being looked at, and the preview reads
 /// both to decide what to draw.
 class SettingsPreviewController extends ChangeNotifier {
-  SettingsPreviewController() {
+  SettingsPreviewController({this.libraryPreview}) {
     _prefs?.addListener(notifyListeners);
   }
+
+  /// The library the user opened Display from, including its filtered items.
+  final WidgetBuilder? libraryPreview;
 
   // A saved value has to redraw the preview too, not only one a picker tries,
   // or a switch or slider wouldn't show its change until focus moved.
@@ -314,6 +317,8 @@ class SettingsPreviewController extends ChangeNotifier {
   /// image type show on Home, so all of those settings show there.
   static SettingsPreviewScene? sceneForKey(String? key) => key == null
       ? null
+      : key.startsWith('libraryDisplay:')
+      ? SettingsPreviewScene.library
       : key.startsWith('pref_screensaver_') || key.startsWith('homeRows:')
       ? SettingsPreviewScene.home
       : _sceneByKey[key];

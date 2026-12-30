@@ -13,8 +13,9 @@ import '../providers/admin_user_providers.dart';
 import '../widgets/admin_form_styles.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../util/error_message.dart';
-import '../../../../util/platform_detection.dart';
 import 'admin_plugin_install_confirm.dart';
+import '../tv/tv_admin_access.dart';
+import '../tv/tv_admin_dialog.dart';
 
 final _packageInfoProvider = FutureProvider.family<PackageInfo?, String>((
   ref,
@@ -162,7 +163,7 @@ class _AdminPluginDetailScreenState
   }
 
   Future<void> _uninstallPlugin(PluginInfo plugin) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAdminDialog<bool>(
       context: context,
       builder: (context) => AlertDialog.adaptive(
         title: Text(AppLocalizations.of(context).adminUninstallPlugin),
@@ -171,6 +172,7 @@ class _AdminPluginDetailScreenState
         ),
         actions: [
           adaptiveDialogAction(
+            autofocus: usesTvAdmin,
             onPressed: () => Navigator.pop(context, false),
             child: Text(AppLocalizations.of(context).cancel),
           ),
@@ -604,7 +606,6 @@ class _ActionsSection extends StatelessWidget {
                 (isRestartPending || toggling) ? null : (_) => onToggle(),
           ),
         if (canUninstall &&
-            !PlatformDetection.isTV &&
             onInstallUpdate != null)
           ListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 16),
@@ -620,7 +621,7 @@ class _ActionsSection extends StatelessWidget {
             ),
             onTap: onInstallUpdate,
           ),
-        if (onOpenHtmlSettings != null)
+        if (!usesTvAdmin && onOpenHtmlSettings != null)
           ListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 16),
             leading: Icon(Icons.web, color: theme.colorScheme.primary),

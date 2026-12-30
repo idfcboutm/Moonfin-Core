@@ -6,6 +6,7 @@ import 'package:get_it/get_it.dart';
 import 'package:server_core/server_core.dart';
 
 import '../../../../di/providers.dart';
+import '../tv/tv_admin_access.dart';
 
 final adminUsersListProvider = FutureProvider<List<ServerUser>>((ref) async {
   final client = GetIt.instance<MediaServerClient>();
@@ -90,25 +91,50 @@ final adminTaskByIdProvider =
   return TaskInfo.fromJson(await client.adminTasksApi.getTask(taskId));
 });
 
-/// The first load asks for every session active in the last 960 s, and the
-/// Sessions feed then updates or adds entries by device without ever dropping
-/// one.
+/// The TV uses the same 95-second activity window for the initial list and
+/// subsequent pushes. Other layouts keep their longer session history.
 final adminSessionsProvider =
     StreamProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
+  final tv = usesTvAdmin;
+  final endedBeforeLoad = <String>{};
+  var pending = true;
   return _liveFeed<Map<String, dynamic>>(
     ref,
     feed: 'Sessions',
-    load: () => GetIt.instance<MediaServerClient>().sessionApi.getSessions(
-      activeWithinSeconds: 960,
-    ),
-    onPush: (event, current) => event is SessionsMessage
-        ? mergeLiveSessions(current, event.sessions, DateTime.now())
-        : null,
+    load: () async {
+      final rows = await GetIt.instance<MediaServerClient>().sessionApi.getSessions(
+        activeWithinSeconds: tv ? 95 : 960,
+      );
+      pending = false;
+      if (!tv) return rows;
+      return mergeLiveSessions(
+        const [],
+        rows.where((s) => !endedBeforeLoad.contains(s['Id'])).toList(),
+        null,
+      );
+    },
+    onPush: (event, current) {
+      if (tv && event is SessionEndedMessage) {
+        if (pending) endedBeforeLoad.add(event.sessionId);
+        return current.where((s) => s['Id'] != event.sessionId).toList();
+      }
+      if (event is! SessionsMessage) return null;
+      final now = DateTime.now();
+      if (tv) {
+        // Don't keep stale remote-control targets on the shared display.
+        current = current.where((session) {
+          final seen = parseServerDate(session['LastActivityDate']);
+          return seen != null && now.difference(seen).inSeconds <= 95;
+        }).toList();
+      }
+      return mergeLiveSessions(current, event.sessions, now);
+    },
     merge: (loaded, pushed) => mergeLiveSessions(loaded, pushed, null),
   );
 });
 
-/// Folds a Sessions push into [current], matched by `DeviceId`. Only sessions
+/// Match a session by ID, including device changes, and replace a device's
+/// former session on reconnect. A missing device ID is never a match. Only sessions
 /// active in the last 95 s that play something or belong to a user count. A
 /// null [now] skips that filter, for entries that were already filtered.
 List<Map<String, dynamic>> mergeLiveSessions(
@@ -127,11 +153,20 @@ List<Map<String, dynamic>> mergeLiveSessions(
         continue;
       }
     }
-    final index = merged.indexWhere((s) => s['DeviceId'] == session['DeviceId']);
+    final id = session['Id'];
+    final device = session['DeviceId'];
+    bool matches(Map<String, dynamic> row) =>
+        (id is String && id.isNotEmpty && row['Id'] == id) ||
+        (device is String && device.isNotEmpty && row['DeviceId'] == device);
+    final index = merged.indexWhere(matches);
     if (index == -1) {
       merged.add(session);
     } else {
       merged[index] = session;
+      // The new ID and device may each replace a separate old row.
+      for (var i = merged.length - 1; i > index; i--) {
+        if (matches(merged[i])) merged.removeAt(i);
+      }
     }
   }
   return merged;

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,11 +9,15 @@ import 'package:moonfin_design/moonfin_design.dart';
 import 'package:server_core/server_core.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../../../di/providers.dart';
 import '../../util/error_message.dart';
 import '../../navigation/destinations.dart';
 import 'admin_nav.dart';
+import 'tv/tv_admin_access.dart';
+import 'tv/tv_admin_dashboard.dart';
 import 'providers/admin_media_analytics_provider.dart';
 import 'providers/admin_status_providers.dart';
+import 'providers/tv_media_storage_provider.dart';
 import 'providers/admin_user_providers.dart';
 import 'widgets/admin_form_styles.dart';
 import 'widgets/admin_media_summary_section.dart';
@@ -37,16 +43,46 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
   StorageInfo? _storageInfo;
   String? _error;
   bool _loading = true;
+  StreamSubscription<ServerWebSocketMessage>? _events;
+  Timer? _activityRefresh;
+  VoidCallback? _stopActivity;
+  bool _restartPending = false;
 
   @override
   void initState() {
     super.initState();
     _client = GetIt.instance<MediaServerClient>();
+    if (usesTvAdmin) {
+      final socket = ref.read(socketHandlerProvider);
+      var primed = false;
+      socket.subscribe('ActivityLogEntry');
+      _stopActivity = () => socket.unsubscribe('ActivityLogEntry');
+      _events = socket.events.listen((message) {
+        if (!mounted || message is! ServerEventMessage) return;
+        if (message.type == 'RestartRequired' && !_restartPending) {
+          setState(() => _restartPending = true);
+        }
+        if (message.type != 'ActivityLogEntry') return;
+        if (primed) {
+          _activityRefresh ??= Timer(const Duration(seconds: 2), () {
+            _activityRefresh = null;
+            if (mounted) {
+              ref.invalidate(adminDashboardActivityProvider);
+              ref.invalidate(adminDashboardAlertsProvider);
+            }
+          });
+        }
+        primed = true;
+      });
+    }
     _loadData();
   }
 
   @override
   void dispose() {
+    _events?.cancel();
+    _stopActivity?.call();
+    _activityRefresh?.cancel();
     _scrollController.dispose();
     super.dispose();
   }
@@ -113,6 +149,15 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
   }
 
   Future<void> _refresh() async {
+    if (_loading) return;
+    if (usesTvAdmin) {
+      ref
+        ..invalidate(adminTasksProvider)
+        ..invalidate(tvMediaStorageProvider)
+        ..invalidate(adminSessionsProvider)
+        ..invalidate(adminAvailablePackagesProvider)
+        ..invalidate(adminInstalledPluginsProvider);
+    }
     ref
       ..invalidate(adminDashboardActivityProvider)
       ..invalidate(adminDashboardAlertsProvider)
@@ -166,16 +211,17 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final mediaSummary = ref.watch(adminMediaSummaryProvider);
-    final notificationSummary = ref.watch(adminNotificationSummaryProvider);
-    // One sessions list for the count and the card, kept live by its feed.
-    final sessionCount = ref.watch(
-      adminSessionsProvider.select((s) => s.valueOrNull?.length ?? 0),
-    );
-    final activity = ref.watch(adminDashboardActivityProvider).valueOrNull;
-    final alerts = ref.watch(adminDashboardAlertsProvider).valueOrNull;
-    final isEmby = AdminServerScope.isEmby(context);
-
+    if (usesTvAdmin && _systemInfo != null) {
+      return TvAdminDashboard(
+        client: _client,
+        system: _restartPending ? {..._systemInfo!, 'HasPendingRestart': true} : _systemInfo!,
+        storage: _storageInfo,
+        controller: _scrollController,
+        refresh: _refresh,
+        refreshing: _loading,
+        refreshError: _error,
+      );
+    }
     if (_loading) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -196,6 +242,16 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
         ),
       );
     }
+
+    final mediaSummary = ref.watch(adminMediaSummaryProvider);
+    final notificationSummary = ref.watch(adminNotificationSummaryProvider);
+    // One sessions list for the count and the card, kept live by its feed.
+    final sessionCount = ref.watch(
+      adminSessionsProvider.select((s) => s.valueOrNull?.length ?? 0),
+    );
+    final activity = ref.watch(adminDashboardActivityProvider).valueOrNull;
+    final alerts = ref.watch(adminDashboardAlertsProvider).valueOrNull;
+    final isEmby = AdminServerScope.isEmby(context);
 
     return Listener(
       onPointerSignal: _onPointerSignal,

@@ -5,6 +5,7 @@ import 'package:moonfin_design/moonfin_design.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../admin_nav.dart';
 import '../admin_search_index.dart';
+import '../tv/tv_admin_input.dart';
 
 /// Wraps one setting row so a search result can scroll to it and flash it.
 class AdminSettingAnchor extends StatefulWidget {
@@ -68,10 +69,11 @@ class _AdminSettingAnchorState extends State<AdminSettingAnchor> {
 /// Searches every admin page and setting. Results open the page and scroll
 /// to the row.
 class AdminSettingsSearch extends StatefulWidget {
-  const AdminSettingsSearch({super.key, this.expandResults = false});
+  const AdminSettingsSearch({super.key, this.expandResults = false, this.onSelected});
 
   /// Lists results under the field (phone) rather than in a popup (wide).
   final bool expandResults;
+  final ValueChanged<AdminPage>? onSelected;
 
   @override
   State<AdminSettingsSearch> createState() => _AdminSettingsSearchState();
@@ -113,6 +115,10 @@ class _AdminSettingsSearchState extends State<AdminSettingsSearch> {
     _controller.clear();
     _focus.unfocus();
     AdminSettingAnchor.pending.value = entry.anchor;
+    if (widget.onSelected != null) {
+      widget.onSelected!(page);
+      return;
+    }
     final here = GoRouterState.of(context).uri.path;
     if (here != page.route) context.push(page.route);
   }
@@ -127,9 +133,10 @@ class _AdminSettingsSearchState extends State<AdminSettingsSearch> {
         ? const <AdminSearchEntry>[]
         : matchAdminSearch(entries, query, l10n);
 
-    final field = TextField(
+    final field = adminTextField(
       controller: _controller,
       focusNode: _focus,
+      autofocus: widget.onSelected != null,
       textInputAction: TextInputAction.search,
       onSubmitted: (_) {
         if (results.isNotEmpty) _open(results.first);
@@ -161,7 +168,10 @@ class _AdminSettingsSearchState extends State<AdminSettingsSearch> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           field,
-          if (query.length >= 2) ...[const SizedBox(height: 8), list],
+          if (query.length >= 2) ...[
+            const SizedBox(height: 8),
+            if (widget.onSelected != null) Expanded(child: list) else list,
+          ],
         ],
       );
     }

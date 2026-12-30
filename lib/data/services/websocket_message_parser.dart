@@ -44,6 +44,8 @@ class WebSocketMessageParser {
       'RestartRequired' ||
       'UserDeleted' ||
       'UserUpdated' ||
+      'UserPolicyUpdated' ||
+      'UserConfigurationUpdated' ||
       'ActivityLogEntry' => ServerEventMessage(
         type: type,
         data: data is Map<String, dynamic> ? data : const {},

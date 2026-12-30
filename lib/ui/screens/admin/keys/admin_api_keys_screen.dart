@@ -7,6 +7,9 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../util/error_message.dart';
 import '../../../widgets/adaptive/adaptive_dialog.dart';
 import '../widgets/admin_form_styles.dart';
+import '../tv/tv_admin_access.dart';
+import '../tv/tv_admin_dialog.dart';
+import '../tv/tv_admin_input.dart';
 
 class AdminApiKeysScreen extends StatefulWidget {
   const AdminApiKeysScreen({super.key});
@@ -89,11 +92,11 @@ class _AdminApiKeysScreenState extends State<AdminApiKeysScreen> {
     final l10n = AppLocalizations.of(context);
     // No controller: the dialog still builds while it animates out.
     var text = '';
-    final appName = await showDialog<String>(
+    final appName = await showAdminDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog.adaptive(
         title: Text(l10n.adminCreateApiKey),
-        content: TextFormField(
+        content: adminTextFormField(
           initialValue: text,
           autofocus: true,
           decoration: adminInputDecoration(label: l10n.adminAppName),
@@ -134,7 +137,7 @@ class _AdminApiKeysScreenState extends State<AdminApiKeysScreen> {
 
       if (!mounted) return;
       final generated = newKeys.length == 1 ? newKeys.first : null;
-      await showDialog<void>(
+      await showAdminDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog.adaptive(
           title: Text(l10n.adminApiKeyCreated),
@@ -180,13 +183,14 @@ class _AdminApiKeysScreenState extends State<AdminApiKeysScreen> {
       return;
     }
 
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAdminDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog.adaptive(
         title: Text(l10n.adminRevokeApiKey),
         content: Text(l10n.adminRevokeKeyConfirm(_appName(item, l10n))),
         actions: [
           adaptiveDialogAction(
+            autofocus: usesTvAdmin,
             onPressed: () => Navigator.pop(ctx, false),
             child: Text(l10n.cancel),
           ),

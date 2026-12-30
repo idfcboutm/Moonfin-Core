@@ -9,6 +9,7 @@ import '../providers/admin_user_providers.dart';
 import '../widgets/admin_form_styles.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../util/error_message.dart';
+import '../tv/tv_admin_input.dart';
 
 class AdminUserAddScreen extends ConsumerStatefulWidget {
   const AdminUserAddScreen({super.key});
@@ -141,7 +142,7 @@ class _AdminUserAddScreenState extends ConsumerState<AdminUserAddScreen> {
                 children: [
                   adminFieldRow(
                     label: l10n.username,
-                    child: TextFormField(
+                    child: adminTextFormField(
                       controller: _nameController,
                       decoration: adminInputDecoration(),
                       validator: (v) => (v == null || v.trim().isEmpty)
@@ -152,7 +153,7 @@ class _AdminUserAddScreenState extends ConsumerState<AdminUserAddScreen> {
                   ),
                   adminFieldRow(
                     label: l10n.adminPasswordOptional,
-                    child: TextFormField(
+                    child: adminTextFormField(
                       controller: _passwordController,
                       decoration: adminInputDecoration(),
                       obscureText: true,

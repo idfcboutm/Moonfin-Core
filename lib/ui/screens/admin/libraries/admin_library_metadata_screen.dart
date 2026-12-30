@@ -8,6 +8,7 @@ import '../../../util/error_message.dart';
 import '../admin_draft.dart';
 import '../admin_nav.dart';
 import '../widgets/admin_form_styles.dart';
+import '../tv/tv_admin_input.dart';
 
 /// Server-wide preferred metadata language/country and chapter image settings.
 /// The Display page is Jellyfin only, so on Emby the date added and
@@ -221,7 +222,7 @@ class _AdminLibraryMetadataScreenState
                       label: l10n.adminLibDummyChapterDuration,
                       helper: l10n.adminLibDummyChapterDurationHint,
                       anchor: 'metadata.DummyChapterDuration',
-                      child: TextFormField(
+                      child: adminTextFormField(
                         initialValue:
                             (_config!['DummyChapterDuration'] as num?)
                                     ?.toString() ??

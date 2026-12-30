@@ -9,6 +9,7 @@ import '../admin_draft.dart';
 import '../widgets/admin_form_styles.dart';
 import '../widgets/filesystem_browser.dart';
 import 'admin_number_input.dart';
+import '../tv/tv_admin_input.dart';
 
 const _publishedKey = 'PublishedServerUriBySubnet';
 
@@ -271,7 +272,7 @@ class _AdminNetworkingScreenState extends State<AdminNetworkingScreen>
         adminFieldRow(
           label: label,
           helper: helper,
-          child: TextFormField(
+          child: adminTextFormField(
             // The switch swaps these fields in place, and a key per field
             // keeps one field's text from showing up in the next.
             key: ValueKey(label),
@@ -333,7 +334,7 @@ class _AdminNetworkingScreenState extends State<AdminNetworkingScreen>
       label: label,
       helper: helper,
       anchor: 'networking.$key',
-      child: TextFormField(
+      child: adminTextFormField(
         initialValue: _config![key]?.toString() ?? '',
         obscureText: obscure,
         decoration: adminInputDecoration(hint: hint),
@@ -386,7 +387,7 @@ class _AdminNetworkingScreenState extends State<AdminNetworkingScreen>
           Row(
             children: [
               Expanded(
-                child: TextFormField(
+                child: adminTextFormField(
                   key: ValueKey(_certPicks),
                   initialValue: _config![key]?.toString() ?? '',
                   decoration: adminInputDecoration(),
@@ -502,7 +503,7 @@ class _AdminNetworkingScreenState extends State<AdminNetworkingScreen>
         Row(
           children: [
             Expanded(
-              child: TextField(
+              child: adminTextField(
                 controller: controller,
                 decoration: adminInputDecoration(
                   hint: hint ?? AppLocalizations.of(context).adminNetworkingAddEntry,

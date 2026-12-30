@@ -10,6 +10,9 @@ import '../../../util/error_message.dart';
 import '../../../widgets/adaptive/adaptive_dialog.dart';
 import '../widgets/admin_form_styles.dart';
 import 'admin_tasks_screen.dart';
+import '../tv/tv_admin_access.dart';
+import '../tv/tv_admin_dialog.dart';
+import '../tv/tv_admin_input.dart';
 
 const _ticksPerMinute = 600000000;
 const _ticksPerHour = 60 * _ticksPerMinute;
@@ -205,13 +208,14 @@ class _AdminTaskDetailScreenState
 
   Future<void> _removeTrigger(TaskInfo task, int index) async {
     final l10n = AppLocalizations.of(context);
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAdminDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog.adaptive(
         title: Text(l10n.adminDeleteTaskTrigger),
         content: Text(l10n.adminDeleteTaskTriggerConfirm),
         actions: [
           adaptiveDialogAction(
+            autofocus: usesTvAdmin,
             onPressed: () => Navigator.of(ctx).pop(false),
             child: Text(l10n.cancel),
           ),
@@ -247,7 +251,7 @@ class _AdminTaskDetailScreenState
   }
 
   Future<void> _showAddTriggerDialog(TaskInfo task) async {
-    final trigger = await showDialog<TaskTriggerInfo>(
+    final trigger = await showAdminDialog<TaskTriggerInfo>(
       context: context,
       builder: (context) => const _AddTriggerDialog(),
     );
@@ -579,7 +583,7 @@ class _AddTriggerDialogState extends State<_AddTriggerDialog> {
             const SizedBox(height: 16),
             ..._buildTypeFields(),
             const SizedBox(height: 16),
-            TextField(
+            adminTextField(
               controller: _timeLimit,
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),

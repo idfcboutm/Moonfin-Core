@@ -4601,6 +4601,28 @@
     "@signInAndSecurity": {
         "description": "Account section description"
     },
+    "tvAdministration": "Administration",
+    "tvAdminConfirmSave": "Save these changes on the server? They may affect other users and ongoing playback.",
+    "tvAdminStop": "Stop playback?",
+    "tvAdminMenu": "Sections",
+    "tvAdminOnline": "Connected",
+    "tvAdminUptime": "Uptime",
+    "tvAdminUnknown": "Not reported",
+    "tvAdminStorage": "Server data",
+    "tvAdminMediaStorage": "Jellyfin media",
+    "tvAdminMediaStorageUnavailable": "No storage information is available for this media folder.",
+    "tvAdminUsed": "used",
+    "tvAdminFree": "free",
+    "tvAdminUsers": "Active users",
+    "tvAdminPlaying": "Playing",
+    "tvAdminTasks": "Running tasks",
+    "tvAdminFailed": "Failed",
+    "tvAdminUpdate": "Server update available",
+    "tvAdminAvailability": "Update status unavailable",
+    "tvAdminEnded": "This session has ended.",
+    "tvAdminNavHint": "Menu opens sections",
+    "tvAdminRemoteHome": "Open Home on the remote device",
+    "tvAdminActionDevice": "This command controls the following session",
     "administration": "Administration",
     "@administration": {
         "description": "Administration section title"
@@ -8948,6 +8970,20 @@
     "seerrRequestsTitle": "Requests",
     "@seerrRequestsTitle": {
         "description": "Requests tab and screen title"
+    },
+    "seerrStorageFree": "{size} free",
+    "@seerrStorageFree": {
+        "description": "Free disk space for a movie or series request destination",
+        "placeholders": {
+            "size": {
+                "type": "String",
+                "example": "1.25 TB"
+            }
+        }
+    },
+    "seerrStorageUnavailable": "Free space unavailable",
+    "@seerrStorageUnavailable": {
+        "description": "Seerr could not report free disk space for request destinations"
     },
     "seerrIssuesTitle": "Issues",
     "@seerrIssuesTitle": {

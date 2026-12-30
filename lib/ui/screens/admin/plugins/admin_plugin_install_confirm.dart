@@ -3,6 +3,8 @@ import 'package:server_core/server_core.dart';
 
 import '../../../../l10n/app_localizations.dart';
 import '../../../widgets/adaptive/adaptive_dialog.dart';
+import '../tv/tv_admin_access.dart';
+import '../tv/tv_admin_dialog.dart';
 
 /// Plugins from the official repository install without asking.
 const _trustedRepoUrl = 'https://repo.jellyfin.org/';
@@ -15,13 +17,14 @@ Future<bool> confirmPluginInstall(
 ) async {
   if (version.repositoryUrl.startsWith(_trustedRepoUrl)) return true;
   final l10n = AppLocalizations.of(context);
-  final confirmed = await showDialog<bool>(
+  final confirmed = await showAdminDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog.adaptive(
       title: Text(l10n.adminPluginInstallConfirmTitle),
       content: Text(l10n.adminPluginInstallDisclaimer),
       actions: [
         adaptiveDialogAction(
+          autofocus: usesTvAdmin,
           onPressed: () => Navigator.pop(ctx, false),
           child: Text(l10n.cancel),
         ),

@@ -7,6 +7,7 @@ import '../admin_nav.dart';
 import '../widgets/admin_form_styles.dart';
 import 'admin_library_dialogs.dart';
 import 'library_options_defaults.dart';
+import '../tv/tv_admin_input.dart';
 
 /// Which half of the library options editor to show.
 enum LibraryOptionsPart { options, downloaders }
@@ -537,7 +538,7 @@ class _LibraryOptionsFormState extends State<LibraryOptionsForm> {
                 adminFieldRow(
                   label: l10n.adminLibCustomTagDelimiters,
                   helper: l10n.adminLibCustomTagDelimitersHelp,
-                  child: TextFormField(
+                  child: adminTextFormField(
                     initialValue:
                         _strings(_options['CustomTagDelimiters']).join(),
                     decoration: adminInputDecoration(),
@@ -551,7 +552,7 @@ class _LibraryOptionsFormState extends State<LibraryOptionsForm> {
                 adminFieldRow(
                   label: l10n.adminLibDelimiterWhitelist,
                   helper: l10n.adminLibDelimiterWhitelistHelp,
-                  child: TextFormField(
+                  child: adminTextFormField(
                     initialValue:
                         _strings(_options['DelimiterWhitelist']).join('\n'),
                     decoration: adminInputDecoration(),
@@ -601,7 +602,7 @@ class _LibraryOptionsFormState extends State<LibraryOptionsForm> {
     return adminFieldRow(
       label: label,
       helper: helper,
-      child: TextFormField(
+      child: adminTextFormField(
         initialValue: '${_options[key] ?? ''}',
         decoration: adminInputDecoration(),
         keyboardType: TextInputType.number,
@@ -728,7 +729,7 @@ class _LibraryOptionsFormState extends State<LibraryOptionsForm> {
   Widget _buildSeasonZeroName(AppLocalizations l10n) {
     return adminFieldRow(
       label: l10n.adminLibSeasonZeroName,
-      child: TextFormField(
+      child: adminTextFormField(
         initialValue: _options['SeasonZeroDisplayName'] as String? ?? '',
         decoration: adminInputDecoration(),
         onChanged: (v) {

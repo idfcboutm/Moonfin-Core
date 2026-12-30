@@ -385,9 +385,11 @@ class CustomKeyboard extends StatefulWidget {
   final KeyboardSuggestionBuilder? suggestionsBuilder;
   final List<String> recentSuggestions;
   final bool obscureText;
+  final String? fieldLabel;
 
   const CustomKeyboard({
     super.key,
+    this.fieldLabel,
     required this.keyboardController,
     required this.focusNode,
     this.keyboardType = KeyboardType.alphabetic,
@@ -1351,6 +1353,30 @@ class CustomKeyboardState extends State<CustomKeyboard> {
   }
 
   Widget _buildFrame(Widget keys, _KeyboardPalette palette) {
+    final label = widget.fieldLabel;
+    if (label != null && label.isNotEmpty) {
+      keys = Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: _usesNumberPad ? 290 : 680,
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: palette.textPrimary,
+              ),
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(height: 8),
+          keys,
+        ],
+      );
+    }
     switch (_style) {
       case KeyboardStyle.docked:
         return GestureDetector(

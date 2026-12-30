@@ -17,6 +17,8 @@ import '../widgets/admin_form_styles.dart';
 import '../widgets/filesystem_browser.dart';
 import 'library_options_defaults.dart';
 import 'library_options_form.dart';
+import '../tv/tv_admin_access.dart';
+import '../tv/tv_admin_dialog.dart';
 
 class AdminLibraryEditScreen extends ConsumerStatefulWidget {
   final String libraryId;
@@ -195,13 +197,14 @@ class _AdminLibraryEditScreenState
 
   Future<void> _removePath(String path) async {
     final l10n = AppLocalizations.of(context);
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAdminDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog.adaptive(
         title: Text(l10n.adminRemovePath),
         content: Text(l10n.adminRemovePathConfirm(path)),
         actions: [
           adaptiveDialogAction(
+            autofocus: usesTvAdmin,
             onPressed: () => Navigator.of(ctx).pop(false),
             child: Text(l10n.cancel),
           ),

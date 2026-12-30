@@ -6,6 +6,9 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../util/error_message.dart';
 import '../../../widgets/adaptive/adaptive_dialog.dart';
 import '../widgets/admin_form_styles.dart';
+import '../tv/tv_admin_access.dart';
+import '../tv/tv_admin_dialog.dart';
+import '../tv/tv_admin_input.dart';
 
 Future<void> showRenameLibraryDialog(
   BuildContext context, {
@@ -15,11 +18,11 @@ Future<void> showRenameLibraryDialog(
 }) async {
   final l10n = AppLocalizations.of(context);
   final controller = TextEditingController(text: currentName);
-  final newName = await showDialog<String>(
+  final newName = await showAdminDialog<String>(
     context: context,
     builder: (ctx) => AlertDialog.adaptive(
       title: Text(l10n.adminRenameLibrary),
-      content: TextField(
+      content: adminTextField(
         controller: controller,
         decoration: adminInputDecoration(
           label: l10n.adminNewName,
@@ -81,7 +84,7 @@ Future<void> showDeleteLibraryDialog(
   required VoidCallback onDeleted,
 }) async {
   final l10n = AppLocalizations.of(context);
-  final confirmed = await showDialog<bool>(
+  final confirmed = await showAdminDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog.adaptive(
       title: Text(l10n.adminDeleteLibrary),
@@ -105,6 +108,7 @@ Future<void> showDeleteLibraryDialog(
       ),
       actions: [
         adaptiveDialogAction(
+          autofocus: usesTvAdmin,
           onPressed: () => Navigator.of(ctx).pop(false),
           child: Text(l10n.cancel),
         ),
@@ -153,7 +157,7 @@ Future<void> showRefreshItemDialog(
   var mode = 'scan';
   var replaceImages = false;
   var replaceTrickplay = false;
-  final confirmed = await showDialog<bool>(
+  final confirmed = await showAdminDialog<bool>(
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setDialog) => AlertDialog.adaptive(
@@ -201,6 +205,7 @@ Future<void> showRefreshItemDialog(
         ),
         actions: [
           adaptiveDialogAction(
+            autofocus: usesTvAdmin,
             onPressed: () => Navigator.pop(ctx, false),
             child: Text(l10n.cancel),
           ),
@@ -259,7 +264,7 @@ Future<List<Map<String, dynamic>>?> showImageOptionsDialog(
   required List<Map<String, dynamic>> stored,
   required List<Map<String, dynamic>> defaults,
 }) =>
-    showDialog<List<Map<String, dynamic>>>(
+    showAdminDialog<List<Map<String, dynamic>>>(
       context: context,
       builder: (_) => _ImageOptionsDialog(
         type: type,
@@ -348,14 +353,14 @@ class _ImageOptionsDialogState extends State<_ImageOptionsDialog> {
                 ),
               if (widget.supported.contains('Backdrop')) ...[
                 const SizedBox(height: 12),
-                TextField(
+                adminTextField(
                   controller: maxBackdrops,
                   keyboardType: TextInputType.number,
                   decoration:
                       adminInputDecoration(label: l10n.adminLibMaxBackdrops),
                 ),
                 const SizedBox(height: 12),
-                TextField(
+                adminTextField(
                   controller: minWidth,
                   keyboardType: TextInputType.number,
                   decoration:

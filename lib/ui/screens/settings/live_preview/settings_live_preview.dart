@@ -449,6 +449,16 @@ class _SettingsLivePreviewState extends State<SettingsLivePreview> {
       SettingsPreviewScene.player => SettingsPlayerPreview(focusedKey: key),
       SettingsPreviewScene.search => const SettingsSearchPreview(),
       SettingsPreviewScene.calendar => SettingsCalendarPreview(focusedKey: key),
+      SettingsPreviewScene.library
+          when controller.libraryPreview != null &&
+              (key == null ||
+                  key.startsWith('libraryDisplay:') ||
+                  SettingsPreviewController.sceneForKey(key) !=
+                      SettingsPreviewScene.library) =>
+        _designCanvas(
+          setupPreviewSize(),
+          _onCanvas(context, Builder(builder: controller.libraryPreview!)),
+        ),
       SettingsPreviewScene.library => _libraryScene(key),
     };
   }
@@ -490,7 +500,13 @@ class SettingsPreviewScenes extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final compact = controller.libraryPreview != null &&
+        MediaQuery.sizeOf(context).width < 1100;
     final scenes = settingsPreviewScenes;
+    if (controller.libraryPreview != null &&
+        !scenes.contains(SettingsPreviewScene.library)) {
+      scenes.add(SettingsPreviewScene.library);
+    }
     final rtl = Directionality.of(context) == TextDirection.rtl;
     // The strip keeps a fixed height and measures its labels once, so the
     // scale is capped the way the category strip's is and a new one gets a
@@ -499,6 +515,7 @@ class SettingsPreviewScenes extends StatelessWidget {
       maxScaleFactor: DesktopUiScale.large.scaleFactor,
       child: SlidingPillTabs(
         settingsStyle: true,
+        segmentPadding: compact ? 6 : null,
         key: ValueKey(MediaQuery.textScalerOf(context)),
         labels: [
           for (final scene in scenes) settingsPreviewSceneName(l10n, scene),
@@ -527,26 +544,28 @@ class SettingsPreviewScenes extends StatelessWidget {
           leading,
           const SizedBox(width: 6),
         ] else ...[
-          Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppColorScheme.accent,
+          if (!compact) ...[
+            Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColorScheme.accent,
+              ),
             ),
-          ),
-          const SizedBox(width: 8),
+            const SizedBox(width: 8),
+          ],
           Text(
             l10n.settingsLivePreview.toUpperCase(),
             maxLines: 1,
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              letterSpacing: 1.2,
+              letterSpacing: compact ? 0 : 1.2,
               color: AppColorScheme.onSurface.withValues(alpha: 0.6),
             ),
           ),
-          const SizedBox(width: 12),
+          SizedBox(width: compact ? 8 : 12),
         ],
         Expanded(child: pills),
       ],

@@ -10,6 +10,9 @@ import '../../../widgets/adaptive/adaptive_dialog.dart';
 import '../../../../util/relative_time_label.dart';
 import '../providers/admin_user_providers.dart';
 import '../widgets/admin_form_styles.dart';
+import '../tv/tv_admin_access.dart';
+import '../tv/tv_admin_dialog.dart';
+import '../tv/tv_admin_input.dart';
 
 class AdminDevicesScreen extends ConsumerStatefulWidget {
   const AdminDevicesScreen({super.key});
@@ -35,11 +38,11 @@ class _AdminDevicesScreenState extends ConsumerState<AdminDevicesScreen> {
     final l10n = AppLocalizations.of(context);
     // No controller: the dialog still builds while it animates out.
     var text = device.displayName;
-    final newName = await showDialog<String>(
+    final newName = await showAdminDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog.adaptive(
         title: Text(l10n.adminEditDeviceName),
-        content: TextFormField(
+        content: adminTextFormField(
           initialValue: text,
           autofocus: true,
           decoration: adminInputDecoration(label: l10n.adminCustomName),
@@ -82,13 +85,14 @@ class _AdminDevicesScreenState extends ConsumerState<AdminDevicesScreen> {
 
   Future<void> _deleteDevice(DeviceInfoDto device) async {
     final l10n = AppLocalizations.of(context);
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAdminDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog.adaptive(
         title: Text(l10n.adminDeleteDevice),
         content: Text(l10n.adminRemoveDeviceConfirm(device.displayName)),
         actions: [
           adaptiveDialogAction(
+            autofocus: usesTvAdmin,
             onPressed: () => Navigator.pop(ctx, false),
             child: Text(l10n.cancel),
           ),
@@ -124,13 +128,14 @@ class _AdminDevicesScreenState extends ConsumerState<AdminDevicesScreen> {
   Future<void> _deleteAllDevices(List<DeviceInfoDto> targets) async {
     final l10n = AppLocalizations.of(context);
     if (targets.isEmpty) return;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAdminDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog.adaptive(
         title: Text(l10n.adminDeleteAllDevices),
         content: Text(l10n.adminDeleteAllDevicesConfirm(targets.length)),
         actions: [
           adaptiveDialogAction(
+            autofocus: usesTvAdmin,
             onPressed: () => Navigator.pop(ctx, false),
             child: Text(l10n.cancel),
           ),
@@ -260,8 +265,9 @@ class _AdminDevicesScreenState extends ConsumerState<AdminDevicesScreen> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
-              child: TextField(
+              child: adminTextField(
                 controller: _searchController,
+                autofocus: usesTvAdmin,
                 onChanged: (value) =>
                     setState(() => _searchQuery = value.trim()),
                 decoration: adminInputDecoration(
@@ -287,8 +293,8 @@ class _AdminDevicesScreenState extends ConsumerState<AdminDevicesScreen> {
                   children: [
                     Padding(
                       padding: const EdgeInsets.only(right: 6),
-                      child: FilterChip(
-                        label: Text(l10n.all),
+                      child: adminFilterChip(
+                        label: l10n.all,
                         selected: _userFilter == null,
                         onSelected: (_) => setState(() => _userFilter = null),
                         visualDensity: VisualDensity.compact,
@@ -296,9 +302,10 @@ class _AdminDevicesScreenState extends ConsumerState<AdminDevicesScreen> {
                     ),
                     ...users.map(
                       (user) => Padding(
+                        key: ValueKey(user),
                         padding: const EdgeInsets.only(right: 6),
-                        child: FilterChip(
-                          label: Text(user),
+                        child: adminFilterChip(
+                          label: user,
                           selected: _userFilter == user,
                           onSelected: (_) => setState(
                             () => _userFilter = _userFilter == user ? null : user,
@@ -319,7 +326,8 @@ class _AdminDevicesScreenState extends ConsumerState<AdminDevicesScreen> {
                     : l10n.adminNoDevicesMatchCurrentFilters,
               ),
             )
-          : ListView.builder(
+          : adminRows(
+              idAt: (i) => filtered[i].id,
               padding: EdgeInsets.fromLTRB(
                   16, 8, 16, MediaQuery.of(context).padding.bottom + 40),
               itemCount: filtered.length,

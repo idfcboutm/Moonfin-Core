@@ -17,6 +17,9 @@ import 'admin_user_delete_dialog.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../util/error_message.dart';
 import '../../../../util/platform_detection.dart';
+import '../tv/tv_admin_access.dart';
+import '../tv/tv_admin_dialog.dart';
+import '../tv/tv_admin_input.dart';
 
 typedef _RatingOption = ({String name, int score, int? subScore});
 
@@ -244,13 +247,14 @@ class _AdminUserEditScreenState extends ConsumerState<AdminUserEditScreen>
 
   Future<void> _resetPassword() async {
     final l10n = AppLocalizations.of(context);
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAdminDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog.adaptive(
         title: Text(l10n.adminResetPassword),
         content: Text(l10n.adminResetPasswordWarning),
         actions: [
           adaptiveDialogAction(
+            autofocus: usesTvAdmin,
             onPressed: () => Navigator.of(ctx).pop(false),
             child: Text(l10n.cancel),
           ),
@@ -427,7 +431,7 @@ class _AdminUserEditScreenState extends ConsumerState<AdminUserEditScreen>
         children: [
           adminFieldRow(
             label: l10n.username,
-            child: TextFormField(
+            child: adminTextFormField(
               initialValue: '${_profile['Name'] ?? ''}',
               decoration: adminInputDecoration(),
               onChanged: (v) {
@@ -473,7 +477,7 @@ class _AdminUserEditScreenState extends ConsumerState<AdminUserEditScreen>
           child: Row(
             children: [
               Expanded(
-                child: TextField(
+                child: adminTextField(
                   controller: _connectController,
                   enabled: !linked && !_connectBusy,
                   decoration: adminInputDecoration(),
@@ -702,7 +706,7 @@ class _AdminUserEditScreenState extends ConsumerState<AdminUserEditScreen>
     return adminFieldRow(
       label: label,
       helper: helper,
-      child: TextFormField(
+      child: adminTextFormField(
         initialValue: _mbps(_policy[key]),
         decoration: adminInputDecoration(),
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -717,7 +721,7 @@ class _AdminUserEditScreenState extends ConsumerState<AdminUserEditScreen>
     return adminFieldRow(
       label: label,
       helper: helper,
-      child: TextFormField(
+      child: adminTextFormField(
         initialValue: '${_policy[key] ?? ''}',
         decoration: adminInputDecoration(),
         keyboardType: const TextInputType.numberWithOptions(signed: true),
@@ -1197,7 +1201,7 @@ class _AdminUserEditScreenState extends ConsumerState<AdminUserEditScreen>
           Row(
             children: [
               Expanded(
-                child: TextField(
+                child: adminTextField(
                   controller: controller,
                   decoration: adminInputDecoration(hint: l10n.adminAddTag),
                   onSubmitted: (_) => addTag(),
@@ -1220,7 +1224,7 @@ class _AdminUserEditScreenState extends ConsumerState<AdminUserEditScreen>
     Widget field(String label, TextEditingController controller) =>
         adminFieldRow(
           label: label,
-          child: TextField(
+          child: adminTextField(
             controller: controller,
             decoration: adminInputDecoration(),
             obscureText: true,

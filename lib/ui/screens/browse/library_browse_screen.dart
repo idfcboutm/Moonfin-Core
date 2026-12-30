@@ -1,11 +1,8 @@
 import 'dart:async';
-
-import '../home/category_home_screen.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:moonfin_design/moonfin_design.dart';
@@ -24,6 +21,7 @@ import '../../../ui/mixins/focus_state_mixin.dart';
 import '../../../util/accent_folding.dart';
 import '../../../util/original_title.dart';
 import '../../../util/artwork_request_size.dart';
+import '../home/category_home_screen.dart';
 import '../home/home_backdrop.dart';
 import '../home/home_row_prefetch.dart';
 import '../../../util/focus/dpad_keys.dart';
@@ -45,6 +43,9 @@ import '../../widgets/overlay_sheet.dart';
 import '../../widgets/quick_return_wrapper.dart';
 import '../../widgets/rating_display.dart';
 import '../../widgets/staggered_build.dart';
+import '../../widgets/settings/settings_panel.dart';
+import '../settings/settings_side_panel.dart'
+    show LibraryDisplayPreview, LibraryDisplayScreen, SettingsSidePanel;
 import '../detail/item_detail_screen.dart';
 import '../detail/playlist_sort_filter_bar.dart';
 import 'browse_backdrop.dart';
@@ -162,6 +163,9 @@ class LibraryBrowseScreen extends StatefulWidget {
   /// with its first card held in focus and leaves the app's backdrop alone.
   final LibraryStyle? previewStyle;
 
+  /// A read-only second layout of the open library, owned by its real screen.
+  final LibraryDisplayPreview? previewDisplay;
+
   /// Set while the live preview shows the Original Title setting. The first
   /// card stands in with one when its own title has no other.
   final OriginalTitleDisplay? previewOriginalTitle;
@@ -180,6 +184,7 @@ class LibraryBrowseScreen extends StatefulWidget {
     this.includeItemTypes,
     this.favoritesOnly = false,
     this.previewStyle,
+    this.previewDisplay,
     this.previewOriginalTitle,
     this.previewUnwatchedCount = false,
   });
@@ -191,6 +196,11 @@ class LibraryBrowseScreen extends StatefulWidget {
 class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
     with GridFocusNodeMixin<LibraryBrowseScreen>, RouteAware {
   late final LibraryBrowseViewModel _vm;
+  ImageType get _imageType => widget.previewDisplay?.imageType ?? _vm.imageType;
+  PosterSize get _posterSize =>
+      widget.previewDisplay?.posterSize ?? _vm.posterSize;
+  LibraryScrollDirection get _scrollDirection =>
+      widget.previewDisplay?.direction ?? _vm.scrollDirection;
   final _scrollController = WheelScrollController();
   final _searchController = TextEditingController();
   final _searchFocusNode = FocusNode();
@@ -206,6 +216,11 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
   @override
   void initState() {
     super.initState();
+    if (widget.previewDisplay case final display?) {
+      _vm = display.source;
+      _searchController.text = _vm.searchQuery;
+      return;
+    }
     final client = GetIt.instance<MediaServerClientFactory>()
         .clientForServerOrActive(widget.serverId);
     final mergedType = mergedLibraryType(widget.libraryId);
@@ -277,14 +292,16 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
     for (final node in _groupChipFocusNodes.values) {
       node.dispose();
     }
-    InlineBackInterceptor.remove(_backToAlphabet);
+    if (widget.previewDisplay == null) {
+      InlineBackInterceptor.remove(_backToAlphabet);
+      _vm.removeListener(_onChanged);
+      _prefs.removeListener(_onChanged);
+      _vm.dispose();
+    }
     _allLetterFocusNode.dispose();
     _gridAreaFocusNode.dispose();
     _backdrop.dispose();
     _scrollController.dispose();
-    _vm.removeListener(_onChanged);
-    _prefs.removeListener(_onChanged);
-    _vm.dispose();
     disposeGridFocusNodes();
     super.dispose();
   }
@@ -393,7 +410,8 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
   @override
   void didUpdateWidget(LibraryBrowseScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.previewStyle != widget.previewStyle ||
+    if (widget.previewDisplay != null ||
+        oldWidget.previewStyle != widget.previewStyle ||
         oldWidget.previewOriginalTitle != widget.previewOriginalTitle ||
         oldWidget.previewUnwatchedCount != widget.previewUnwatchedCount) {
       _builtBody = null;
@@ -424,6 +442,7 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
   /// fires, and paging stalls until the window is made smaller again. Top the
   /// grid up after layout instead, until it overflows or the library runs out.
   void _scheduleViewportFillCheck() {
+    if (widget.previewDisplay != null) return;
     // Every path that can page again notifies and rebuilds, which re-runs the
     // builder, so skipping here never latches the fill off for good.
     if (_fillCheckScheduled || _vm.loadingMore || !_vm.hasMore) return;
@@ -644,10 +663,10 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
   double _cardWidth() {
     final desktopScale = _desktopUiScaleFactor();
     if (_vm.isMusicBrowse || _vm.isPlaylistBrowse) {
-      return _vm.posterSize.portraitHeight.toDouble() * desktopScale;
+      return _posterSize.portraitHeight.toDouble() * desktopScale;
     }
-    final posterSize = _vm.posterSize;
-    final baseWidth = switch (_vm.imageType) {
+    final posterSize = _posterSize;
+    final baseWidth = switch (_imageType) {
       ImageType.thumb => posterSize.landscapeHeight * (16 / 9),
       ImageType.banner => kBannerCardHeight * kBannerAspectRatio,
       ImageType.poster => posterSize.portraitHeight * (2 / 3),
@@ -656,7 +675,7 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
   }
 
   double _selectedImageAspectRatio() {
-    return switch (_vm.imageType) {
+    return switch (_imageType) {
       ImageType.thumb => 16 / 9,
       ImageType.banner => kBannerAspectRatio,
       ImageType.poster => 2 / 3,
@@ -666,12 +685,12 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
   double _gridBaseAspectRatio() {
     if (_vm.isMusicBrowse || _vm.isPlaylistBrowse) return 1.0;
     if (_vm.isFilterBrowse) return _selectedImageAspectRatio();
-    if (_vm.imageType != ImageType.poster &&
+    if (_imageType != ImageType.poster &&
         _vm.items.isNotEmpty &&
         _vm.items.every(_vm.isNavigableFolder)) {
-      return _vm.imageType == ImageType.banner ? kBannerAspectRatio : 16 / 9;
+      return _imageType == ImageType.banner ? kBannerAspectRatio : 16 / 9;
     }
-    return switch (_vm.imageType) {
+    return switch (_imageType) {
       ImageType.thumb => 16 / 9,
       ImageType.banner => kBannerAspectRatio,
       ImageType.poster => 2 / 3,
@@ -681,10 +700,10 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
   double _itemAspectRatio(AggregatedItem item) {
     if (_vm.isMusicBrowse || _vm.isPlaylistBrowse) return 1.0;
     if (_vm.isFilterBrowse) return _selectedImageAspectRatio();
-    if (_vm.isNavigableFolder(item) && _vm.imageType != ImageType.poster) {
-      return _vm.imageType == ImageType.banner ? kBannerAspectRatio : 16 / 9;
+    if (_vm.isNavigableFolder(item) && _imageType != ImageType.poster) {
+      return _imageType == ImageType.banner ? kBannerAspectRatio : 16 / 9;
     }
-    return switch (_vm.imageType) {
+    return switch (_imageType) {
       ImageType.thumb => switch (item.type) {
         'MusicAlbum' ||
         'MusicArtist' ||
@@ -746,7 +765,7 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
     final prefersThumbArtwork = _prefersThumbArtwork(item);
 
     if (_vm.isNavigableFolder(item)) {
-      if (_vm.imageType == ImageType.poster) {
+      if (_imageType == ImageType.poster) {
         if (item.primaryImageTag != null) {
           return api.getPrimaryImageUrl(
             item.id,
@@ -770,7 +789,7 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
         }
         return null;
       }
-      if (_vm.imageType == ImageType.banner) {
+      if (_imageType == ImageType.banner) {
         if (itemBannerTag != null) {
           return api.getBannerImageUrl(
             item.id,
@@ -849,7 +868,7 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
           : null;
     }
 
-    if (_vm.imageType == ImageType.banner) {
+    if (_imageType == ImageType.banner) {
       if (itemBannerTag != null) {
         return api.getBannerImageUrl(
           item.id,
@@ -890,7 +909,7 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
       return null;
     }
 
-    if (_vm.imageType == ImageType.thumb) {
+    if (_imageType == ImageType.thumb) {
       if (itemThumbTag != null) {
         return api.getThumbImageUrl(
           item.id,
@@ -991,10 +1010,13 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
 
   @override
   Widget build(BuildContext context) {
+    // The preview has its own layout and scroll controller. Only the live
+    // library participates in route callbacks and remote focus restoration.
+    if (widget.previewDisplay != null) return _buildContent(context);
     Widget screen = QuickReturnWrapper(
       scrollController: _scrollController,
       scrollDirection:
-          _vm.scrollDirection == LibraryScrollDirection.horizontal
+          _scrollDirection == LibraryScrollDirection.horizontal
           ? Axis.horizontal
           : Axis.vertical,
       // cleanupGridFocusNodes disposes node 0 once the list empties, and
@@ -1104,12 +1126,12 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
           : () => _showFilterSortDialog(context, initialSection: 'played'),
       displayLabel: _vm.isPlaylistBrowse
           ? null
-          : switch (_vm.imageType) {
+          : switch (_imageType) {
               ImageType.poster => l10n.posterLabel,
               ImageType.thumb => l10n.thumbnailLabel,
               ImageType.banner => l10n.bannerLabel,
             },
-      onDisplay: _vm.isMusicBrowse ? null : () => _showSettingsDialog(context),
+      onDisplay: _vm.isMusicBrowse ? null : () => _showDisplaySettings(context),
       onShuffle: _isSongsBrowse ? _shuffleSongsLibrary : null,
       alphabetApplies: _alphabetApplies,
       alphabetOn: _prefs.get(UserPreferences.showAlphabeticalFilters),
@@ -1206,7 +1228,7 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
     // only needs what the rail takes past that. Sideways rows scroll under
     // that edge instead, so they stop short of the whole rail.
     final scrollsSideways =
-        _vm.scrollDirection == LibraryScrollDirection.horizontal &&
+        _scrollDirection == LibraryScrollDirection.horizontal &&
         !_isSongsBrowse;
     final railGap = showRail
         ? padding.right + kAlphabetScrubRailWidth + (scrollsSideways ? 4 : -12)
@@ -1275,7 +1297,7 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
             onSort: () => _showFilterSortDialog(context),
             onGroupBy: () => _showGroupByDialog(),
             canGroup: _vm.canGroup,
-            onSettings: () => _showSettingsDialog(context),
+            onSettings: () => _showDisplaySettings(context),
             onShuffle: _isSongsBrowse ? () => _shuffleSongsLibrary() : null,
             onLetterChanged: (l) => _jumpToLetter(l),
           ),
@@ -1420,7 +1442,7 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
   /// controller on a vertical list, so pointing left and right at it there
   /// would scroll the page up and down instead.
   bool get _horizontalGridIsScrollable =>
-      _vm.scrollDirection == LibraryScrollDirection.horizontal &&
+      _scrollDirection == LibraryScrollDirection.horizontal &&
       !_isSongsBrowse &&
       !_vm.isGrouping &&
       !(_vm.isPlaylistBrowse && _vm.groupByType);
@@ -1500,7 +1522,7 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
                 cardWidth: _cardWidth(),
                 aspectRatio: _gridBaseAspectRatio(),
                 isSongs: _isSongsBrowse,
-                isHorizontal: _vm.scrollDirection == LibraryScrollDirection.horizontal,
+                isHorizontal: _scrollDirection == LibraryScrollDirection.horizontal,
               ),
             LibraryBrowseState.error => Center(
                 child: Column(
@@ -1586,7 +1608,7 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
       return _buildNothingFound();
     }
 
-    if (_vm.scrollDirection == LibraryScrollDirection.horizontal) {
+    if (_scrollDirection == LibraryScrollDirection.horizontal) {
       return _buildHorizontalGrid();
     }
     return _buildVerticalGrid();
@@ -1615,7 +1637,7 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
         final spacing = cardFocusExpansion && !isMobile
             ? MediaCard.focusGap(cardWidth)
             : 12.0;
-        final minClamp = _vm.imageType == ImageType.banner
+        final minClamp = _imageType == ImageType.banner
             ? (constraints.maxWidth < 600 ? 1 : 2)
             : 2;
         final crossAxisCount =
@@ -1943,7 +1965,7 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
         imageUrl: _imageUrl(item, cellWidth: cellWidth),
         width: double.infinity,
         aspectRatio: itemAspectRatio,
-        isBanner: _vm.imageType == ImageType.banner,
+        isBanner: _imageType == ImageType.banner,
         focusColor: focusColor,
         focusNode: getGridItemFocusNode(index),
         cardFocusExpansion: _prefs.get(UserPreferences.cardFocusExpansion),
@@ -2362,12 +2384,33 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
     ).whenComplete(_restoreGridFocusAfterDialog);
   }
 
-  void _showSettingsDialog(BuildContext context) {
-    showFocusRestoringDialog(
-      context: context,
-      useRootNavigator: false,
-      builder: (_) => _SettingsDialog(vm: _vm, category: CategoryEntry.settingsTile(context)),
-    ).whenComplete(_restoreGridFocusAfterDialog);
+  void _showDisplaySettings(BuildContext context) {
+    final title = _libraryTitle(context);
+    final trigger = FocusManager.instance.primaryFocus;
+    SettingsPanel.open(
+      context,
+      SettingsSidePanel(
+        libraryDisplay: LibraryDisplayScreen(
+          name: title.isEmpty ? AppLocalizations.of(context).library : title,
+          vm: _vm,
+          onCategoryViews: CategoryEntry.settingsAction(context),
+          preview: (display) => LibraryBrowseScreen(
+            libraryId: widget.libraryId,
+            serverId: widget.serverId,
+            previewDisplay: display,
+          ),
+        ),
+      ),
+    ).whenComplete(() {
+      if (!context.mounted || ModalRoute.of(context)?.isCurrent != true) return;
+      if (trigger != null &&
+          trigger.context?.mounted == true &&
+          trigger.canRequestFocus) {
+        trigger.requestFocus();
+      } else {
+        _restoreGridFocusAfterDialog();
+      }
+    });
   }
 
   // Sorting or filtering can rebuild the grid while the dialog is open, which
@@ -3587,235 +3630,6 @@ class _DialogActionTileState extends State<_DialogActionTile>
           ),
         ),
       ),
-    );
-  }
-}
-
-class _SettingsDialog extends StatefulWidget {
-  final LibraryBrowseViewModel vm;
-
-  final Widget? category;
-  const _SettingsDialog({required this.vm, this.category});
-
-  @override
-  State<_SettingsDialog> createState() => _SettingsDialogState();
-}
-
-class _SettingsDialogState extends State<_SettingsDialog> {
-  @override
-  void initState() {
-    super.initState();
-    widget.vm.addListener(_rebuild);
-  }
-
-  @override
-  void dispose() {
-    widget.vm.removeListener(_rebuild);
-    super.dispose();
-  }
-
-  void _rebuild() {
-    if (mounted) setState(() {});
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final vm = widget.vm;
-    final l10n = AppLocalizations.of(context);
-    final surfaceColor = AppColorScheme.surface.withValues(alpha: 0.92);
-    final onSurface = AppColorScheme.onSurface;
-    final dividerColor = onSurface.withValues(alpha: 0.12);
-    final sectionColor = onSurface.withValues(alpha: 0.72);
-    final dialogWidth = (MediaQuery.sizeOf(context).width - 32).clamp(
-      280.0,
-      340.0,
-    );
-    return Dialog(
-      backgroundColor: surfaceColor,
-      shape: RoundedRectangleBorder(
-        borderRadius: AppRadius.circular(20),
-        side: ThemeRegistry.active.borders.chipBorder.copyWith(
-          color: onSurface.withValues(alpha: 0.18),
-        ),
-      ),
-      child: SizedBox(
-        width: dialogWidth,
-        child: ListView(
-          shrinkWrap: true,
-          padding: const EdgeInsets.symmetric(vertical: 20),
-          children: [
-            ?widget.category,
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-              child: Text(
-                l10n.display,
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w600,
-                  color: onSurface,
-                ),
-              ),
-            ),
-            Divider(color: dividerColor),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 4),
-              child: Text(
-                l10n.scrollDirection,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                  color: sectionColor,
-                ),
-              ),
-            ),
-            _scrollDirectionRadioTile(
-              vm,
-              LibraryScrollDirection.vertical,
-              l10n.scrollDirectionVertical,
-            ),
-            _scrollDirectionRadioTile(
-              vm,
-              LibraryScrollDirection.horizontal,
-              l10n.scrollDirectionHorizontal,
-            ),
-            if (!vm.isPlaylistBrowse) ...[
-              Divider(color: dividerColor),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 12, 24, 4),
-                child: Text(
-                  l10n.imageType,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: sectionColor,
-                  ),
-                ),
-              ),
-              for (final type in ImageType.values) _settingsRadioTile(vm, type),
-              Divider(color: dividerColor),
-            ],
-            if (vm.imageType != ImageType.banner) ...[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 12, 24, 4),
-                child: Text(
-                  l10n.posterSize,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: sectionColor,
-                  ),
-                ),
-              ),
-              for (final size in PosterSize.gridValues)
-                _posterSizeRadioTile(vm, size),
-            ],
-            if (vm.isPlaylistBrowse) ...[
-              Divider(color: dividerColor),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 12, 24, 4),
-                child: Text(
-                  l10n.grouping,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: sectionColor,
-                  ),
-                ),
-              ),
-              _DialogCheckboxTile(
-                label: l10n.groupByType,
-                checked: vm.groupByType,
-                onTap: () => vm.setGroupByType(!vm.groupByType),
-                accent: _jellyfinBlue,
-                onSurface: onSurface,
-              ),
-              Divider(color: dividerColor),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 12, 24, 4),
-                child: Text(
-                  l10n.playlistTypes,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: sectionColor,
-                  ),
-                ),
-              ),
-              for (final typeOption in [
-                ('Video', l10n.playlistTypeVideo),
-                ('MusicVideo', l10n.playlistTypeMusicVideo),
-                ('Audio', l10n.playlistTypeAudio),
-                ('AudioBook', l10n.playlistTypeAudiobook),
-                ('Book', l10n.playlistTypeBook),
-                ('Photo', l10n.playlistTypePhoto),
-                ('Mixed', l10n.playlistTypeMixed),
-              ])
-                _DialogCheckboxTile(
-                  label: typeOption.$2,
-                  checked: vm.playlistTypeFilters.contains(typeOption.$1),
-                  onTap: () => vm.togglePlaylistTypeFilter(typeOption.$1),
-                  accent: _jellyfinBlue,
-                  onSurface: onSurface,
-                ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _scrollDirectionRadioTile(
-    LibraryBrowseViewModel vm,
-    LibraryScrollDirection direction,
-    String label,
-  ) {
-    final selected = vm.scrollDirection == direction;
-    final accent = vm.isBookLibrary ? const Color(0xFFD97706) : _jellyfinBlue;
-    final onSurface = AppColorScheme.onSurface;
-    return _DialogRadioTile(
-      label: label,
-      selected: selected,
-      onTap: () => vm.setScrollDirection(direction),
-      accent: accent,
-      onSurface: onSurface,
-    );
-  }
-
-  Widget _settingsRadioTile(LibraryBrowseViewModel vm, ImageType type) {
-    final selected = vm.imageType == type;
-    final accent = _jellyfinBlue;
-    final onSurface = AppColorScheme.onSurface;
-    final l10n = AppLocalizations.of(context);
-    return _DialogRadioTile(
-      label: switch (type) {
-        ImageType.poster => l10n.imageTypePoster,
-        ImageType.thumb => l10n.imageTypeThumbnail,
-        ImageType.banner => l10n.imageTypeBanner,
-      },
-      selected: selected,
-      onTap: () => vm.setImageType(type),
-      accent: accent,
-      onSurface: onSurface,
-    );
-  }
-
-  Widget _posterSizeRadioTile(LibraryBrowseViewModel vm, PosterSize size) {
-    final selected = vm.posterSize == size;
-    final accent = _jellyfinBlue;
-    final onSurface = AppColorScheme.onSurface;
-    final label = switch (size) {
-      PosterSize.small => AppLocalizations.of(context).small,
-      PosterSize.medium => AppLocalizations.of(context).medium,
-      PosterSize.large => AppLocalizations.of(context).large,
-      PosterSize.extraLarge ||
-      PosterSize.grandparents => AppLocalizations.of(context).extraLarge,
-    };
-    return _DialogRadioTile(
-      label: label,
-      selected: selected,
-      onTap: () => vm.setPosterSize(size),
-      accent: accent,
-      onSurface: onSurface,
     );
   }
 }

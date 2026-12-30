@@ -10,6 +10,8 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../util/error_message.dart';
 import '../../../widgets/adaptive/adaptive_dialog.dart';
 import '../widgets/admin_form_styles.dart';
+import '../tv/tv_admin_access.dart';
+import '../tv/tv_admin_dialog.dart';
 
 class AdminBackupsScreen extends StatefulWidget {
   const AdminBackupsScreen({super.key});
@@ -113,7 +115,7 @@ class _AdminBackupsScreenState extends State<AdminBackupsScreen> {
     var metadata = false;
     var subtitles = false;
     var trickplay = false;
-    return showDialog<Map<String, dynamic>>(
+    return showAdminDialog<Map<String, dynamic>>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog.adaptive(
@@ -187,7 +189,7 @@ class _AdminBackupsScreenState extends State<AdminBackupsScreen> {
 
   Future<bool> _confirmRunningTasks(List<String> names) async {
     final l10n = AppLocalizations.of(context);
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAdminDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog.adaptive(
         title: Text(l10n.adminBackupTasksWarningTitle),
@@ -202,6 +204,7 @@ class _AdminBackupsScreenState extends State<AdminBackupsScreen> {
         ),
         actions: [
           adaptiveDialogAction(
+            autofocus: usesTvAdmin,
             onPressed: () => Navigator.pop(ctx, false),
             child: Text(l10n.cancel),
           ),
@@ -257,7 +260,7 @@ class _AdminBackupsScreenState extends State<AdminBackupsScreen> {
       final manifest = await _api.getBackupManifest(path);
       if (!mounted) return;
       final pretty = const JsonEncoder.withIndent('  ').convert(manifest);
-      await showDialog<void>(
+      await showAdminDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog.adaptive(
           title: Text(l10n.adminBackupManifest(_backupName(backup))),
@@ -286,13 +289,14 @@ class _AdminBackupsScreenState extends State<AdminBackupsScreen> {
 
   Future<bool> _confirmStep(String message, String confirmLabel) async {
     final l10n = AppLocalizations.of(context);
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAdminDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog.adaptive(
         title: Text(l10n.adminConfirmRestore),
         content: Text(message),
         actions: [
           adaptiveDialogAction(
+            autofocus: usesTvAdmin,
             onPressed: () => Navigator.pop(ctx, false),
             child: Text(l10n.cancel),
           ),

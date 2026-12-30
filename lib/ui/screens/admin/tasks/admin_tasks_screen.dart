@@ -7,6 +7,7 @@ import 'package:server_core/server_core.dart';
 
 import '../../../navigation/destinations.dart';
 import '../providers/admin_user_providers.dart';
+import '../tv/tv_admin_access.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../util/error_message.dart';
 import '../widgets/activity_log_ui.dart';
@@ -71,7 +72,7 @@ class _AdminTasksScreenState extends ConsumerState<AdminTasksScreen> {
       data: (tasks) {
         final grouped = <String, List<TaskInfo>>{};
         for (final task in tasks) {
-          final category = task.category;
+          final category = task.category ?? (usesTvAdmin ? l10n.general : null);
           if (category == null) continue;
           grouped.putIfAbsent(category, () => []).add(task);
         }
@@ -102,14 +103,15 @@ class _AdminTasksScreenState extends ConsumerState<AdminTasksScreen> {
               child: Row(
                 spacing: 8,
                 children: [
-                  FilterChip(
-                    label: Text(l10n.all),
+                  adminFilterChip(
+                    label: l10n.all,
                     selected: _categoryFilter == null,
                     onSelected: (_) => setState(() => _categoryFilter = null),
                   ),
                   ...categories.map(
-                    (category) => FilterChip(
-                      label: Text(category),
+                    (category) => adminFilterChip(
+                      key: ValueKey(category),
+                      label: category,
                       selected: _categoryFilter == category,
                       onSelected: (_) => setState(() {
                         _categoryFilter = _categoryFilter == category ? null : category;
@@ -122,7 +124,8 @@ class _AdminTasksScreenState extends ConsumerState<AdminTasksScreen> {
             Expanded(
               child: visibleCategories.isEmpty
                   ? Center(child: Text(l10n.adminTasksNoFilterMatch))
-                  : ListView.builder(
+                  : adminRows(
+                      idAt: (i) => visibleCategories[i],
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 80),
                       itemCount: visibleCategories.length,
                       itemBuilder: (context, index) {
@@ -194,6 +197,7 @@ class _CategorySection extends StatelessWidget {
       children: [
         for (final task in tasks)
           _TaskRow(
+            key: task.id.isEmpty ? null : ValueKey(task.id),
             task: task,
             onStart: () => onStart(task.id),
             onStop: () => onStop(task.id),
@@ -211,6 +215,7 @@ class _TaskRow extends StatelessWidget {
   final VoidCallback onTap;
 
   const _TaskRow({
+    super.key,
     required this.task,
     required this.onStart,
     required this.onStop,

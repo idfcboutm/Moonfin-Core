@@ -33,6 +33,7 @@ import '../../../data/models/aggregated_library.dart';
 import '../../../data/repositories/multi_server_repository.dart';
 import '../../../data/services/library_scope_service.dart';
 import '../../../data/repositories/user_views_repository.dart';
+import '../../../data/viewmodels/library_browse_view_model.dart';
 import '../../../di/providers.dart';
 import '../../../util/idiom/app_ui_idiom.dart';
 import '../../../platform/web_runtime_config.dart';
@@ -85,6 +86,7 @@ import '../../../preference/seerr_preferences.dart';
 import '../../util/home_row_title_localizer.dart';
 import '../../navigation/destinations.dart';
 import '../admin/admin_nav.dart';
+import '../admin/tv/tv_admin_access.dart';
 import '../after_hours/after_hours_trigger.dart';
 import '../setup/setup_wizard_gate.dart';
 import '../setup/setup_wizard_previews.dart' show SetupPreviewData;
@@ -161,6 +163,7 @@ part 'panel/navigation_category_screen.dart';
 part 'panel/bottom_nav_tabs_screen.dart';
 part 'panel/home_screen_category_screen.dart';
 part 'panel/libraries_category_screen.dart';
+part 'panel/library_display_screen.dart';
 part 'panel/seasonal_effects_screen.dart';
 part 'panel/loading_animation_screen.dart';
 part 'panel/services_screen.dart';
@@ -266,6 +269,7 @@ class _SettingsCategory {
   /// phone gives that room to the list.
   final bool preview;
   final IconData icon;
+  final String? previewKey;
 
   const _SettingsCategory(
     this.title,
@@ -273,6 +277,7 @@ class _SettingsCategory {
     this.screen, {
     this.preview = true,
     this.icon = Icons.info_outline,
+    this.previewKey,
   });
 }
 
@@ -307,7 +312,10 @@ class _SettingsEntryListScreen extends StatelessWidget {
 /// focused setting changes.
 class SettingsSidePanel extends ConsumerStatefulWidget
     with FullScreenSettingsContent {
-  const SettingsSidePanel({super.key});
+  const SettingsSidePanel({super.key, this.libraryDisplay});
+
+  /// Only the settings shortcut in a library adds its Display page.
+  final LibraryDisplayScreen? libraryDisplay;
 
   @override
   ConsumerState<SettingsSidePanel> createState() => _SettingsSidePanelState();
@@ -315,7 +323,9 @@ class SettingsSidePanel extends ConsumerStatefulWidget
 
 class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
     with HingeAware {
-  final _preview = SettingsPreviewController();
+  late final _preview = SettingsPreviewController(
+    libraryPreview: widget.libraryDisplay?.buildPreview,
+  );
   final _listNavKey = GlobalKey<NavigatorState>();
   final _listScope = FocusScopeNode(debugLabel: 'SettingsListColumn');
   final _pillFocus = FocusNode(debugLabel: 'SettingsCategoryPill');
@@ -498,6 +508,10 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
   void _onSearchFocus() {
     if (!_tv || !_searchFieldFocus.hasFocus || _searchTab) return;
     setState(() => _searchTab = true);
+    _describeSearch();
+  }
+
+  void _describeSearch() {
     _preview.focus(
       SettingsPreviewEntry(
         title: AppLocalizations.of(context).settingsSearchLabel,
@@ -696,6 +710,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
     _preview.focus(
       SettingsPreviewEntry(
         title: category.title,
+        prefKey: category.previewKey,
         description: category.subtitle,
         icon: category.icon,
       ),
@@ -738,16 +753,24 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
       ];
     }
     return [
+      if (widget.libraryDisplay case final display?)
+        _SettingsCategory(
+          l10n.display,
+          display.name,
+          () => display,
+          icon: Icons.view_module_outlined,
+          previewKey: LibraryDisplayScreen.pageKey,
+        ),
       if (showAdmin)
         _SettingsCategory(
-          l10n.administration,
+          usesTvAdmin ? l10n.tvAdministration : l10n.administration,
           l10n.settingsAdministrationSubtitle,
           () => _SettingsEntryListScreen(
-            title: l10n.administration,
+            title: usesTvAdmin ? l10n.tvAdministration : l10n.administration,
             entries: [
               _PanelEntry(
                 icon: Icons.admin_panel_settings,
-                title: l10n.administration,
+                title: usesTvAdmin ? l10n.tvAdministration : l10n.administration,
                 subtitle: l10n.settingsAdministrationSubtitle,
                 onTap: () {
                   _closeSettingsPanel();
@@ -822,10 +845,13 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
     // Not for a server Moonfin can't administer (Silo has its own web app).
     final showAdmin =
         !kidsMode &&
-        !PlatformDetection.isTV &&
         ref.watch(isAdminProvider) &&
+        (!usesTvAdmin || TvAdminBinding.configured.allowsLocal()) &&
         adminServerSupported() &&
-        activeServerSupports((f) => f.supportsAdmin);
+        activeServerSupports((f) => f.supportsAdmin) &&
+        // A refresh can retain the previous account's value while loading.
+        (!usesTvAdmin ||
+            ref.watch(tvAdminMenuProvider) == const AsyncData<bool>(true));
 
     final previous = _shownCategory;
     _categories = _buildCategories(
@@ -850,7 +876,25 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
     }
 
     final searching = (_searchTab || _query.isNotEmpty) && !kidsMode;
+    // The preview outlives a removed search result. Revoke its description
+    // even when a different category is selected behind the search panel.
+    if (_tv &&
+        searching &&
+        !showAdmin &&
+        _preview.focused?.title == l10n.tvAdministration) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted ||
+            !_searchTab ||
+            _preview.focused?.title != l10n.tvAdministration) {
+          return;
+        }
+        _describeSearch();
+        _searchFieldFocus.requestFocus();
+      });
+    }
     final list = _buildListColumn(context, l10n, showAdmin, searching);
+    final extraTab = widget.libraryDisplay != null || (_tv && showAdmin);
+    final width = MediaQuery.sizeOf(context).width;
     // The strip keeps a fixed height, so its labels stop growing at the scale
     // that still fits it. It measures its labels once, so a new scale gets a
     // fresh strip that measures them again.
@@ -858,6 +902,9 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
       maxScaleFactor: _pillMaxTextScale,
       child: SlidingPillTabs(
         settingsStyle: true,
+        segmentPadding: extraTab && width < 1400
+            ? (_tv && showAdmin && width < 1000 ? 5 : 6)
+            : null,
         key: ValueKey(MediaQuery.textScalerOf(context)),
         labels: [for (final category in _categories) category.title],
         selectedIndex: _searchTab ? -1 : _categoryIndex,
@@ -891,7 +938,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
       controller: _preview,
       child: _phone
           ? _buildPhone(context, l10n, pill, search, list, searching)
-          : _buildWide(context, l10n, pill, search, list),
+          : _buildWide(context, l10n, pill, search, list, extraTab: extraTab),
     );
   }
 
@@ -955,12 +1002,19 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
     AppLocalizations l10n,
     Widget pill,
     Widget search,
-    Widget list,
-  ) {
+    Widget list, {
+    required bool extraTab,
+  }) {
     final width = MediaQuery.sizeOf(context).width;
     final scaledWidth = width / MediaQuery.textScalerOf(context).scale(1);
     final wideSearch = _searchTab && width >= 1000;
     final showTitle = scaledWidth >= 1100 && !wideSearch;
+    // Leave room for Administration or the library's Display tab.
+    final compactSearch = extraTab &&
+        scaledWidth < 1400 &&
+        !_searchTab &&
+        !_searchFieldFocus.hasFocus;
+    final narrowSearch = compactSearch && _tv && width < 1000;
     final topBar = Focus(
       canRequestFocus: false,
       skipTraversal: true,
@@ -992,10 +1046,14 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
               ),
             if (showTitle) const SizedBox(width: 16),
             Expanded(child: Center(child: pill)),
-            const SizedBox(width: 16),
+            SizedBox(width: narrowSearch ? 10 : 16),
             SizedBox(
               width: wideSearch
                   ? 322
+                  : narrowSearch
+                  ? 120
+                  : compactSearch
+                  ? 136
                   : width < 900
                   ? 164
                   : 202,

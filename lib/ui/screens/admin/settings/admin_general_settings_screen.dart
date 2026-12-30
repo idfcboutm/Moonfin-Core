@@ -10,6 +10,7 @@ import '../admin_plugin_version_utils.dart';
 import '../widgets/admin_form_styles.dart';
 import '../widgets/filesystem_browser.dart';
 import 'admin_number_input.dart';
+import '../tv/tv_admin_input.dart';
 
 class AdminGeneralSettingsScreen extends StatefulWidget {
   const AdminGeneralSettingsScreen({super.key});
@@ -347,7 +348,7 @@ class _AdminGeneralSettingsScreenState
       label: label,
       helper: helper,
       anchor: 'settings.$key',
-      child: TextFormField(
+      child: adminTextFormField(
         initialValue: _config![key]?.toString() ?? '',
         decoration: adminInputDecoration(hint: hint),
         onChanged: (v) {
@@ -396,7 +397,7 @@ class _AdminGeneralSettingsScreenState
           Row(
             children: [
               Expanded(
-                child: TextFormField(
+                child: adminTextFormField(
                   key: ValueKey('$key-$_picks'),
                   initialValue: _config![key]?.toString() ?? '',
                   decoration: adminInputDecoration(),

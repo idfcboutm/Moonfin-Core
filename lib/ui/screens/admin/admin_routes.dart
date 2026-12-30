@@ -10,6 +10,7 @@ import 'admin_draft.dart';
 import 'admin_group_index_screen.dart';
 import 'admin_nav.dart';
 import 'admin_shell_screen.dart';
+import 'tv/tv_admin_access.dart';
 import 'backups/admin_backups_screen.dart';
 import 'devices/admin_devices_screen.dart';
 import 'emby/admin_config_form.dart';
@@ -56,11 +57,16 @@ GoRoute _page(String path, Widget Function(GoRouterState state) build) =>
     );
 
 /// The whole admin area, shared by the app router and the admin tests.
-final adminShellRoute = ShellRoute(
+final adminShellRoute = buildAdminShellRoute(TvAdminBinding.configured);
+
+ShellRoute buildAdminShellRoute(TvAdminBinding binding) => ShellRoute(
   navigatorKey: AdminShellScreen.navigatorKey,
   // A deep link to a page this server doesn't have lands on the first page
   // of its group that it does have.
   redirect: (context, state) {
+    if (usesTvAdmin && !binding.allowsLocal()) {
+      return Destinations.home;
+    }
     final page = adminPageFor(state.uri.path);
     final server = adminServerType();
     if (page == null || page.availableOn(server)) return null;
@@ -68,7 +74,9 @@ final adminShellRoute = ShellRoute(
   },
   builder: (context, state, child) => AdminServerScope(
     serverType: adminServerType(),
-    child: AdminShellScreen(child: child),
+    child: usesTvAdmin
+        ? TvAdminGate(binding: binding, child: AdminShellScreen(child: child))
+        : AdminShellScreen(child: child),
   ),
   routes: [
     _page(Destinations.admin, (_) => const AdminDashboardScreen()),

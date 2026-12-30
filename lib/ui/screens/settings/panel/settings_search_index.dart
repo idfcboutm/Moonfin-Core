@@ -485,13 +485,13 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
     if (showAdmin)
       _SettingsSearchEntry(
         id: 'admin',
-        title: l10n.administration,
+        title: usesTvAdmin ? l10n.tvAdministration : l10n.administration,
         subtitle: l10n.settingsAdministrationSubtitle,
         icon: Icons.admin_panel_settings,
         onOpen: openAdmin,
         matchText:
             '${l10n.administration} ${l10n.settingsAdministrationSubtitle} '
-            'server dashboard users',
+            '${l10n.tvAdministration} server dashboard users',
       ),
     if (showThemeEditor)
       _SettingsSearchEntry(

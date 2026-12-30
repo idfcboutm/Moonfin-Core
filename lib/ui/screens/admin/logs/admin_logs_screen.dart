@@ -157,6 +157,7 @@ class _AdminLogsScreenState extends State<AdminLogsScreen> {
   Widget _logTile(LogFileInfo item, {required bool isActive}) {
     final accent = AppColorScheme.accent;
     return ListTile(
+      key: ValueKey(item.name),
       leading: Icon(
         isActive ? Icons.description : Icons.description_outlined,
         color: isActive ? accent : null,

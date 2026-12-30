@@ -12,6 +12,9 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../util/error_message.dart';
 import '../../../../util/platform_detection.dart';
 import '../widgets/admin_form_styles.dart';
+import '../tv/tv_admin_input.dart';
+import '../tv/tv_admin_access.dart';
+import '../../../../util/focus/dpad_keys.dart';
 
 class AdminLogViewerScreen extends StatefulWidget {
   final String fileName;
@@ -32,6 +35,7 @@ class _AdminLogViewerScreenState extends State<AdminLogViewerScreen> {
   /// Watch mode refetches every 2 s and follows the end of the log while the
   /// view is already at the bottom.
   Timer? _watchTimer;
+  bool _reading = false;
 
   bool _loading = true;
   String? _error;
@@ -84,13 +88,19 @@ class _AdminLogViewerScreenState extends State<AdminLogViewerScreen> {
   /// A watch refetch keeps the current text on screen and drops a failed
   /// read. The next tick tries again.
   Future<void> _refetch() async {
+    if (_reading || !mounted || (usesTvAdmin && !TickerMode.of(context))) return;
+    _reading = true;
     try {
       final text = await _api.getLogFileContent(widget.fileName);
       if (!mounted || _watchTimer == null || text == _content) return;
       final follow = _atBottom;
       setState(() => _content = text);
       if (follow) _scrollToBottom();
-    } catch (_) {}
+    } catch (_) {
+      // Retry at the next watch tick.
+    } finally {
+      _reading = false;
+    }
   }
 
   Future<void> _loadLog() async {
@@ -315,7 +325,7 @@ class _AdminLogViewerScreenState extends State<AdminLogViewerScreen> {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: TextField(
+          child: adminTextField(
             controller: _searchController,
             onChanged: (value) => setState(() => _query = value),
             decoration: adminInputDecoration(
@@ -363,7 +373,7 @@ class _AdminLogViewerScreenState extends State<AdminLogViewerScreen> {
         Expanded(
           child: lines.isEmpty
               ? Center(child: Text(AppLocalizations.of(context).adminLogViewerNoMatches))
-              : ListView.builder(
+              : _logViewport(ListView.builder(
                   controller: _scrollController,
                   itemCount: lines.length,
                   itemBuilder: (context, index) {
@@ -372,7 +382,7 @@ class _AdminLogViewerScreenState extends State<AdminLogViewerScreen> {
                     final base = TextStyle(
                       color: color,
                       fontFamily: 'monospace',
-                      fontSize: 12,
+                      fontSize: usesTvAdmin ? 15 : 12,
                       height: 1.35,
                     );
                     final highlight = base.copyWith(
@@ -400,7 +410,9 @@ class _AdminLogViewerScreenState extends State<AdminLogViewerScreen> {
                           ),
                           const SizedBox(width: 10),
                           Expanded(
-                            child: SelectableText.rich(
+                            child: usesTvAdmin ? Text.rich(_buildLineSpan(
+                              line:line,baseStyle:base,highlightStyle:highlight,
+                            )) : SelectableText.rich(
                               _buildLineSpan(
                                 line: line,
                                 baseStyle: base,
@@ -412,9 +424,35 @@ class _AdminLogViewerScreenState extends State<AdminLogViewerScreen> {
                       ),
                     );
                   },
-                ),
+                )),
         ),
       ],
+    );
+  }
+
+  // Treat the virtual list as one reading area. Stepping through thousands
+  // of individual selectable spans with the remote is impractical.
+  Widget _logViewport(Widget child) {
+    if (!usesTvAdmin) return child;
+    return Focus(
+      debugLabel: 'Admin log',
+      onKeyEvent: (_, event) {
+        final key = event.logicalKey;
+        if (!event.isActionable || !_scrollController.hasClients ||
+            (!key.isDownKey && !key.isUpKey && key.pageDirection == 0)) {
+          return KeyEventResult.ignored;
+        }
+        final p = _scrollController.position;
+        final forward = key.isDownKey || key.pageDirection > 0;
+        if (!forward && p.extentBefore < 1) return KeyEventResult.ignored;
+        final distance = p.viewportDimension * (key.pageDirection == 0 ? .4 : .9);
+        _scrollController.animateTo(
+          (p.pixels + (forward ? distance : -distance)).clamp(p.minScrollExtent,p.maxScrollExtent),
+          duration: const Duration(milliseconds: 150), curve: Curves.easeOut,
+        );
+        return KeyEventResult.handled;
+      },
+      child:child,
     );
   }
 }

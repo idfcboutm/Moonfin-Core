@@ -62,16 +62,22 @@ class CategoryEntry extends StatefulWidget {
   final MediaCategory? origin;
   final Widget Function(MediaCategory, Widget)? gridBuilder;
 
-  static Widget? settingsTile(BuildContext context) {
+  static VoidCallback? settingsAction(BuildContext context) {
     final state = context.findAncestorStateOfType<_CategoryEntryState>();
     if (state == null || !state.supported) return null;
+    return state.settings;
+  }
+
+  static Widget? settingsTile(BuildContext context) {
+    final open = settingsAction(context);
+    if (open == null) return null;
     return Builder(
       builder: (dialog) => ListTile(
         leading: const Icon(Icons.dashboard_customize_outlined),
         title: Text(AppLocalizations.of(dialog).categoryViews),
         onTap: () {
           Navigator.of(dialog).pop();
-          state.settings();
+          open();
         },
       ),
     );

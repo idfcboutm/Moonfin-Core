@@ -2578,6 +2578,28 @@
     "@signInAndSecurity": {
         "description": "Account section description"
     },
+    "tvAdministration": "Administration",
+    "tvAdminConfirmSave": "Änderungen auf dem Server speichern? Sie können andere Nutzer und laufende Wiedergaben betreffen.",
+    "tvAdminStop": "Wiedergabe beenden?",
+    "tvAdminMenu": "Bereiche",
+    "tvAdminOnline": "Verbunden",
+    "tvAdminUptime": "Laufzeit",
+    "tvAdminUnknown": "Keine Angabe",
+    "tvAdminStorage": "Serverdaten",
+    "tvAdminMediaStorage": "Jellyfin-Medien",
+    "tvAdminMediaStorageUnavailable": "Für diesen Medienordner ist kein Speicherwert verfügbar.",
+    "tvAdminUsed": "belegt",
+    "tvAdminFree": "frei",
+    "tvAdminUsers": "Aktive Nutzer",
+    "tvAdminPlaying": "Wiedergaben",
+    "tvAdminTasks": "Laufende Aufgaben",
+    "tvAdminFailed": "Fehlgeschlagen",
+    "tvAdminUpdate": "Serverupdate verfügbar",
+    "tvAdminAvailability": "Updatestatus unbekannt",
+    "tvAdminEnded": "Diese Sitzung ist beendet.",
+    "tvAdminNavHint": "Menütaste öffnet Bereiche",
+    "tvAdminRemoteHome": "Startseite auf dem anderen Gerät öffnen",
+    "tvAdminActionDevice": "Dieser Befehl steuert die folgende Sitzung",
     "administration": "Verwaltung",
     "@administration": {
         "description": "Administration section title"
@@ -8002,6 +8024,20 @@
     "seerrRequestsTitle": "Anfragen",
     "@seerrRequestsTitle": {
         "description": "Requests tab and screen title"
+    },
+    "seerrStorageFree": "{size} frei",
+    "@seerrStorageFree": {
+        "description": "Free disk space for a movie or series request destination",
+        "placeholders": {
+            "size": {
+                "type": "String",
+                "example": "1,25 TB"
+            }
+        }
+    },
+    "seerrStorageUnavailable": "Freier Speicher unbekannt",
+    "@seerrStorageUnavailable": {
+        "description": "Seerr could not report free disk space for request destinations"
     },
     "seerrIssuesTitle": "Probleme",
     "@seerrIssuesTitle": {

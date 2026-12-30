@@ -25,6 +25,7 @@ import '../../util/game_cores.dart';
 import '../../util/platform_detection.dart';
 import '../screens/admin/admin_nav.dart';
 import '../screens/admin/admin_routes.dart';
+import '../screens/admin/tv/tv_admin_access.dart';
 import '../../util/signed_in_server_features.dart';
 import '../screens/auth/emby_connect_screen.dart';
 import '../screens/auth/plex_sign_in_screen.dart';
@@ -122,9 +123,9 @@ bool _shouldRunSetupWizard() {
   }
 }
 
-/// The admin area has no TV layout. The settings tile is hidden there and on
-/// servers it doesn't cover, and this stops deep links too.
-bool _adminAvailable() => !PlatformDetection.isTV && adminServerSupported();
+bool _adminAvailable() => usesTvAdmin
+    ? TvAdminBinding.configured.allowsLocal()
+    : adminServerSupported();
 
 /// Surfaces that genuinely need the server. Everything else works offline
 /// against the downloads catalog.

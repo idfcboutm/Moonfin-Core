@@ -8,6 +8,7 @@ import '../widgets/filesystem_browser.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../util/error_message.dart';
 import 'admin_number_input.dart';
+import '../tv/tv_admin_input.dart';
 
 class AdminPlaybackSettingsScreen extends StatefulWidget {
   const AdminPlaybackSettingsScreen({super.key});
@@ -358,7 +359,7 @@ class _AdminPlaybackSettingsScreenState
                       label: l10n.adminTranscodingFfmpegPath,
                       helper: l10n.adminTranscodingFfmpegPathHelp,
                       anchor: 'transcoding.EncoderAppPathDisplay',
-                      child: TextFormField(
+                      child: adminTextFormField(
                         initialValue:
                             _config!['EncoderAppPathDisplay']?.toString() ?? '',
                         enabled: false,
@@ -440,7 +441,7 @@ class _AdminPlaybackSettingsScreenState
       adminFieldRow(
         label: label,
         anchor: 'transcoding.$key',
-        child: TextFormField(
+        child: adminTextFormField(
           initialValue: _config![key]?.toString() ?? '',
           decoration: adminInputDecoration(hint: hint),
           onChanged: (v) {
@@ -537,7 +538,7 @@ class _AdminPlaybackSettingsScreenState
             Row(
               children: [
                 Expanded(
-                  child: TextFormField(
+                  child: adminTextFormField(
                     key: ValueKey(_picks),
                     initialValue: _config![key]?.toString() ?? '',
                     decoration: adminInputDecoration(),

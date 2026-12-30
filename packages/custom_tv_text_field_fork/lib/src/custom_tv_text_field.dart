@@ -77,8 +77,10 @@ class CustomTVTextField extends StatefulWidget {
   final KeyboardSuggestionBuilder? suggestionsBuilder;
   final List<String> recentSuggestions;
   final KeyboardStyle keyboardStyle;
+  final String? keyboardLabel;
   final int maxLines;
   final bool popParentOnKeyboardClose;
+  final bool useRootNavigator;
 
   const CustomTVTextField({
     super.key,
@@ -86,6 +88,7 @@ class CustomTVTextField extends StatefulWidget {
     this.onVisibilityChanged,
     this.isFocused = false,
     this.hint = '',
+    this.keyboardLabel,
     this.textStyle,
     this.hintStyle,
     this.decoration,
@@ -119,6 +122,7 @@ class CustomTVTextField extends StatefulWidget {
     this.keyboardStyle = KeyboardStyle.docked,
     this.maxLines = 1,
     this.popParentOnKeyboardClose = true,
+    this.useRootNavigator = true,
   });
 
   bool get obscureText => textFieldType == TextFieldType.password;
@@ -546,6 +550,7 @@ class CustomTVTextFieldState extends State<CustomTVTextField>
 
     showDialog(
       context: context,
+      useRootNavigator: widget.useRootNavigator,
       barrierDismissible: false,
       barrierColor: Colors.black.withValues(alpha: 0.01),
       builder: (dialogContext) {
@@ -554,6 +559,7 @@ class CustomTVTextFieldState extends State<CustomTVTextField>
           backgroundColor: Colors.transparent,
           insetPadding: EdgeInsets.zero,
           child: CustomKeyboard(
+            fieldLabel: widget.keyboardLabel,
             keyboardController: _keyboardController,
             focusNode: _keyboardFocusNode,
             keyboardType: widget.keyboardType,

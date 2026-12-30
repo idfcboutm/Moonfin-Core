@@ -85,6 +85,7 @@ class PlatformDetection {
     };
   }
 
+  static bool get isTvDevice => _isTv;
   static bool _isTv = false;
   static void setTvMode(bool value) => _isTv = value;
 

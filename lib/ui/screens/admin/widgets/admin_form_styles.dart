@@ -3,10 +3,73 @@ import 'package:moonfin_design/moonfin_design.dart';
 
 import '../../../widgets/adaptive/adaptive_glass.dart';
 import 'admin_settings_search.dart';
+import '../tv/tv_admin_input.dart';
+import '../tv/tv_admin_access.dart';
 
 /// Shared presentation helpers for the admin form screens. They wrap the
 /// existing raw-map form logic in an inset-grouped glass aesthetic without
 /// changing how callers read or write their config maps.
+
+// The lazy sliver needs both a key and the new index to carry a focused
+// element across a sort or insertion. Leave non-TV delegates unchanged.
+ListView adminRows({
+  required int itemCount,
+  required String? Function(int) idAt,
+  required IndexedWidgetBuilder itemBuilder,
+  EdgeInsetsGeometry? padding,
+  ScrollController? controller,
+}) {
+  final positions = <Key, int>{};
+  final keys = <Key?>[];
+  if (usesTvAdmin) {
+    for (var index = 0; index < itemCount; index++) {
+      final id = idAt(index);
+      final key = id == null || id.isEmpty ? null : ValueKey(id);
+      if (key == null || positions.containsKey(key)) {
+        keys.add(null);
+      } else {
+        positions[key] = index;
+        keys.add(key);
+      }
+    }
+  }
+  return ListView.builder(
+    controller: controller,
+    padding: padding,
+    itemCount: itemCount,
+    findChildIndexCallback: keys.isEmpty ? null : (key) => positions[key],
+    itemBuilder: keys.isEmpty
+        ? itemBuilder
+        : (context, index) => KeyedSubtree(
+            key: keys[index],
+            child: itemBuilder(context, index),
+          ),
+  );
+}
+
+FilterChip adminFilterChip({
+  Key? key,
+  required String label,
+  required bool selected,
+  required ValueChanged<bool> onSelected,
+  VisualDensity? visualDensity,
+}) {
+  final tv = usesTvAdmin;
+  return FilterChip(
+    key: key,
+    selectedColor: tv
+        ? Color.alphaBlend(
+            AppColorScheme.accent.withValues(alpha: .26),
+            AppColorScheme.surface,
+          )
+        : null,
+    checkmarkColor: tv ? AppColorScheme.accent : null,
+    label: Text(label, style: tv ? TextStyle(color: AppColorScheme.onSurface) : null),
+    selected: selected,
+    onSelected: onSelected,
+    visualDensity: visualDensity,
+  );
+}
 
 Widget adminScreenHeader(
   BuildContext context, {
@@ -46,7 +109,7 @@ Widget adminScreenHeader(
                   style: TextStyle(
                     fontSize: 13,
                     height: 1.3,
-                    color: onSurface.withValues(alpha: 0.55),
+                    color: onSurface.withValues(alpha: usesTvAdmin ? 0.78 : 0.55),
                   ),
                 ),
               ],
@@ -77,15 +140,15 @@ Widget adminSectionLabel(
           Icon(icon, size: 15, color: accent),
           const SizedBox(width: 6),
         ],
-        Text(
+        Expanded(child:Text(
           text.toUpperCase(),
           style: TextStyle(
-            fontSize: 12,
+            fontSize: usesTvAdmin ? 14 : 12,
             fontWeight: FontWeight.w700,
             letterSpacing: 1.1,
-            color: accent.withValues(alpha: 0.9),
+            color: usesTvAdmin ? Theme.of(context).colorScheme.onSurface : accent.withValues(alpha: 0.9),
           ),
-        ),
+        )),
       ],
     ),
   );
@@ -232,7 +295,7 @@ Widget adminCodeDropdown({
       label: label,
       helper: helper,
       anchor: anchor,
-      child: TextFormField(
+      child: adminTextFormField(
         initialValue: current,
         decoration: adminInputDecoration(),
         onChanged: onChanged,
@@ -275,8 +338,8 @@ Widget adminSwitchRow({
         : Text(
             subtitle,
             style: TextStyle(
-              fontSize: 12,
-              color: AppColorScheme.onSurface.withValues(alpha: 0.55),
+              fontSize: usesTvAdmin ? 14 : 12,
+              color: AppColorScheme.onSurface.withValues(alpha: usesTvAdmin ? 0.78 : 0.55),
             ),
           ),
     value: value,
@@ -298,6 +361,7 @@ Widget adminFieldRow({
   required Widget child,
   String? anchor,
 }) {
+  final field = usesTvAdmin ? AdminFieldLabel(label: label, child: child) : child;
   final onSurface = AppColorScheme.onSurface;
   final text = Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -309,9 +373,9 @@ Widget adminFieldRow({
         Text(
           helper,
           style: TextStyle(
-            fontSize: 12,
+            fontSize: usesTvAdmin ? 14 : 12,
             height: 1.35,
-            color: onSurface.withValues(alpha: 0.55),
+            color: onSurface.withValues(alpha: usesTvAdmin ? 0.78 : 0.55),
           ),
         ),
       ],
@@ -329,12 +393,12 @@ Widget adminFieldRow({
               children: [
                 Expanded(flex: 10, child: text),
                 const SizedBox(width: AppSpacing.spaceXl),
-                Expanded(flex: 12, child: child),
+                Expanded(flex: 12, child: field),
               ],
             )
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [text, const SizedBox(height: AppSpacing.spaceSm), child],
+              children: [text, const SizedBox(height: AppSpacing.spaceSm), field],
             ),
     ),
   );

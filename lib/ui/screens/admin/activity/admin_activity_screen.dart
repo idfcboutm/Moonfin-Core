@@ -15,6 +15,9 @@ import '../../detail/modern/widgets/details_tab_bar.dart';
 import '../admin_nav.dart';
 import '../widgets/activity_log_ui.dart';
 import '../widgets/admin_form_styles.dart';
+import '../tv/tv_admin_access.dart';
+import '../tv/tv_admin_dialog.dart';
+import '../tv/tv_admin_info_dialog.dart';
 
 enum _ActivityFilter { all, user, system }
 
@@ -203,6 +206,8 @@ class _AdminActivityScreenState extends State<AdminActivityScreen> {
   Future<void> _pickDateRange() async {
     final now = DateTime.now();
     final picked = await showDateRangePicker(
+      useRootNavigator: !usesTvAdmin,
+      initialEntryMode: usesTvAdmin ? DatePickerEntryMode.calendarOnly : DatePickerEntryMode.calendar,
       context: context,
       firstDate: DateTime(now.year - 5),
       lastDate: DateTime(now.year + 1),
@@ -316,7 +321,12 @@ class _AdminActivityScreenState extends State<AdminActivityScreen> {
     final listItems = buildActivityListItems(_entries, l10n);
     return RefreshIndicator(
       onRefresh: _refresh,
-      child: ListView.builder(
+      child: adminRows(
+        idAt: (i) {
+          if (i >= listItems.length) return null;
+          final item = listItems[i];
+          return item is ActivityLogEntry ? item.id : null;
+        },
         controller: _scrollController,
         padding: const EdgeInsets.only(bottom: 16),
         itemCount: listItems.length + (_hasMore ? 1 : 0),
@@ -523,58 +533,77 @@ class _ActivityTile extends StatelessWidget {
     final theme = Theme.of(context);
     // The dialog's own context is gone once it pops, so push from the page's.
     final page = context;
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog.adaptive(
-        title: Text(entry.name),
-        content: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  _SeverityBadge(severity: entry.severity),
-                  const Spacer(),
-                  Text(
-                    _formatDateTime(entry.date),
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ],
-              ),
-              if (entry.overview != null) ...[
-                const SizedBox(height: 12),
-                Text(entry.overview!),
-              ],
-              if (entry.shortOverview != null &&
-                  entry.shortOverview != entry.overview) ...[
-                const SizedBox(height: 8),
-                Text(entry.shortOverview!, style: theme.textTheme.bodySmall),
-              ],
-              const SizedBox(height: 8),
-              Text(
-                '${l10n.type}: ${entry.type}',
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          if (entry.itemId != null)
-            adaptiveDialogAction(
-              onPressed: () {
-                Navigator.pop(context);
-                page.push(Destinations.item(entry.itemId!));
-              },
-              child: Text(l10n.adminActivityMediaDetails),
-            ),
-          adaptiveDialogAction(
-            onPressed: () => Navigator.pop(context),
-            child: Text(l10n.close),
-          ),
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (usesTvAdmin) ...[
+          Text(entry.name, style: theme.textTheme.titleLarge),
+          const SizedBox(height: 12),
         ],
-      ),
+        Row(
+          children: [
+            _SeverityBadge(severity: entry.severity),
+            const Spacer(),
+            Text(
+              _formatDateTime(entry.date),
+              style: theme.textTheme.bodySmall,
+            ),
+          ],
+        ),
+        if (entry.overview != null) ...[
+          const SizedBox(height: 12),
+          Text(entry.overview!),
+        ],
+        if (entry.shortOverview != null &&
+            entry.shortOverview != entry.overview) ...[
+          const SizedBox(height: 8),
+          Text(entry.shortOverview!, style: theme.textTheme.bodySmall),
+        ],
+        const SizedBox(height: 8),
+        Text(
+          '${l10n.type}: ${entry.type}',
+          style: theme.textTheme.bodySmall
+              ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+        ),
+      ],
+    );
+    showAdminDialog(
+      context: context,
+      builder: (context) {
+        void openItem() {
+          Navigator.pop(context);
+          page.push(Destinations.item(entry.itemId!));
+        }
+
+        if (usesTvAdmin) {
+          return TvAdminInfoDialog(
+            title: l10n.adminDrawerActivity,
+            action: entry.itemId == null
+                ? null
+                : TextButton(
+                    onPressed: openItem,
+                    child: Text(l10n.adminActivityMediaDetails),
+                  ),
+            child: content,
+          );
+        }
+        return AlertDialog.adaptive(
+          title: Text(entry.name),
+          content: SingleChildScrollView(child: content),
+          actions: [
+            if (entry.itemId != null)
+              adaptiveDialogAction(
+                onPressed: openItem,
+                child: Text(l10n.adminActivityMediaDetails),
+              ),
+            adaptiveDialogAction(
+              onPressed: () => Navigator.pop(context),
+              child: Text(l10n.close),
+            ),
+          ],
+        );
+      },
     );
   }
 

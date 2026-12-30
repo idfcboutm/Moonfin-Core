@@ -886,8 +886,11 @@ class _GlobalShortcutScopeState extends State<_GlobalShortcutScope>
 
   bool _isPlayerRoute() => Destinations.isPlayerRoute(_currentRoutePath());
 
-  bool _routeReadsBackKey() =>
-      Destinations.routeReadsBackKey(_currentRoutePath());
+  bool _routeReadsBackKey() {
+    final path = _currentRoutePath();
+    return Destinations.routeReadsBackKey(path) ||
+        (PlatformDetection.isTV && path.startsWith(Destinations.admin));
+  }
 
   bool _isHomeRoute() => _currentRoutePath() == Destinations.home;
 

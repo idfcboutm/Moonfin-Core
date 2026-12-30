@@ -9,6 +9,8 @@ import '../../../widgets/adaptive/adaptive_dialog.dart';
 import '../providers/admin_user_providers.dart';
 import 'admin_form_styles.dart';
 import 'admin_settings_search.dart';
+import '../tv/tv_admin_access.dart';
+import '../tv/tv_admin_dialog.dart';
 
 class ServerActionsCard extends ConsumerWidget {
   final MediaServerClient client;
@@ -116,7 +118,7 @@ class ServerActionsCard extends ConsumerWidget {
 
   Future<void> _showRestartMessage(BuildContext context) async {
     final l10n = AppLocalizations.of(context);
-    await showDialog<void>(
+    await showAdminDialog<void>(
       context: context,
       barrierDismissible: true,
       builder: (ctx) => PopScope(
@@ -142,13 +144,14 @@ class ServerActionsCard extends ConsumerWidget {
     required Future<void> Function() onConfirm,
   }) async {
     final l10n = AppLocalizations.of(context);
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAdminDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog.adaptive(
         title: Text(title),
         content: Text(message),
         actions: [
           adaptiveDialogAction(
+            autofocus: usesTvAdmin,
             onPressed: () => Navigator.of(ctx).pop(false),
             child: Text(l10n.cancel),
           ),
